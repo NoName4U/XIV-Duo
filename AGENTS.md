@@ -46,6 +46,7 @@ FFXIV companion for the **AYN Thor's second screen** (touch, online-only): a Dal
 
 ## Lessons (mistakes that don't repeat)
 
+- **A stuck cooldown is a stale snapshot, not a game bug** (0.5.35): a half-open WebSocket (WebView suspended/resumed) kept the last state forever, and a GCD frozen at ~1s blocked every skill tap. Fix: client watchdog closes a socket with no snapshot for 4s and reconnects; `cooldownInfo()` ignores cooldowns when the snapshot is older than 2.5s or when the same `r` hasn't changed for 3s; the plugin only emits when `IsActionOffCooldown` is false and clamps `r`.
 - **Unique IDs, always** (v0.5.3): a button and its overlay shared `hb-config`; `$("id")` grabbed the first, the overlay CSS (`position:fixed; inset:0`) applied to the button → full-screen garbage. Before committing: each id exactly once in generated HTML (check-dom enforces).
 - **innerHTML elements don't exist at script load** (v0.5.5): `const grid = $("hotbar-grid")` captured `null` (born in `build()`) → empty hotbar hidden behind another bug. Reference ids at use-time, never top-level for dynamic ids (check-dom enforces).
 - **WebView scroll × drag** (v0.5.7): `touch-action:none` killed page scrolling and pointer events lose the race to scroll (pointercancel before threshold). Use touch events (`touchmove passive:false`); never `touch-action:none` in a scrollable list. Since the hotbar tab became scroll-free, jitter-aware slop (16px) + hold patterns replaced it — see next.

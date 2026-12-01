@@ -221,15 +221,19 @@ public sealed class StateCollector
                 {
                     try
                     {
+                        // Só emite recarga quando ela está ATIVA: GetRecastTime devolve o total base mesmo
+                        // fora de recarga em alguns casos, o que prendia a hotbar num "1s" eterno.
+                        if (am->IsActionOffCooldown(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id))
+                            continue;
                         float total = am->GetRecastTime(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id);
                         if (total <= 0f) continue;
-                        float r = total - am->GetRecastTimeElapsed(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id);
-                        if (r > 0f)
-                        {
-                            if (!first) sb.Append(',');
-                            first = false;
-                            sb.Append('"').Append(id).Append("\":{\"r\":").Append(Fmt(r)).Append(",\"t\":").Append(Fmt(total)).Append('}');
-                        }
+                        float elapsed = am->GetRecastTimeElapsed(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id);
+                        float r = total - elapsed;
+                        // sanidade: restante precisa ser positivo e plausível (evita valores presos/garbage)
+                        if (r <= 0f || r > 86400f) continue;
+                        if (!first) sb.Append(',');
+                        first = false;
+                        sb.Append('"').Append(id).Append("\":{\"r\":").Append(Fmt(r)).Append(",\"t\":").Append(Fmt(total)).Append('}');
                     }
                     catch { /* ação indisponível no momento: pula */ }
                 }

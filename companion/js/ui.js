@@ -124,6 +124,7 @@
     render(s) {
       state = s;
       window.__txState = s;
+      window.__txStateAt = Date.now(); // frescor do snapshot (cooldowns só valem se recente)
       const zoneId = s.zone ? s.zone.id : null;
       minimap.loadImage(zoneId);
       if (Array.isArray(s.pois)) {

@@ -31,6 +31,27 @@
 
   // cooldown real (M2): último valor renderizado por slot p/ evitar toque desnecessário no DOM
   const cdLast = new Map(); // idx => { pct: number, active: boolean }
+  const cdWatch = new Map(); // actionId => { r, since } — detecta cooldown "congelado"/obsoleto
+
+  // Snapshot fresco? O WS pode morrer sem onclose (WebView suspenso) e deixar um
+  // cooldown preso em ~1s para sempre; fora do frescor, cooldown é ignorado.
+  function stateFresh() {
+    return !!window.__txStateAt && (Date.now() - window.__txStateAt) < 2500;
+  }
+
+  // Restante de recarga confiável para uma ação: null quando não há recarga válida.
+  function cooldownInfo(actionId) {
+    if (!stateFresh()) return null;
+    const st = window.__txState;
+    const c = st && st.cooldowns ? st.cooldowns[String(actionId)] : null;
+    if (!c || !(c.r > 0) || !(c.t > 0)) return null;
+    const key = String(actionId);
+    const now = Date.now();
+    const w = cdWatch.get(key);
+    if (!w || Math.abs(w.r - c.r) > 0.01) { cdWatch.set(key, { r: c.r, since: now }); return { r: c.r, t: c.t }; }
+    if (now - w.since > 3000) return null; // valor não anda há 3s => entrada presa: ignora
+    return { r: c.r, t: c.t };
+  }
 
   // buckets por job: chave = String(player.jobId) ou "0" (sem login / job indisponível)
   const buckets = new Map();
@@ -170,6 +191,7 @@
   }
 
   function renderGrid() {
+    cdLast.clear(); // slots recriados: força reaplicar o overlay de cooldown
     grid.innerHTML = ""; // sempre limpa: renderGrid re-renderiza do zero (não acumula)
     const p = PRESETS[gridPreset];
     grid.style.gridTemplateColumns = `repeat(${p.c}, 1fr)`;
@@ -447,8 +469,8 @@
     if (!(window.__txState && window.__txState.loggedIn)) { status(T("hb.status.loginFirst")); return; }
     // M2: skill em cooldown não executa — mostra quanto falta (ceil)
     if (s.kind === "skill" && s.actionId != null) {
-      const c = window.__txState && window.__txState.cooldowns ? window.__txState.cooldowns[String(s.actionId)] : null;
-      if (c && c.r > 0) { status(T("hb.status.cooldown", { s: Math.ceil(c.r) })); return; }
+      const c = cooldownInfo(s.actionId);
+      if (c) { status(T("hb.status.cooldown", { s: Math.ceil(c.r) })); return; }
     }
     if (s.confirm) confirmThen(s, () => fire(s, b)); else fire(s, b);
   }
@@ -861,7 +883,7 @@
     const txt = cd.querySelector(".hb-cd-txt");
     if (r > 0 && t > 0) {
       cd.classList.remove("hidden");
-      fill.style.height = Math.round((r / t) * 100) + "%";
+      fill.style.height = Math.min(100, Math.round((r / t) * 100)) + "%";
       txt.textContent = Math.ceil(r) + "s";
     } else {
       cd.classList.add("hidden");
@@ -870,14 +892,13 @@
 
   function updateCooldowns(state) {
     if (!grid) return;
-    const cds = state && state.cooldowns ? state.cooldowns : {};
     const total = gridTotal();
     for (let i = 0; i < total; i++) {
       const s = slots[i];
       if (!s || s.kind !== "skill" || s.actionId == null) continue;
-      const c = cds[String(s.actionId)];
-      const r = c && typeof c.r === "number" ? c.r : 0;
-      const t = c && typeof c.t === "number" ? c.t : 0;
+      const c = cooldownInfo(s.actionId);
+      const r = c ? c.r : 0;
+      const t = c ? c.t : 0;
       const active = r > 0 && t > 0;
       const pct = active ? Math.round((r / t) * 100) : 0;
       const prev = cdLast.get(i);

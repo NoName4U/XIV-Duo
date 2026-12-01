@@ -31,6 +31,7 @@
   let demoTimer = null;
   let backoff = 1000;
   let wantLive = true;
+  let lastMsgAt = 0; // último snapshot recebido (watchdog de conexão morta)
 
   function currentWsUrl() {
     if (settings.wsUrl) return settings.wsUrl;
@@ -43,14 +44,17 @@
     try { ws && ws.close(); } catch (e) { /* noop */ }
     const url = currentWsUrl();
     ws = new WebSocket(url);
-    ws.onopen = () => { backoff = 1000; window.UI.setMode("live"); };
+    ws.onopen = () => { backoff = 1000; lastMsgAt = Date.now(); window.__txStale = false; window.UI.setMode("live"); };
     ws.onmessage = (ev) => {
+      lastMsgAt = Date.now();
+      window.__txStale = false;
       try {
         const s = JSON.parse(ev.data);
         if (s.type === "state") window.UI.render(s);
       } catch (e) { /* ignore malformed */ }
     };
     ws.onclose = () => {
+      window.__txStale = true;
       window.UI.setMode("off");
       if (!wantLive || settings.demo) return;
       setTimeout(connect, backoff);
@@ -83,6 +87,18 @@
     }
     renderSettings();
   }
+
+  // Watchdog: WebView/socket podem ficar half-open (sem onclose) ao suspender/retomar a tela.
+  // Sem snapshot por 4s => marca obsoleto e derruba o socket para o fluxo de reconexão.
+  setInterval(() => {
+    if (!wantLive || settings.demo) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (lastMsgAt && Date.now() - lastMsgAt > 4000) {
+      window.__txStale = true;
+      window.UI.setMode("off");
+      try { ws.close(); } catch (e) { /* noop */ }
+    }
+  }, 2000);
 
   // ---- tabs ----
   document.querySelectorAll("#tabs button").forEach((btn) => {
