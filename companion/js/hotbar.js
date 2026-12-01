@@ -5,6 +5,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const KEY = "hotbar.v1";          // legado v1 (array plano): somente leitura após a migração — não apagar
   const JOBS_KEY = "hotbar.jobs.v2";// { "<jobId>": {slots:[...12], preset}, "0": {...} }
   const GRID_KEY = "hotbar.grid.v1";// preset global: default de buckets novos e usado na migração
@@ -132,8 +133,8 @@
   function build() {
     wrap.innerHTML = `
       <div id="hotbar-grid"></div>
-      <button id="hb-gear" type="button" aria-label="Ferramentas da hotbar">⚙️</button>
-      <button id="hb-split" type="button" aria-label="Unir/separar mapa">◫</button>
+      <button id="hb-gear" type="button" aria-label="${T("hb.tools.aria")}">⚙️</button>
+      <button id="hb-split" type="button" aria-label="${T("hb.split.aria")}">◫</button>
       <div id="hb-toast" class="hidden"></div>
       <div id="hb-editor" class="hidden"></div>
       <div id="hb-confirm" class="hidden"></div>
@@ -185,7 +186,7 @@
         ? `<div class="hb-cd hidden"><div class="hb-cd-fill"></div><div class="hb-cd-txt"></div></div>`
         : "";
       b.innerHTML = s
-        ? `<span class="hb-ico-wrap">${slotIconHtml(s)}</span><span class="hb-name">${esc(s.name || "slot")}</span>${cdHtml}`
+        ? `<span class="hb-ico-wrap">${slotIconHtml(s)}</span><span class="hb-name">${esc(s.name || T("hb.slot"))}</span>${cdHtml}`
         : `<span class="hb-ico empty">+</span>`;
       setupSlot(b, s, i);
       grid.appendChild(b);
@@ -220,7 +221,7 @@
   function showSlotTooltip(s) {
     let name = s.name || "", desc = "", idLine = "";
     if (s.kind === "skill") {
-      idLine = "Action ID: " + s.actionId;
+      idLine = T("hb.tooltip.actionId") + ": " + s.actionId;
       const cat = catalogItem(s.actionId);
       if (cat) { desc = cat.desc || ""; if (!s.name) name = cat.name; }
     }
@@ -340,7 +341,7 @@
     const ghost = document.createElement("div");
     ghost.id = "hb-drag-ghost";
     ghost.className = "hidden";
-    ghost.innerHTML = `<div class="hb-drag-card"><img class="hb-drag-img" src="${url}"${url ? "" : ' style="display:none"' }><span class="hb-drag-fb">${esc(fb)}</span><span class="hb-drag-name">${esc(s.name || "slot")}</span></div>`;
+    ghost.innerHTML = `<div class="hb-drag-card"><img class="hb-drag-img" src="${url}"${url ? "" : ' style="display:none"' }><span class="hb-drag-fb">${esc(fb)}</span><span class="hb-drag-name">${esc(s.name || T("hb.slot"))}</span></div>`;
     document.body.appendChild(ghost);
     pi.ghost = ghost;
     placeGhost(ev);
@@ -439,15 +440,15 @@
     blockClick = true; setTimeout(() => blockClick = false, 600);
     if (!s) {
       if (editMode) openEditor(i);
-      else status("ative Editar p/ configurar");
+      else status(T("hb.status.enableEdit"));
       return;
     }
     if (editMode) { openEditor(i); return; } // editMode: editar slot preenchido nunca exige login
-    if (!(window.__txState && window.__txState.loggedIn)) { status("entre no jogo primeiro"); return; }
+    if (!(window.__txState && window.__txState.loggedIn)) { status(T("hb.status.loginFirst")); return; }
     // M2: skill em cooldown não executa — mostra quanto falta (ceil)
     if (s.kind === "skill" && s.actionId != null) {
       const c = window.__txState && window.__txState.cooldowns ? window.__txState.cooldowns[String(s.actionId)] : null;
-      if (c && c.r > 0) { status("recarrega em " + Math.ceil(c.r) + "s"); return; }
+      if (c && c.r > 0) { status(T("hb.status.cooldown", { s: Math.ceil(c.r) })); return; }
     }
     if (s.confirm) confirmThen(s, () => fire(s, b)); else fire(s, b);
   }
@@ -457,8 +458,8 @@
     const el = $("hb-confirm");
     el.className = "";
     el.innerHTML = `<div class="hb-confirm-box">
-      <p>Executar <b>${esc(s.name || "slot")}</b>?</p>
-      <button id="hb-yes">Sim</button><button id="hb-no">Cancelar</button></div>`;
+      <p>${T("hb.confirm.title", { name: "__NAME__" }).replace("__NAME__", "<b>" + esc(s.name || T("hb.slot")) + "</b>")}</p>
+      <button id="hb-yes">${T("hb.yes")}</button><button id="hb-no">${T("hb.cancel")}</button></div>`;
     $("hb-yes").onclick = () => { el.classList.add("hidden"); cb(); };
     $("hb-no").onclick = () => el.classList.add("hidden");
   }
@@ -479,44 +480,46 @@
     el.innerHTML = `
       <div class="hb-sheet">
         <div class="hb-sheet-head">
-          <button id="ed-close">Fechar</button>
-          <span class="hb-sheet-title">Editar slot <b>${i + 1}</b></span>
-          <button id="ed-save">Salvar</button>
+          <button id="ed-close">${T("hb.editor.close")}</button>
+          <span class="hb-sheet-title">${T("hb.editor.title", { n: "__N__" }).replace("__N__", "<b>" + (i + 1) + "</b>")}</span>
+          <button id="ed-save">${T("hb.editor.save")}</button>
         </div>
         <div class="hb-sheet-body">
-          <label>Tipo</label>
+          <label>${T("hb.editor.type")}</label>
           <div class="hb-seg" id="ed-kind-seg">
-            <button type="button" class="hb-seg-btn${editKind === "command" ? " active" : ""}" data-kind="command">Comando único</button>
-            <button type="button" class="hb-seg-btn${editKind === "skill" ? " active" : ""}" data-kind="skill">Skill</button>
-            <button type="button" class="hb-seg-btn${editKind === "sequence" ? " active" : ""}" data-kind="sequence">Sequência</button>
+            <button type="button" class="hb-seg-btn${editKind === "command" ? " active" : ""}" data-kind="command">${T("hb.kind.command")}</button>
+            <button type="button" class="hb-seg-btn${editKind === "skill" ? " active" : ""}" data-kind="skill">${T("hb.kind.skill")}</button>
+            <button type="button" class="hb-seg-btn${editKind === "sequence" ? " active" : ""}" data-kind="sequence">${T("hb.kind.sequence")}</button>
           </div>
           <div id="ed-panel-basic" class="hb-panel${editKind === "skill" ? " hidden" : ""}">
-            <label>Nome <input id="ed-name" type="text" value="${esc(s.name || "")}" maxlength="20"></label>
-            <label>Ícone (fallback, emoji/texto) <input id="ed-icon" type="text" value="${esc(kindIcon(s))}" maxlength="8"></label>
+            <label>${T("hb.editor.name")} <input id="ed-name" type="text" value="${esc(s.name || "")}" maxlength="20"></label>
+            <label>${T("hb.editor.icon")} <input id="ed-icon" type="text" value="${esc(kindIcon(s))}" maxlength="8"></label>
           </div>
           <div id="ed-panel-command" class="hb-panel${editKind !== "command" ? " hidden" : ""}">
-            <label>Comando <input id="ed-cmdv" type="text" value="${esc(s.cmd || "")}" placeholder="/p alerta no <alvo>"></label>
+            <label>${T("hb.editor.command")} <input id="ed-cmdv" type="text" value="${esc(s.cmd || "")}" placeholder="${T("hb.editor.command.ph")}"></label>
           </div>
           <div id="ed-panel-skill" class="hb-panel${editKind !== "skill" ? " hidden" : ""}">
-            <label>Skill <input id="ed-skillq" type="text" value="${esc(selSkill ? selSkill.name : s.actionName || "")}" placeholder="digite p/ filtrar…" autocomplete="off"></label>
+            <label>${T("hb.editor.skill")} <input id="ed-skillq" type="text" value="${esc(selSkill ? selSkill.name : s.actionName || "")}" placeholder="${T("hb.editor.skill.ph")}" autocomplete="off"></label>
             <div id="ed-actions-list" class="hb-skill-list"></div>
-            <label>Alvo <select id="ed-target">
-              ${[["auto","auto (alvo atual)"],["target","alvo fixo"],["self","eu"],["p1","party 1"],["p2","party 2"],["p3","party 3"],["p4","party 4"],["p5","party 5"],["p6","party 6"],["p7","party 7"],["p8","party 8"]]
+            <label>${T("hb.editor.target")} <select id="ed-target">
+              ${[["auto", T("hb.target.auto")],["target", T("hb.target.target")],["self", T("hb.target.self")],
+                 ["p1", T("hb.target.party", { n: 1 })],["p2", T("hb.target.party", { n: 2 })],["p3", T("hb.target.party", { n: 3 })],["p4", T("hb.target.party", { n: 4 })],
+                 ["p5", T("hb.target.party", { n: 5 })],["p6", T("hb.target.party", { n: 6 })],["p7", T("hb.target.party", { n: 7 })],["p8", T("hb.target.party", { n: 8 })]]
                 .map(([v, l]) => `<option value="${v}" ${((s.target || "auto") === v) ? "selected" : ""}>${l}</option>`).join("")}
             </select></label>
-            <div class="dim" id="ed-skill-id">${selSkill ? "actionId " + selSkill.id : s.actionId ? "actionId " + s.actionId : "nada selecionado"}</div>
+            <div class="dim" id="ed-skill-id">${selSkill ? "actionId " + selSkill.id : s.actionId ? "actionId " + s.actionId : T("hb.editor.nothing")}</div>
           </div>
           <div id="ed-panel-sequence" class="hb-panel${editKind !== "sequence" ? " hidden" : ""}">
-            <label>Linhas (um /comando por linha; // comentário)
+            <label>${T("hb.editor.lines")}
               <textarea id="ed-seqv" rows="5" placeholder="/ac &quot;Holy Sheltron&quot; &lt;1&#10;/ac &quot;Goring Blade&quot; &lt;t&gt;">${esc(s.seq || "")}</textarea></label>
-            <label>Delay entre linhas (ms) <input id="ed-delay" type="number" min="50" max="2000" step="50" value="${s.delay || 200}"></label>
+            <label>${T("hb.editor.delay")} <input id="ed-delay" type="number" min="50" max="2000" step="50" value="${s.delay || 200}"></label>
           </div>
-          <label class="row"><input id="ed-confirm" type="checkbox"${s.confirm ? " checked" : ""}> pedir confirmação antes de executar</label>
+          <label class="row"><input id="ed-confirm" type="checkbox"${s.confirm ? " checked" : ""}> ${T("hb.editor.confirm")}</label>
         </div>
         <div class="hb-sheet-foot">
-          <button id="ed-cancel">Cancelar</button>
-          <button id="ed-clear">Limpar slot</button>
-          <button id="ed-save-bottom">Salvar slot</button>
+          <button id="ed-cancel">${T("hb.cancel")}</button>
+          <button id="ed-clear">${T("hb.editor.clear")}</button>
+          <button id="ed-save-bottom">${T("hb.editor.saveSlot")}</button>
         </div>
       </div>`;
 
@@ -546,7 +549,7 @@
         confirm: $("ed-confirm").checked,
       };
       if (kind === "skill") {
-        if (!selSkill) { status("toque numa skill da lista p/ selecionar"); return; }
+        if (!selSkill) { status(T("hb.status.pickSkill")); return; }
         next.actionId = selSkill.id;
         next.actionName = selSkill.name;
         next.actionIcon = selSkill.icon;
@@ -555,21 +558,21 @@
         next.icon = selSkill.icon || "✦";
       } else if (kind === "sequence") {
         const lines = splitLines($("ed-seqv").value);
-        if (lines.length === 0 || lines.length > 16) { status("1-16 linhas de comando"); return; }
-        if (lines.some((l) => !l.startsWith("/"))) { status("cada linha precisa começar com /"); return; }
+        if (lines.length === 0 || lines.length > 16) { status(T("hb.status.seqLines")); return; }
+        if (lines.some((l) => !l.startsWith("/"))) { status(T("hb.status.eachSlash")); return; }
         next.seq = $("ed-seqv").value;
         next.delay = parseInt($("ed-delay").value, 10) || 200;
       } else {
         const cmd = $("ed-cmdv").value.trim();
-        if (!cmd.startsWith("/")) { status("comando precisa começar com /"); return; }
+        if (!cmd.startsWith("/")) { status(T("hb.status.cmdSlash")); return; }
         next.cmd = cmd;
         if (!next.icon) next.icon = "/";
       }
-      slots[editIdx] = next; save(); renderGrid(); closeEditor(); status("slot " + (editIdx + 1) + " salvo");
+      slots[editIdx] = next; save(); renderGrid(); closeEditor(); status(T("hb.status.slotSaved", { n: editIdx + 1 }));
     };
     $("ed-save").onclick = doSave;
     $("ed-save-bottom").onclick = doSave;
-    $("ed-clear").onclick = () => { slots[editIdx] = null; save(); renderGrid(); closeEditor(); status("slot limpo"); };
+    $("ed-clear").onclick = () => { slots[editIdx] = null; save(); renderGrid(); closeEditor(); status(T("hb.status.slotCleared")); };
     $("ed-cancel").onclick = closeEditor;
     $("ed-close").onclick = closeEditor;
   }
@@ -589,19 +592,19 @@
     }
     const editing = editMode;
     el.innerHTML = `
-      <div class="hb-pop-head"><span class="panel-title">Ferramentas</span>
-        <button class="btn btn-ghost" id="hb-pop-close">Fechar</button></div>
+      <div class="hb-pop-head"><span class="panel-title">${T("hb.tools.title")}</span>
+        <button class="btn btn-ghost" id="hb-pop-close">${T("hb.editor.close")}</button></div>
       <p class="hb-pop-hint" id="hb-pop-job"></p>
-      <button id="hb-pop-edit" class="btn hb-pop-btn">${editing ? "✅ Pronto" : "✏️ Editar"}</button>
+      <button id="hb-pop-edit" class="btn hb-pop-btn">${editing ? "✅ " + T("hb.tools.done") : "✏️ " + T("hb.tools.edit")}</button>
       <div class="divider"></div>
-      <p class="hb-pop-hint dim">Grade</p>
+      <p class="hb-pop-hint dim">${T("hb.tools.grid")}</p>
       <div class="hb-presets" id="hb-pop-presets"></div>
       <div class="divider"></div>
-      <button id="hb-pop-export" class="btn hb-pop-btn">Exportar</button>
-      <button id="hb-pop-import" class="btn hb-pop-btn">Importar</button>`;
+      <button id="hb-pop-export" class="btn hb-pop-btn">${T("hb.tools.export")}</button>
+      <button id="hb-pop-import" class="btn hb-pop-btn">${T("hb.tools.import")}</button>`;
     el.classList.remove("hidden");
     $("hb-pop-close").onclick = closeTools;
-    $("hb-pop-edit").onclick = () => { editMode = !editMode; $("hb-pop-edit").textContent = editMode ? "✅ Pronto" : "✏️ Editar"; closeEditor(); renderGrid(); };
+    $("hb-pop-edit").onclick = () => { editMode = !editMode; $("hb-pop-edit").textContent = editMode ? "✅ " + T("hb.tools.done") : "✏️ " + T("hb.tools.edit"); closeEditor(); renderGrid(); };
     const cont = $("hb-pop-presets");
     Object.keys(PRESETS).forEach((k) => {
       const pr = PRESETS[k];
@@ -609,7 +612,7 @@
       bt.type = "button";
       bt.className = "btn hb-preset-btn" + (k === gridPreset ? " sel" : "");
       bt.dataset.preset = k;
-      bt.innerHTML = `<span class="hb-preset-big">${pr.label}</span><span class="hb-preset-small">${pr.n} slots</span>`;
+      bt.innerHTML = `<span class="hb-preset-big">${pr.label}</span><span class="hb-preset-small">${T("hb.slots", { n: pr.n })}</span>`;
       bt.onclick = () => { applyPreset(k); closeTools(); };
       cont.appendChild(bt);
     });
@@ -620,7 +623,7 @@
     const st = window.__txState;
     const p = st && st.player ? st.player : null;
     const jobEl = $("hb-pop-job");
-    if (jobEl) jobEl.textContent = p && p.job ? esc(p.job + (p.level != null ? " " + p.level : "")) : "sem job";
+    if (jobEl) jobEl.textContent = p && p.job ? esc(p.job + (p.level != null ? " " + p.level : "")) : T("hb.tools.noJob");
 
     document.addEventListener("pointerdown", toolsOutside, true);
   }
@@ -641,7 +644,7 @@
     saveJobs();
     localStorage.setItem(GRID_KEY, k); // default global para buckets novos / migracao
     renderGrid();
-    status("grade " + PRESETS[k].label + " (" + PRESETS[k].n + " slots)");
+    status(T("hb.status.grid", { label: PRESETS[k].label, n: PRESETS[k].n }));
   }
 
   // ---- import/export ----
@@ -651,11 +654,11 @@
     const ta = document.createElement("textarea");
     ta.value = JSON.stringify(payload, null, 2);
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); status("JSON copiado (v2, todos os jobs)"); } catch (e) { prompt("Copie:", ta.value); }
+    try { document.execCommand("copy"); status(T("hb.status.jsonCopied")); } catch (e) { prompt(T("hb.prompt.copy"), ta.value); }
     ta.remove();
   }
   function importJson() {
-    const txt = prompt("Cole o JSON da hotbar:");
+    const txt = prompt(T("hb.prompt.paste"));
     if (!txt) return;
     try {
       const d = JSON.parse(txt);
@@ -682,8 +685,8 @@
       saveJobs();
       enterBucket(currentJobKey); // reposiciona no bucket do job atual (cria se necessario)
       renderGrid();
-      status("importado");
-    } catch (e) { status("JSON invalido"); }
+      status(T("hb.status.imported"));
+    } catch (e) { status(T("hb.status.jsonInvalid")); }
   }
 
   function splitLines(text) {
@@ -709,7 +712,7 @@
   function fetchCatalog(key, cb) {
     if (catalogFetching) { cb && cb(); return; } // ja ha um voo em andamento
     const list = $("ed-actions-list");
-    if (list) list.innerHTML = '<div class="dim">carregando skills do job…</div>';
+    if (list) list.innerHTML = '<div class="dim">' + esc(T("hb.status.loadingSkills")) + '</div>';
     catalogFetching = true;
     fetch("/api/actions").then((r) => r.json()).then((d) => {
       // o bridge reconstrói o catalogo no frame SEGUINTE ao pedido: logo apos trocar de job a
@@ -733,7 +736,7 @@
       if (++actionsTries < 4) { setTimeout(() => fetchCatalog(key, cb), 800); return; }
       catalogFetching = false;
       const l = $("ed-actions-list");
-      if (l) l.innerHTML = '<div class="dim">catalogo vazio — abra o editor novamente com o jogo em mundo</div>';
+      if (l) l.innerHTML = '<div class="dim">' + esc(T("hb.status.catalogEmpty")) + '</div>';
     });
   }
   function ensureCatalog(key, cb) {
@@ -762,7 +765,7 @@
       `<button class="hb-skill-opt ${selSkill && selSkill.id === a.id ? "sel" : ""}" data-id="${a.id}" data-name="${esc(a.name)}" data-desc="${esc(a.desc || "")}" data-icon="${a.icon}">
         <img class="hb-opt-img" src="${skillIconUrl(a.icon)}" onerror="this.style.display='none'">
         <span class="hb-opt-name">${esc(a.name)}</span>
-      </button>`).join("") || '<div class="dim">' + ((window.__txActions || []).length ? "nada com esse nome" : "carregando…") + "</div>";
+      </button>`).join("") || '<div class="dim">' + esc((window.__txActions || []).length ? T("hb.status.noMatch") : T("hb.status.loading")) + "</div>";
     list.querySelectorAll(".hb-skill-opt").forEach((b) => {
       b.onclick = () => pickSkill(b);
       attachTooltip(b, b.dataset.name, b.dataset.desc || "", b.dataset.id);
@@ -777,7 +780,7 @@
 
   // ---- tooltip generico (long-press 400ms + hover no desktop) ----
   function attachTooltip(el, name, desc, id) {
-    const rec = pressRecognizer(el, () => showTooltip(name, desc, id ? "Action ID: " + id : ""));
+    const rec = pressRecognizer(el, () => showTooltip(name, desc, id ? T("hb.tooltip.actionId") + ": " + id : ""));
     el.addEventListener("pointerup", () => { rec.stop(); }); // tooltip fica aberto até toque em outro lugar
     el.addEventListener("click", (e) => { if (blockClick) { e.stopImmediatePropagation(); blockClick = false; } });
   }
@@ -829,11 +832,11 @@
       status(msg);
     };
 
-    if (window.__txDemo) { done(true, "(demo) " + (s.name || "")); return; }
+    if (window.__txDemo) { done(true, T("hb.status.demo", { name: s.name || "" })); return; }
     fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(telegram) })
       .then((r) => r.json())
-      .then((d) => done(d.ok, d.ok ? (s.name || "ok") : "erro: " + (d.error || "?")))
-      .catch(() => done(false, "sem conexão com o bridge"));
+      .then((d) => done(d.ok, d.ok ? (s.name || T("hb.status.ok")) : T("hb.status.error", { msg: d.error || "?" })))
+      .catch(() => done(false, T("hb.status.noBridge")));
   }
 
   function status(t) {
@@ -923,7 +926,7 @@
     lastJobKey = key;
     if (prev != null && prev !== "0" && key !== "0" && prev !== key) {
       const sig = st && st.player ? st.player.job : null;
-      if (sig) status("hotbar: " + esc(sig));
+      if (sig) status(T("hb.status.hotbar", { job: sig }));
     }
   }
 // ==== T2/M7 split: hotbar esquerda + mapa direito, 50/50, toggle por ◫ ====
@@ -960,13 +963,21 @@ function applySplit(on) {
   moveSplitMap(on);
   if (on && !localStorage.getItem(SPLIT_SEEN)) {
     localStorage.setItem(SPLIT_SEEN, "1");
-    status("dica: grade 3x3 fica melhor junto"); // primeira vez: so dica, nao força preset
+    status(T("hb.split.hint")); // primeira vez: so dica, nao força preset
   }
 }
 
 function toggleSplit() {
   applySplit(!document.body.classList.contains("split"));
 }
+
+// troca de idioma: reaplica rótulos de acessibilidade e redesenha (popups/fechados usam T ao abrir)
+if (window.I18N) window.I18N.onChange(() => {
+    const gear = $("hb-gear"), split = $("hb-split");
+    if (gear) gear.setAttribute("aria-label", T("hb.tools.aria"));
+    if (split) split.setAttribute("aria-label", T("hb.split.aria"));
+    closeEditor(); closeTools(); renderGrid();
+});
 
 // app.js chama no boot: window.__txSplit.apply(localStorage.getItem("split.v1") === "1")
 window.__txSplit = { apply: applySplit };

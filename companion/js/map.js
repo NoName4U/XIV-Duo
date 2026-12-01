@@ -4,6 +4,7 @@
 (function () {
   "use strict";
 
+  const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const ROOT = getComputedStyle(document.documentElement);
   const gv = (name) => ROOT.getPropertyValue(name).trim();
   const MAP_BG = gv("--map-bg");
@@ -377,7 +378,7 @@
       if (!b) return;
       const label = this.modeLabel();
       b.textContent = label === "auto" ? "◎" : (label === "follow" ? "◉" : "◇");
-      b.title = "Modo " + label + " — toque: auto → seguir → explorar";
+      b.title = T("map.mode.title", { m: T("map.mode." + label) });
     }
 
     // Arrasta o viewport (dx,dy em px de tela). Desliga o follow: o usuário assumiu o centro.
@@ -544,7 +545,7 @@
           // label embaixo do marcador: fade progressivo com o zoom (invisível no zoom-out,
           // legível conforme aproxima) — não polui a vista geral
           const nm = p.label || p.name ||
-            (kind === "aetheryte" ? "Aetheryte" : kind === "aethernet" ? "Aethernet Node" : "");
+            (kind === "aetheryte" ? T("map.label.aetheryte") : kind === "aethernet" ? T("map.label.aethernet") : "");
           if (nm) {
             const a = 0.38 + 0.62 * Math.min(1, Math.max(0, (this.scale - 1) / 1.4));
             if (a > 0.04) {
@@ -587,14 +588,14 @@
         ctx.font = "12px sans-serif";
         ctx.textAlign = "end";
         ctx.textBaseline = "bottom";
-        ctx.fillText("POI aproximado (API)", W - 10, H - 26);
+        ctx.fillText(T("map.apiPois"), W - 10, H - 26);
         ctx.textAlign = "start";
         ctx.textBaseline = "alphabetic";
       }
       if (this.resolved === false) {
-        this.drawBadge(ctx, W, H, "mapa offline");
+        this.drawBadge(ctx, W, H, T("map.offline"));
       } else if (!this.img && this.loading) {
-        this.drawBadge(ctx, W, H, "carregando mapa…");
+        this.drawBadge(ctx, W, H, T("map.loading"));
       }
     }
 
@@ -617,6 +618,7 @@
       if (inB) inB.addEventListener("click", (e) => { e.preventDefault(); this.zoomIn(); });
       if (outB) outB.addEventListener("click", (e) => { e.preventDefault(); this.zoomOut(); });
       if (folB) folB.addEventListener("click", (e) => { e.preventDefault(); this.toggleFollow(); });
+      if (window.I18N) window.I18N.onChange(() => this.syncFollowBtn());
       this.syncFollowBtn();
     }
 

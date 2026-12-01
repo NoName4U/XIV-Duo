@@ -1,14 +1,14 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.5.33</Version>
+    <Version>0.5.34</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
     <Author>phyro</Author>
     <Name>Thor XIV Companion Bridge</Name>
-    <Punchline>Exibe o estado do FFXIV via WebSocket para o companion de segunda tela no AYN Thor.</Punchline>
-    <Description>Serve um snapshot JSON do estado do jogo (party, HP/MP, coordenadas de mapa, zona, chat) por WebSocket e HTTP na LAN, para o Thor XIV Companion rodar na tela inferior do AYN Thor. Endpoint configurável em thorxiv.json ao lado do DLL.</Description>
+    <Punchline>Second-screen FFXIV companion: live game state over WebSocket for the AYN Thor or any browser.</Punchline>
+    <Description>Serves a JSON snapshot of the game state (party, HP/MP, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Configure it with thorxiv.json next to the DLL.</Description>
     <RepoUrl>https://github.com/phyro/thor-xiv-companion</RepoUrl>
-    <Tags>companion;second-screen;ayn-thor;websocket</Tags>
+    <Tags>companion;second-screen;ayn-thor;websocket;hotbar;map</Tags>
   </PropertyGroup>
 
   <ItemGroup>

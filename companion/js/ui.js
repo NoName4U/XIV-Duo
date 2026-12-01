@@ -3,6 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
 
   let lastChatSig = "";
   const minimap = new window.Minimap($("minimap"));
@@ -21,7 +22,7 @@
     if (!p) return;
     $("self-name").textContent = p.name;
     $("self-job").textContent = p.job || "?";
-    $("self-level").textContent = "Lv " + p.level;
+    $("self-level").textContent = T("ui.lv", { n: p.level });
     setBar("self-hp-fill", "self-hp-txt", p.hp, p.maxHp);
     setBar("self-mp-fill", "self-mp-txt", p.mp, p.maxMp);
 
@@ -42,7 +43,7 @@
     $("target-job").textContent = "T";
     const fill = $("target-hp-fill");
     fill.style.width = pct(t.hp, t.maxHp) + "%";
-    $("target-hp-txt").textContent = (t.dead ? "DEAD" : t.hp.toLocaleString() + " / " + t.maxHp.toLocaleString());
+    $("target-hp-txt").textContent = (t.dead ? T("ui.dead") : t.hp.toLocaleString() + " / " + t.maxHp.toLocaleString());
   }
 
 
@@ -83,7 +84,7 @@
     const div = document.createElement("div");
     div.className = "line " + cls;
     div.innerHTML = "<span class=\"" + cls + "\"><span class=\"ch-tag\">[" + ch.name + "]</span> </span>" +
-      '<span class="dim">(você)</span> ' + escapeHtml(text);
+      '<span class="dim">' + escapeHtml(T("ui.you")) + '</span> ' + escapeHtml(text);
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   }
@@ -103,18 +104,18 @@
   function chatSend() {
     const input = $("chat-input");
     let text = String(input.value || "").replace(/\r\n|\r|\n/g, " ").trim();
-    if (!text) { chatStatus("digite uma mensagem"); return; }
+    if (!text) { chatStatus(T("ui.chat.type")); return; }
     if (text.length > CHAT_MAX) text = text.slice(0, CHAT_MAX);
-    if (!(window.__txState && window.__txState.loggedIn)) { chatStatus("entre no jogo primeiro"); haptic(60); return; }
-    if (window.__txDemo) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus("enviado (demo)"); return; }
+    if (!(window.__txState && window.__txState.loggedIn)) { chatStatus(T("ui.chat.loginFirst")); haptic(60); return; }
+    if (window.__txDemo) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sentDemo")); return; }
     const cmd = chatPrefix + text;
     fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "command", cmd: cmd }) })
       .then((r) => r.json())
       .then((d) => {
-        if (d.ok) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus("enviado"); }
-        else { haptic(60); chatStatus("erro: " + (d.error || "?")); }
+        if (d.ok) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sent")); }
+        else { haptic(60); chatStatus(T("ui.chat.error", { msg: d.error || "?" })); }
       })
-      .catch(() => { haptic(60); chatStatus("sem conexão com o bridge"); });
+      .catch(() => { haptic(60); chatStatus(T("ui.chat.noBridge")); });
   }
 
   let state = null;
@@ -130,7 +131,7 @@
         minimap.setPois(s.pois.map((q) => (q.name === zn ? Object.assign({}, q, { name: "" }) : q)));
       } // jogo: pois do estado; ausente => fallback xivapi
       const zone = s.zone ? s.zone.name : "—";
-      $("zone-name").textContent = s.loggedIn ? zone : "sem personagem (não logado)";
+      $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");
       $("map-name").textContent = s.map ? s.map.name : "";
       renderPlayer(s.player);
       renderTarget(s.loggedIn ? s.target : null);
@@ -149,6 +150,8 @@
     const m = Math.floor((etSec % 3600) / 60);
     $("et-clock").textContent = "ET " + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
   }, 1000);
+
+  if (window.I18N) window.I18N.onChange(() => { lastChatSig = ""; if (state) window.UI.render(state); });
 
   // wiring da barra de envio de chat (ids estaticos em index.html, seguros capturar aqui)
   (function () {

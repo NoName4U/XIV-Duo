@@ -3,6 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   // canal de erro p/ logcat via ThorNative (APK) — exceções nunca ficam mudas no Thor
   window.jserr = function (tag, e) {
     var m = tag + ": " + (e && (e.stack || e.message) ? (e.stack || e.message) : String(e));
@@ -94,16 +95,27 @@
   });
 
   // ---- settings tab ----
+  function langName(l) { return l === "es" ? "Español" : l === "pt" ? "Português (Brasil)" : "English"; }
   function renderSettings() {
+    const cur = window.I18N ? window.I18N.lang : "en";
     $("settings-content").innerHTML = `
-      <label>Endpoint WebSocket (deixe vazio p/ mesma origem do bridge)</label>
-      <input id="set-ws" type="text" placeholder="ws://192.168.15.x:11436/ws" value="${settings.wsUrl || ""}">
+      <label>${T("set.ws.label")}</label>
+      <input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${settings.wsUrl || ""}">
       <label style="display:flex;align-items:center;gap:8px;margin-top:14px">
         <input id="set-demo" type="checkbox" style="width:auto" ${settings.demo ? "checked" : ""}>
-        Modo demo (dados simulados, sem jogo)
+        ${T("set.demo")}
       </label>
-      <button id="set-save">Salvar & reconectar</button>
-      <div class="status">atual: ${settings.demo ? "demo" : currentWsUrl()}</div>`;
+      <label for="set-lang" style="margin-top:14px">${T("set.lang")}</label>
+      <select id="set-lang">
+        ${(window.I18N ? window.I18N.langs : ["en"]).map((l) =>
+          `<option value="${l}"${l === cur ? " selected" : ""}>${langName(l)}</option>`).join("")}
+      </select>
+      <button id="set-save">${T("set.save")}</button>
+      <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
+    $("set-lang").addEventListener("change", () => {
+      if (window.I18N) window.I18N.setLang($("set-lang").value);
+      renderSettings();
+    });
     $("set-save").addEventListener("click", () => {
       settings.wsUrl = $("set-ws").value.trim();
       settings.demo = $("set-demo").checked;
@@ -113,8 +125,11 @@
     });
   }
 
+  if (window.I18N) window.I18N.applyStatic();
   renderSettings();
   applyMode();
+
+  if (window.I18N) window.I18N.onChange(() => { renderSettings(); });
 
   // --- foco de teclado do sistema (APK apenas; no navegador window.ThorNative não existe) ---
   if (window.ThorNative) {

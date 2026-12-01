@@ -42,6 +42,7 @@ FFXIV companion for the **AYN Thor's second screen** (touch, online-only): a Dal
 - Touch-first: targets ≥44px; long-press = tooltip; nothing depends on hover.
 - Hotbar state: `localStorage` — buckets per job in `hotbar.jobs.v2` (legacy read-only `hotbar.v1`), presets `2x2/3x3/4x4`, split state `split.v1`, caches `txmap.v1`/`txpoi.v1`. Export/import JSON covers all jobs.
 - Security: no port-forwarding; bridge LAN-only; no reactive automation in game, ever.
+- i18n: every user-visible string goes through `window.I18N.t(key, vars)` (`companion/js/i18n.js`). Add the key to **all** locales (`en`, `es`, `pt`); static HTML uses `data-i18n`/`data-i18n-placeholder`/`data-i18n-title`. Never hardcode translated text in markup or JS. Language is persisted in `lang.v1`.
 
 ## Lessons (mistakes that don't repeat)
 

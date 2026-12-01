@@ -142,6 +142,10 @@ body {
   width: 100%; padding: 9px; border-radius: var(--radius); border: 1px solid var(--border);
   background: var(--panel); color: var(--text); font-size: 15px;
 }
+#settings-content select {
+  width: 100%; padding: 9px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); font-size: 15px;
+}
 #settings-content button {
   margin-top: 12px; padding: 10px 16px; border-radius: var(--radius); border: 1px solid var(--border);
   background: var(--panel-solid); color: var(--text); font-size: 15px; cursor: pointer;

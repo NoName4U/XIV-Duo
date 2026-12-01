@@ -12,7 +12,7 @@
 <body>
 <header id="topbar">
   <span id="conn-dot" class="dot off" title="conexão"></span>
-  <span id="zone-name">desconectado</span>
+  <span id="zone-name" data-i18n="ui.disconnected">desconectado</span>
   <span id="map-name" class="dim"></span>
   <span class="spacer"></span>
   <span id="et-clock" class="dim"></span>
@@ -46,9 +46,9 @@
       <canvas id="minimap" width="700" height="700"></canvas>
       </div>
       <div id="map-hud" class="map-hud">
-        <button id="map-zoom-in" class="btn" title="Zoom aproximar (+)">+</button>
-        <button id="map-zoom-out" class="btn" title="Zoom afastar (−)">−</button>
-        <button id="map-follow" class="btn" title="Seguir jogador (ligado)">◎</button>
+        <button id="map-zoom-in" class="btn" data-i18n-title="map.zoomIn" title="Zoom aproximar (+)">+</button>
+        <button id="map-zoom-out" class="btn" data-i18n-title="map.zoomOut" title="Zoom afastar (−)">−</button>
+        <button id="map-follow" class="btn" data-i18n-title="map.follow" title="Seguir jogador (ligado)">◎</button>
       </div>
       <div id="coords" class="dim">--.--, --.--</div>
     </div>
@@ -57,13 +57,13 @@
         <div id="chat-log"></div>
         <div id="chat-send-bar">
           <div id="chat-seg" class="hb-seg">
-            <button type="button" class="hb-seg-btn active" data-prefix="/say " data-ch="10">Dizer</button>
-            <button type="button" class="hb-seg-btn" data-prefix="/p " data-ch="14">Grupo</button>
+            <button type="button" class="hb-seg-btn active" data-prefix="/say " data-ch="10" data-i18n="chat.say">Dizer</button>
+            <button type="button" class="hb-seg-btn" data-prefix="/p " data-ch="14" data-i18n="chat.party">Grupo</button>
             <button type="button" class="hb-seg-btn" data-prefix="/ls1 " data-ch="16">LS1</button>
           </div>
           <div id="chat-input-wrap">
-            <input id="chat-input" type="text" placeholder="mensagem" maxlength="500">
-            <button id="chat-send" type="button" class="btn">Enviar</button>
+            <input id="chat-input" type="text" data-i18n-placeholder="ui.chat.placeholder" placeholder="mensagem" maxlength="500">
+            <button id="chat-send" type="button" class="btn" data-i18n="ui.chat.send">Enviar</button>
           </div>
           <div id="chat-status" class="dim"></div>
         </div>
@@ -72,13 +72,14 @@
     <div id="tab-settings" class="tab"><div id="settings-content"></div></div>
   </div>
   <nav id="tabs">
-    <button data-tab="hotbar" class="active">Hotbar</button>
-    <button data-tab="mapa">Mapa</button>
-    <button data-tab="chat">Chat</button>
-    <button data-tab="settings">Settings</button>
+    <button data-tab="hotbar" class="active" data-i18n="tab.hotbar">Hotbar</button>
+    <button data-tab="mapa" data-i18n="tab.map">Mapa</button>
+    <button data-tab="chat" data-i18n="tab.chat">Chat</button>
+    <button data-tab="settings" data-i18n="tab.settings">Settings</button>
   </nav>
 </main>
 
+<script src="/js/i18n.js"></script>
 <script src="/js/channels.js"></script>
 <script src="/js/demo.js"></script>
 <script src="/js/hotbar.js"></script>

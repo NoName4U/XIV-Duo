@@ -1,6 +1,6 @@
 # Feature Roadmap — Thor XIV Companion
 
-> Updated: 2026-11-17 (English is the project's default documentation language; pt-BR may come back as an extra). Layout/track reference: [DS-Forever](https://github.com/Jreese702/DS-Forever) (dual-screen WoW companion on the Thor) — borrowed: feature tracks, companion-first, offline guides. We keep our own architecture (bridge + WebSocket + PWA/APK) and our own features.
+> Updated: 2026-11-18 (English is the project's default documentation language; pt-BR may come back as an extra). Layout/track reference: [DS-Forever](https://github.com/Jreese702/DS-Forever) (dual-screen WoW companion on the Thor) — borrowed: feature tracks, companion-first, offline guides. We keep our own architecture (bridge + WebSocket + PWA/APK) and our own features.
 
 ---
 
@@ -31,16 +31,16 @@
 - [ ] Tap map → open in-game map with a flag (needs proper command executor support)
 - [ ] Hunt radar (later phase; public hunt endpoint)
 
-## T3.3 — Map POIs (partial, 0.5.25)
+## T3.3 — Map POIs ✅ done (0.5.33)
 
-- [x] Infrastructure: MapMarker search via XIVAPI v2 (cursor pagination + `txpoi.v1` cache), same projection pipeline as the player pin, icon-verified classification (60453 aetheryte → cyan diamond, 60311 aethernet → gold, 60441 district triangle, rest subtle gray)
-- [ ] Full coverage: the v2 API collapses sub-rows → some zones return only a few markers. Definitive source: plugin exposing markers via the game's `AgentMap` (next: `pois[]` in the state payload)
+- [x] Infrastructure: MapMarker search via XIVAPI v2 (cursor pagination), same projection pipeline as the player pin, icon-verified classification (60453 aetheryte → cyan diamond, 60311 aethernet → gold, 60441 district triangle, rest subtle gray)
+- [x] **Definitive source (0.5.33)**: the plugin reads the game's `MapMarker` subrow sheet (`GetSubrowExcelSheet` + `CurrentMapMarkerRange`) and emits `pois[]` in the state payload — aetheryte crystal, shops, quest markers and gates are present as soon as the zone loads, no map UI needed. Event-layer markers (71xxx) and `WarpMarkers` feed the same list; the PWA only consumes game coordinates (xivapi remains a browser-only fallback)
 
-## T10 — Settings (planned mapping, 2026-11-17)
+## T10 — Settings (partial, 0.5.34)
 
-The Settings tab currently has only the WS endpoint + demo toggle. Options map for upcoming rounds:
+Implemented: WebSocket endpoint, demo toggle, language. Options map for upcoming rounds:
 
-- [ ] **Language** (en default; pt-BR/de/fr/ja later) — requires extracting UI strings into `i18n.js`; default from `navigator.language`
+- [x] **Language** — EN / ES / PT-BR in Settings (`companion/js/i18n.js`, default from `navigator.language`, persisted in `lang.v1`); more locales later
 - [ ] **Color scheme** — themes via `tokens.css` (Midnight Gold default, Light, High contrast, colorblind-safe HP/MP bars); token swap only, zero layout changes
 - [ ] **Appearance/layout** — UI scale (root font-size), default hotbar grid preset, show/hide target in status bar, slot density
 - [ ] **Connection** — WS host/port (done), auto-discovery (mDNS `_thorxiv._tcp`), auto-reconnect, latency readout
