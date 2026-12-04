@@ -105,7 +105,7 @@ After editing the file, `/xivduo reload` picks up most changes. A port change ne
 
 GitHub builds everything (`.github/workflows/release.yml`). To publish an update, bump `<Version>` in `dalamud-plugin/XivDuoBridge/XivDuoBridge.csproj` and push to `main`. The workflow builds and tests the plugin, creates the `v<version>` release, and updates the plugin feed on the `plugin-repo` branch. Players get the update through `/xlplugins`. Pushes that don't change the version only build and test.
 
-The APK is built on GitHub only if the repository has an `ANDROID_KEYSTORE_B64` secret: the base64 of `scripts/debug.keystore`, password `android`. Without it, each release reuses the previous release's APK. That's fine, because the app's screens come from the plugin, so the APK rarely needs to change.
+The APK is built on GitHub only if the repository has an `ANDROID_KEYSTORE_B64` secret: the base64 of `scripts/debug.keystore`, password `android`. Without it, each release ships `app/xivduo-companion.apk`, a signed build committed to the repo (build it with `scripts/build-apk.sh` and commit it to ship a new app version). That's fine, because the app's screens come from the plugin, so the APK rarely needs to change.
 
 ## Building
 

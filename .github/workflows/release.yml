@@ -99,8 +99,12 @@ jobs:
 
           # The APK rarely changes: when this run didn't build one, carry the latest one forward.
           if [ ! -f out/xivduo-companion.apk ]; then
-            gh release download --pattern xivduo-companion.apk --dir out 2>/dev/null \
+            # app/xivduo-companion.apk is a signed build committed to the repo; it wins over the
+            # previous release's copy so a new committed APK ships on the next release.
+            if [ -f app/xivduo-companion.apk ]; then cp app/xivduo-companion.apk out/
+            else gh release download --pattern xivduo-companion.apk --dir out 2>/dev/null \
               || echo "No earlier APK to carry forward."
+            fi
           fi
 
           ASSETS="out/XivDuoBridge.zip"
