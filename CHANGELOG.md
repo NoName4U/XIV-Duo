@@ -2,6 +2,19 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.8.0
+
+**New look.** The whole app has been restyled to be sleeker and to match the new crystal icon:
+
+- **Crystal-blue accent** instead of the old gold-brown, with soft hairline borders and a subtle glow at the top of the screen.
+- **Hotbar slots** are rounded, slightly raised tiles; empty slots are faint outlines. The held trigger side lights up in blue.
+- **Set tabs 1–8** are one clean segmented bar; the live set keeps its green dot.
+- **HP / MP / target bars** are slimmer rounded bars with a soft gradient.
+- **Tab bar** has icons (hotbar, map, chat, settings) and a small glowing marker on the open tab. On short screens (Retroid Duo, phones sideways) it stays thin, with the icon next to the label.
+- **Menus, tooltips and pop-ups** are rounded cards with a soft shadow; the chat box is a pill with a blue **Send** button; settings fields light up blue when selected.
+
+Nothing changed in how things work; update the plugin and reopen the app to see it.
+
 ## v0.7.5
 
 - **Plugin icon now shows in the game.** The icon link was only in the online plugin list; it is now inside the plugin too, which is where the game looks once the plugin is installed.

@@ -1,60 +1,83 @@
 :root {
   /* -- superfícies ------------------------------------------------------- */
-  --panel-solid: #0a0e14;
-  --panel: rgba(15, 22, 32, 0.85);
-  --backdrop: rgba(5, 8, 12, 0.8);
+  --panel-solid: #0a0e15;
+  --panel: rgba(18, 25, 37, 0.72);
+  --surface-2: #121a27;          /* raised: slots, chips, inputs */
+  --surface-3: #18212f;          /* menus, tooltips, sheets */
+  --hover-tint: rgba(255, 255, 255, 0.04);
+  --backdrop: rgba(4, 7, 11, 0.72);
+  --bg-glow: radial-gradient(120% 55% at 50% -8%, rgba(70, 140, 210, 0.18), rgba(70, 140, 210, 0) 62%);
+  --bar-glass: rgba(10, 14, 21, 0.86);
 
-  /* -- bordas ------------------------------------------------------------ */
-  --border: #8a7f5f;
-  --border-inner: #c9b991;
+  /* -- bordas: hairlines ----------------------------------------------- */
+  --border: rgba(148, 176, 214, 0.16);
+  --border-inner: rgba(255, 255, 255, 0.06);
+  --edge-light: rgba(255, 255, 255, 0.09);   /* top highlight on raised elements */
   --clear: transparent;
-  --radius: 7px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --pill: 999px;
 
   /* -- tipografia -------------------------------------------------------- */
-  --font-title: Georgia, "Times New Roman", serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
+  --font-title: var(--font-ui);
 
-  /* -- dourado (apenas título / seleção / foco) -------------------------- */
-  --gold: #cfb061;
-  --gold-bright: #e8d89a;
+  /* -- accent: the crystal blue of the app icon. "gold" names are kept as aliases so
+        older rules (selection / focus / titles) pick up the accent automatically. ---- */
+  --accent: #6ec6f5;
+  --accent-bright: #c4e9fc;
+  --accent-deep: #2f86c6;
+  --accent-tint: rgba(110, 198, 245, 0.14);
+  --accent-glow: 0 0 14px rgba(110, 198, 245, 0.35);
+  --gold: var(--accent);
+  --gold-bright: var(--accent-bright);
+  --gp: #e8c96a;                 /* gatherer GP cost (the game shows it yellow) */
 
   /* -- slot cost colours (like the game: MP pink, CP deep pink) --------- */
   --cost-mp: #f2a7c7;
   --cost-cp: #e27aa8;
 
   /* -- texto ------------------------------------------------------------- */
-  --text: #d8e3f3;
-  --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  --text-muted: #7d8ea8;
+  --text: #e6edf7;
+  --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  --text-muted: #8392a8;
+  --text-faint: #5b6779;
 
   /* -- foco visível (navegação por gamepad) ------------------------------ */
-  --focus-glow: 0 0 0 3px rgba(207, 176, 97, 0.45);
+  --focus-glow: 0 0 0 3px rgba(110, 198, 245, 0.45);
 
   /* -- seleção de item de lista ------------------------------------------ */
-  --select-gradient: linear-gradient(to right, rgba(207, 176, 97, 0.10), rgba(207, 176, 97, 0.02));
+  --select-gradient: linear-gradient(180deg, rgba(110, 198, 245, 0.16), rgba(110, 198, 245, 0.05));
 
-  /* -- estados de barra / status (portados do app.css) ------------------- */
-  --dim: #7d8ea8;
-  --hp: #53d769;
-  --mp: #3f8fe0;
-  --tg: #e05c5c;
-  --err: #ff7070;
+  /* -- estados de barra / status ----------------------------------------- */
+  --dim: #8392a8;
+  --hp: #4cd38a;
+  --hp-2: #23a463;
+  --mp: #4aa3f2;
+  --mp-2: #2b6fc6;
+  --tg: #ef6b6b;
+  --tg-2: #c24343;
+  --err: #ff7a7a;
+  --bar-track: rgba(255, 255, 255, 0.07);
 
-  /* -- sombra suave (apenas elementos transitórios: drag/overlay/tooltip) -- */
+  /* -- sombras ------------------------------------------------------------ */
   --shadow: rgba(0, 0, 0, 0.55);
+  --raise: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --float: 0 12px 32px rgba(0, 0, 0, 0.5);
 
   /* -- minimap (canvas; lidas via getComputedStyle em js/map.js) ---------- */
   --map-bg: #0d1420;
-  --map-grid: rgba(207, 176, 97, 0.35);
+  --map-grid: rgba(110, 198, 245, 0.28);
   --map-grid-sub: rgba(255, 255, 255, 0.08);
   --map-label: rgba(216, 227, 243, 0.5);
   --map-pin: #ffcc44;
   --map-pin-stroke: #1c1c1c;
   --map-empty: rgba(216, 227, 243, 0.35);
-  --map-offline: rgba(207, 176, 97, 0.5);
+  --map-offline: rgba(110, 198, 245, 0.45);
 
 /* -- pontos de interesse no mapa (lidos em js/map.js via getComputedStyle) -- */
 --poi-aetheryte: #22d3ee;      /* ciano — aetheryte/aethernet */
---poi-commerce: var(--gold);   /* dourado — comércio/lojistas */
+--poi-commerce: #cfb061;       /* dourado — comércio/lojistas */
 --poi-default: #7d8ea8;        /* cinza sutil — demais (portões, fontes, etc.) */
 --map-label-ink: #1a1a14;      /* preto-quase do texto das labels de POI (mapa de papel claro) */
 --map-label-halo: rgba(248,244,232,.92); /* halo branco atrás da label p/ contraste */

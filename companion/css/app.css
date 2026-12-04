@@ -481,11 +481,150 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
   border: 1px solid var(--border); background: var(--clear); color: var(--text); font-size: 14px; cursor: pointer;
 }
 
+/* ==================================================================================
+   Sleek theme (v0.8): hairline borders, raised rounded surfaces, crystal-blue accent.
+   Everything below only restyles; layout and behaviour are defined above.
+   ================================================================================== */
+body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+.tab { background: var(--clear); }
+
+/* top line + status strip: one calm header */
+#topbar { background: var(--clear); border-bottom: none; padding: 8px 14px 2px; font-size: 13px; gap: 8px; }
+#zone-name { font-weight: 600; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#map-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#et-clock { font-variant-numeric: tabular-nums; font-size: 12px; padding: 2px 8px; border-radius: var(--pill); background: var(--surface-2); flex: none; }
+.dot { width: 8px; height: 8px; }
+.dot.on { box-shadow: 0 0 0 3px var(--accent-tint), 0 0 8px var(--hp); }
+#status-bar { background: var(--clear); border-bottom: 1px solid var(--border); padding: 6px 14px 10px; gap: 14px; }
+#status-bar .self-head { font-size: 13px; margin-bottom: 6px; }
+#status-bar #self-name { font-weight: 600; }
+.jobchip, #status-bar .jobchip {
+  background: var(--accent-tint); color: var(--accent-bright); border-radius: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em; height: 20px; min-width: 32px;
+}
+.bar, #status-bar .bar { height: 14px; border-radius: var(--pill); background: var(--bar-track); margin-top: 4px; }
+.bar i, #status-bar .bar i { border-radius: var(--pill); }
+.bar.hp i, #status-bar .bar.hp i { background: linear-gradient(90deg, var(--hp-2), var(--hp)); }
+.bar.mp i, #status-bar .bar.mp i { background: linear-gradient(90deg, var(--mp-2), var(--mp)); }
+.bar.tg i, #status-bar .bar.tg i { background: linear-gradient(90deg, var(--tg-2), var(--tg)); }
+.bar b, #status-bar .bar b { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+
+/* tab bar: icons + labels, glassy, a small accent bar marks the open tab */
+#tabs { height: 58px; background: var(--bar-glass); border-top: 1px solid var(--border); padding: 0 6px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#tabs button {
+  position: relative; border: none; background: var(--clear); color: var(--text-faint);
+  flex-direction: column; gap: 3px; font-size: 11px; font-weight: 500; letter-spacing: .02em; transition: color .15s;
+}
+#tabs button:not(:first-child) { border-left: none; }
+#tabs button:hover { color: var(--text-muted); filter: none; }
+#tabs button.active { color: var(--accent-bright); }
+#tabs button.active::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; margin-left: -14px;
+  border-radius: 0 0 3px 3px; background: var(--accent); box-shadow: var(--accent-glow);
+}
+.tab-ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#tabs button.active .tab-ico { filter: drop-shadow(0 0 6px var(--accent-tint)); }
+
+/* generic buttons / panels / inputs */
+.btn, #settings-content button, .hb-sheet-foot button, .hb-sheet-head button, .hb-confirm-box button, .hb-sheet-body .row button {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 var(--edge-light); text-shadow: none; transition: background .15s, border-color .15s;
+}
+.btn:hover, #settings-content button:hover { filter: none; background: var(--surface-3); }
+.panel { box-shadow: none; border-color: var(--border); border-radius: var(--radius-lg); }
+.panel-title { font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
+.panel-title::after { background: linear-gradient(to right, var(--border), var(--clear)); }
+#settings-content { padding: 14px 16px 24px; }
+#settings-content input, #settings-content select, .hb-sheet-body input[type="text"], .hb-sheet-body input[type="number"], .hb-sheet-body select, .hb-sheet-body textarea {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
+  transition: border-color .15s, box-shadow .15s;
+}
+#settings-content input:focus, #settings-content select:focus, .hb-sheet-body input:focus, .hb-sheet-body select:focus, .hb-sheet-body textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: var(--focus-glow);
+}
+#settings-content label { font-size: 12px; font-weight: 600; letter-spacing: .04em; margin-top: 14px; }
+
+/* chat */
+#chat-log { font-size: 14px; line-height: 1.5; }
+#chat-send-bar { background: var(--clear); border-top: 1px solid var(--border); }
+#chat-input { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--pill); padding: 10px 14px; color: var(--text); }
+#chat-input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-glow); }
+
+/* map */
+#minimap { border-radius: var(--radius-lg); border-color: var(--border); }
+#coords { background: var(--bar-glass); border-color: var(--border); border-radius: var(--pill); padding: 3px 10px; font-size: 13px; }
+
+/* game hotbar header: set chips as one segmented track */
+#xhb-wrap { padding: 8px 10px 6px; gap: 8px; }
+#xhb-sets { gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); }
+#xhb-sets .xhb-set { max-width: none; }
+.xhb-set, .xhb-pill { height: 34px; border: none; border-radius: 8px; background: var(--clear); color: var(--text-muted); text-shadow: none; font-weight: 600; font-variant-numeric: tabular-nums; transition: background .15s, color .15s; }
+.xhb-set:hover, .xhb-pill:hover { color: var(--text); }
+.xhb-set.viewing { background: var(--accent-tint); background-image: none; color: var(--accent-bright); box-shadow: inset 0 0 0 1px var(--accent-tint); }
+.xhb-set.live::after { bottom: 3px; width: 4px; height: 4px; margin-left: -2px; box-shadow: 0 0 6px var(--hp); }
+.xhb-pill { height: 40px; min-width: 40px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); }
+.xhb-pill.on, #xhb-follow { color: var(--accent-bright); }
+
+/* hotbar slots: rounded, raised, icon fills the tile */
+.xhb-label { font-size: 9.5px; font-weight: 700; letter-spacing: .16em; color: var(--text-faint); }
+.xhb-half { border-radius: var(--radius-lg); padding: 0 4px 2px; }
+.xhb-half.held { background: var(--select-gradient); box-shadow: inset 0 0 0 1px var(--accent-tint); }
+.xhb-half.held .xhb-label { color: var(--accent); }
+.xs {
+  border: none; border-radius: calc(var(--cell) * 0.2); background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--edge-light), var(--raise);
+  transition: transform .08s ease-out, box-shadow .2s;
+}
+.xs-img { border-radius: inherit; }
+.xs::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--edge-light); }
+.xs.empty { opacity: 1; background: var(--clear); box-shadow: inset 0 0 0 1.5px var(--border); }
+.xs.empty::after { display: none; }
+.xs:active:not(.empty) { transform: scale(.9); }
+.xs.ok { box-shadow: 0 0 0 2px var(--accent), var(--accent-glow); border-color: var(--clear); }
+.xs.fail { box-shadow: 0 0 0 2px var(--err); border-color: var(--clear); }
+.xs-cd { border-radius: inherit; }
+.xs-cost.ct5 { color: var(--gp); }
+
+/* floating bits: menu, tooltips, toasts */
+#xhb-menu, #hb-tools-pop, .hb-tooltip-card, #hb-editor .hb-sheet, .hb-confirm-box {
+  background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--float);
+}
+#xhb-menu { top: 52px; right: 10px; padding: 8px; gap: 4px; }
+.xhb-menu-row { padding: 4px 6px 6px; }
+.xhb-seg { border: none; background: var(--surface-2); border-radius: 8px; padding: 2px; gap: 2px; }
+.xhb-wxopt { border-radius: 6px; min-height: 32px; padding: 0 12px; font-weight: 600; }
+.xhb-wxopt.on { background: var(--accent-tint); background-image: none; color: var(--accent-bright); }
+.xhb-menu-item { border: none; background: var(--clear); border-radius: 8px; min-height: 42px; }
+.xhb-menu-item:hover { background: var(--hover-tint); }
+#xhb-tip, #xhb-msg, #hb-toast {
+  background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--pill);
+  box-shadow: var(--float); padding: 8px 16px; font-size: 14px; font-weight: 500;
+}
+#xhb-tip { top: 56px; color: var(--accent-bright); }
+#hb-gear, #hb-split, #tab-hotbar.mode-custom #hb-to-game { background: var(--surface-2); border: none; box-shadow: inset 0 0 0 1px var(--border-inner); border-radius: var(--radius); }
+.hb-slot { border: none; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--edge-light), var(--raise); border-radius: var(--radius-lg); }
+.hb-slot.ok { box-shadow: 0 0 0 2px var(--accent), var(--accent-glow); }
+
+/* segmented controls + primary actions */
+.hb-seg { border: none; background: var(--surface-2); border-radius: var(--radius); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-inner); }
+.hb-seg-btn { border-radius: 8px; min-height: 38px; font-weight: 600; }
+.hb-seg-btn.active { background: var(--accent-tint); color: var(--accent-bright); }
+#chat-send, #settings-content #set-save {
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep)); border: none; color: var(--panel-solid);
+  font-weight: 700; box-shadow: inset 0 1px 0 var(--edge-light), var(--raise);
+}
+#chat-send { border-radius: var(--pill); padding: 0 20px; }
+#chat-send:hover, #settings-content #set-save:hover { background: linear-gradient(180deg, var(--accent-bright), var(--accent)); }
+
 /* short screens (e.g. Retroid Pocket Duo's 4:3 bottom screen, phones sideways): one-line status
    strip, no zone line, thinner tab bar, so the hotbar gets the height */
 @media (max-height: 560px) {
   #topbar { display: none; }
-  #tabs { height: 34px; }
+  #tabs { height: 38px; }
+  #tabs button { flex-direction: row; gap: 6px; font-size: 12px; }
+  #tabs button.active::before { width: 22px; margin-left: -11px; }
+  .tab-ico { width: 17px; height: 17px; }
+  #status-bar { padding: 6px 12px; }
   #xhb-wrap { padding-top: 4px; gap: 4px; }
   #topbar { padding-top: 3px; padding-bottom: 3px; }
   #status-bar .panel.strip { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; column-gap: 6px; }
