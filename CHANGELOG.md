@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.7.5
+
+- **Plugin icon now shows in the game.** The icon link was only in the online plugin list; it is now inside the plugin too, which is where the game looks once the plugin is installed.
+- The plugin is now listed as **by NoName4U** in `/xlplugins` (the description still credits Thor XIV Companion by phyro, which this is based on).
+
 ## v0.7.4
 
 - **New icon** (the crystal over a hotbar) everywhere:

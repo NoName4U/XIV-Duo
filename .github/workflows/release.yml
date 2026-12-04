@@ -60,6 +60,14 @@ jobs:
           test -n "$ZIP" || { echo "latest.zip not found"; find dalamud-plugin/XivDuoBridge/bin -maxdepth 4; exit 1; }
           mkdir -p out
           cp "$ZIP" out/XivDuoBridge.zip
+          # Put the icon link into the plugin's own manifest too: once installed, /xlplugins reads
+          # the icon from the installed plugin's manifest, not from the feed.
+          ICON="https://raw.githubusercontent.com/${{ github.repository }}/main/branding/icon-512.png"
+          mkdir -p out/pkg && unzip -q out/XivDuoBridge.zip -d out/pkg
+          jq --arg icon "$ICON" '. + {IconUrl: $icon}' out/pkg/XivDuoBridge.json > out/pkg/m.json
+          mv out/pkg/m.json out/pkg/XivDuoBridge.json
+          rm out/XivDuoBridge.zip && (cd out/pkg && zip -qr -X ../XivDuoBridge.zip .) && rm -rf out/pkg
+          cp out/XivDuoBridge.zip "$ZIP"
           unzip -p out/XivDuoBridge.zip XivDuoBridge.json > out/manifest.json
           cat out/manifest.json
           VERSION=$(grep -oP '(?<=<Version>)[^<]+' dalamud-plugin/XivDuoBridge/XivDuoBridge.csproj)
@@ -116,9 +124,8 @@ jobs:
           gh release create "$TAG" $ASSETS --title "XIV Duo Companion $TAG" --notes-file out/notes.md
 
           DL="https://github.com/$REPO/releases/download/$TAG/XivDuoBridge.zip"
-          ICON="https://raw.githubusercontent.com/$REPO/$TAG/branding/icon-512.png"
-          jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --arg icon "$ICON" --argjson now "$(date +%s)" \
-            '[. + {RepoUrl: $repo, IconUrl: $icon, DownloadLinkInstall: $dl, DownloadLinkUpdate: $dl, DownloadLinkTesting: $dl,
+          jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --argjson now "$(date +%s)" \
+            '[. + {RepoUrl: $repo, DownloadLinkInstall: $dl, DownloadLinkUpdate: $dl, DownloadLinkTesting: $dl,
                    IsHide: false, IsTestingExclusive: false, LastUpdate: $now}]' out/manifest.json > out/repo.json
           cat out/repo.json
 

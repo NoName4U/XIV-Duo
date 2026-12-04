@@ -1,12 +1,12 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.7.4</Version>
+    <Version>0.7.5</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
-    <Author>XIV Duo Companion (fork of Thor XIV Companion by phyro)</Author>
+    <Author>NoName4U</Author>
     <Name>XIV Duo Companion Bridge</Name>
     <Punchline>Second-screen FFXIV companion: touch hotbar, live map and chat on a dual-screen handheld or any browser.</Punchline>
-    <Description>Serves a JSON snapshot of the game state (party, HP/MP, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Protected by a pairing key; type /xivduo in game for the link. Configure it with xivduo.json next to the DLL.</Description>
+    <Description>Serves a JSON snapshot of the game state (party, HP/MP, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Protected by a pairing key; type /xivduo in game for the link. Configure it with xivduo.json next to the DLL. Based on Thor XIV Companion by phyro (MIT).</Description>
     <Tags>companion;second-screen;dual-screen;websocket;hotbar;map</Tags>
   </PropertyGroup>
 
@@ -19,15 +19,6 @@
     <EmbeddedResource Include="..\..\companion\**\*" LogicalName="companion/%(RecursiveDir)%(Filename)%(Extension)">
       <Visible>false</Visible>
     </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Dalamud shows images/icon.png from the plugin folder as the plugin's icon in /xlplugins. -->
-    <Content Include="..\..\branding\icon-512.png">
-      <Link>images\icon.png</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Visible>false</Visible>
-    </Content>
   </ItemGroup>
 
   <ItemGroup>
