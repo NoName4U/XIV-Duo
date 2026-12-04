@@ -10,10 +10,11 @@
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const MODE_KEY = "hbmode.v1";   // "game" | "custom"
-  const WX_KEY = "xhb.wx.v2";     // "auto" (when it fits: landscape screens) | "on" | "off"
+  const WX_KEY = "xhb.wx.v3";     // "on" (default: all 32 slots, like the game) | "off"
   const FIRST = 10, COUNT = 8;
   // Order of the 4 slots in each diamond, as the game stores them: left, up, down, right.
-  const DIAMOND_POS = [[2, 1], [1, 2], [3, 2], [2, 3]]; // [row, col] in a 3x3 diamond
+  // Game slot order inside a diamond: left, up, right, down. [row, col] in a 3x3 grid.
+  const DIAMOND_POS = [[2, 1], [1, 2], [2, 3], [3, 2]];
 
   const tab = $("tab-hotbar");
   const wrap = $("xhb-wrap");
@@ -25,15 +26,9 @@
   let ttTimer = null, ttShown = false, suppressUntil = 0;
 
   function mode() { return localStorage.getItem(MODE_KEY) === "custom" ? "custom" : "game"; }
-  function wxSetting() { const v = localStorage.getItem(WX_KEY); return v === "on" || v === "off" ? v : "auto"; }
-  // Auto: the WXHB row only when the space is wider than tall (e.g. the Duo's 4:3 screen);
-  // on a portrait phone the 16 main slots get the room instead.
-  function showWx() {
-    const v = wxSetting();
-    if (v !== "auto") return v === "on";
-    const r = wrap.getBoundingClientRect();
-    return r.width >= r.height * 1.05;
-  }
+  function wxSetting() { return localStorage.getItem(WX_KEY) === "off" ? "off" : "on"; }
+  // The WXHB row (LT×2 / RT×2) is shown by default, so the app has all 32 slots like the game.
+  function showWx() { return wxSetting() === "on"; }
 
   function applyMode() {
     const m = mode();
@@ -109,7 +104,7 @@
       <div id="xhb-body"></div>
       <div id="xhb-menu" class="hidden">
         <div class="xhb-menu-row"><span>${esc(T("xhb.wxhb"))}</span>
-          <div class="xhb-seg">${["auto", "on", "off"].map((v) =>
+          <div class="xhb-seg">${["on", "off"].map((v) =>
             `<button type="button" class="xhb-wxopt${v === wxv ? " on" : ""}" data-v="${v}">${esc(T("xhb.wx." + v))}</button>`).join("")}</div>
         </div>
         <button type="button" id="xhb-custom" class="xhb-menu-item">${esc(T("xhb.custom"))}</button>

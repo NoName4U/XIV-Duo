@@ -413,7 +413,7 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
 #xhb-body {
   --cell: 48px;
   flex: 1; min-height: 0; display: grid; gap: 10px;
-  justify-content: center; align-content: end; /* sit at the bottom, near the thumbs */
+  justify-content: center; align-content: center;
 }
 .xhb-half { display: flex; flex-direction: column; align-items: center; border-radius: var(--radius); padding: 0 2px; transition: background .15s; }
 .xhb-half.held { background: var(--select-gradient); }

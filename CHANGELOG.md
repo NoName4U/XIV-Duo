@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.7.2
+
+- **Slot order now matches the game.** In every diamond the right and bottom slots were swapped; they now sit exactly where they are on your in-game cross hotbar.
+- **All 32 slots by default**, also on a portrait phone: the WXHB row (LT×2 / RT×2) is always shown above LT / RT, like in the game. You can still turn it off in **⋯ → WXHB row**.
+- The hotbar is now **centred** in the free space instead of sitting at the bottom of the screen.
+
 ## v0.7.1
 
 **Game hotbar layout fixes for phones and the Retroid Pocket Duo**
