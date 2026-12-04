@@ -28,36 +28,41 @@ Status: **beta**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patc
 - **It doesn't automate anything.** A button press runs a static `/command` or uses a skill through `ActionManager.UseAction`, the same path as pressing an in-game hotbar button, and only when you tap. Nothing reacts to game events, loops or plays for you. Keep it that way.
 - **LAN only.** No port forwarding, no cloud, no accounts. The only optional internet traffic is map images and icons from the XIVAPI CDN.
 
-## Setup on the Retroid Pocket Duo
+## Install
 
-The top screen streams the game; the bottom screen shows this companion.
+You need [XIVLauncher](https://goatcorp.github.io/) (Dalamud), the same as for any other FFXIV plugin.
 
-### 1. PC: game streaming
+### 1. The plugin (once)
 
-Install **[Apollo](https://github.com/ClassicOldSong/Apollo)** or **[Sunshine](https://github.com/LizardByte/Sunshine)** on the PC. Install **Moonlight** on the Duo and run it on the top screen.
+1. In game, type `/xlsettings` → **Experimental** → **Custom Plugin Repositories**. Paste this link, tick **Enabled**, then **Save and Close**:
+   ```text
+   https://raw.githubusercontent.com/NoName4U/xiv-duo-companion/plugin-repo/repo.json
+   ```
+2. Type `/xlplugins`, search **XIV Duo**, and click **Install**.
 
-### 2. PC: the bridge plugin
+Updates arrive through `/xlplugins` like any other plugin. The phone/handheld screens update with the plugin too, because the plugin serves them.
 
-1. Build the plugin (see [Building](#building)) or take a zip you built earlier. Extract it to a fixed folder, e.g. `C:\Tools\XivDuoBridge`.
-2. In game: `/xlsettings` → **Experimental** → *Dev Plugin Locations*. Add `C:\Tools\XivDuoBridge\XivDuoBridge.dll` and save.
-3. `/xlplugins` → **Dev Tools** → enable **XIV Duo Companion Bridge**.
-4. In the Windows firewall, allow inbound **TCP 11436** (and **UDP 5353** for auto-discovery) on **private networks only**.
+### 2. The app (once per device)
 
-### 3. Pair the bottom screen
+Download **[xivduo-companion.apk](https://github.com/NoName4U/xiv-duo-companion/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store.
 
-Type **`/xivduo`** in game. It prints:
+No app? Any browser works too: open the link `/xivduo` shows.
 
-```text
-[XIV Duo v0.6.0] Open on the second screen: http://192.168.1.20:11436/?key=k7m2pqx9ab
-[XIV Duo] Pairing key: k7m2pqx9ab | connected devices: 0
-```
+### 3. Connect (once per device)
 
-- **Browser (simplest):** open that link once in the browser on the bottom screen. The device stores the key and removes it from the address bar. After that, `http://<PC-IP>:11436/` is enough. Use the browser's "Add to home screen" to make it feel like an app.
-- **APK:** install `xivduo-companion-<version>.apk` (allow "Install unknown apps" for your file manager or browser). It looks for the PC on its own. Tap the PC it finds and type the pairing key in **Settings**, or tap **Enter address** and paste the whole `/xivduo` link. **Try demo mode** works with no PC at all. On a dual-screen handheld it tries to move itself to the bottom screen without taking input focus from Moonlight; on a normal phone it behaves like any app.
+1. Have FFXIV running, logged in, with the plugin installed.
+2. Open **XIV Duo** on the device, which must be on the same Wi-Fi. If Windows asks whether to let FFXIV through the firewall, tick **Private networks** and click **Allow**.
+3. Tap your PC when it appears. Type the **pairing key** that `/xivduo` shows in game. Or tap **Enter address** and paste the whole link `/xivduo` shows.
 
-If the key is missing or wrong, the app opens Settings and says so. `/xivduo newkey` makes a new key and unpairs every device.
+After that the app reconnects by itself whenever the game is running. **Try demo mode** on the first screen shows the app with fake data, no PC needed.
 
-> **The Duo is untested so far.** The APK looks for a "presentation" display (how the AYN Thor exposes its lower screen) and otherwise any display that isn't the main one. If it opens on the top screen, use the browser route, or the Duo's own setting for choosing which screen an app runs on.
+### On the Retroid Pocket Duo
+
+Stream the game to the top screen with **Moonlight** (and [Apollo](https://github.com/ClassicOldSong/Apollo) or [Sunshine](https://github.com/LizardByte/Sunshine) on the PC), and run XIV Duo on the bottom screen.
+
+> **The Duo is untested so far.** The app looks for a "presentation" display (how the AYN Thor exposes its lower screen) and otherwise any display that isn't the main one. If it opens on the top screen, use the Duo's own setting for choosing which screen an app runs on.
+
+`/xivduo newkey` makes a new pairing key and unpairs every device.
 
 ## Using it
 
@@ -91,11 +96,19 @@ After editing the file, `/xivduo reload` picks up most changes. A port change ne
 
 - **"Enter the pairing key" / "refused this pairing key":** run `/xivduo` and use the link or key it prints.
 - **The app can't find the PC:** check that both devices are on the same Wi-Fi/LAN and that the firewall rules above exist. In Settings you can enter the address by hand (`ws://<PC-IP>:11436/ws`).
-- **Plugin missing in Dalamud:** the *Dev Plugin Locations* entry must point at `XivDuoBridge.dll`. Enable it under **Dev Tools**, then check `/xllog`.
+- **XIV Duo doesn't show up in `/xlplugins`:** check the Custom Plugin Repositories link above is saved and **Enabled**, then click **Reload plugin lists** (or restart the game).
+- **The PC isn't found:** the Windows firewall popup may have been dismissed. Open *Windows Security → Firewall & network protection → Allow an app through firewall* and tick **Private** for FFXIV (`ffxiv_dx11.exe`).
 - **The map is blank:** the map image needs internet the first time. It's cached afterwards.
-- **It broke after a patch:** wait for Dalamud to update, then rebuild the plugin.
+- **It broke after a patch:** wait for Dalamud to update, then for a plugin update (see *Releasing* below).
+
+## Releasing
+
+GitHub builds everything (`.github/workflows/release.yml`). To publish an update, bump `<Version>` in `dalamud-plugin/XivDuoBridge/XivDuoBridge.csproj` and push to `main`. The workflow builds and tests the plugin, creates the `v<version>` release, and updates the plugin feed on the `plugin-repo` branch. Players get the update through `/xlplugins`. Pushes that don't change the version only build and test.
+
+The APK is built on GitHub only if the repository has an `ANDROID_KEYSTORE_B64` secret: the base64 of `scripts/debug.keystore`, password `android`. Without it, each release reuses the previous release's APK. That's fine, because the app's screens come from the plugin, so the APK rarely needs to change.
 
 ## Building
+
 
 ```bash
 # Plugin (needs the .NET 10 SDK, and Dalamud's reference DLLs: install XIVLauncher and run

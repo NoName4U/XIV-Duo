@@ -1,0 +1,125 @@
+# Builds the Dalamud plugin (and the APK when a signing key is configured), publishes a GitHub
+# Release for each new version, and refreshes the custom plugin repository feed.
+#
+# Players add this to /xlsettings -> Experimental -> Custom Plugin Repositories:
+#   https://raw.githubusercontent.com/<owner>/<repo>/plugin-repo/repo.json
+#
+# To release: bump <Version> in dalamud-plugin/XivDuoBridge/XivDuoBridge.csproj and push to main.
+# Pushes that don't change the version only build and test.
+name: build-and-release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DALAMUD_HOME: ${{ github.workspace }}/.dalamud
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download Dalamud reference assemblies
+        run: |
+          mkdir -p "$DALAMUD_HOME"
+          curl -fsSL -o /tmp/dalamud.zip https://goatcorp.github.io/dalamud-distrib/latest.zip
+          unzip -q /tmp/dalamud.zip -d "$DALAMUD_HOME"
+
+      - name: Build plugin
+        run: dotnet build dalamud-plugin/XivDuoBridge -c Release -p:DalamudLibPath="$DALAMUD_HOME/"
+
+      - name: Smoke test (server + web app, no game)
+        run: |
+          dotnet build tests/ServerHarness -c Release
+          dotnet tests/ServerHarness/bin/Release/net10.0/ServerHarness.dll companion 11437 &
+          for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:11437/ && break; sleep 1; done
+          node scripts/smoke.mjs 11437 companion
+
+      - name: Collect plugin zip and manifest
+        id: meta
+        run: |
+          ZIP=$(find dalamud-plugin/XivDuoBridge/bin/Release -name latest.zip | head -1)
+          test -n "$ZIP" || { echo "latest.zip not found"; find dalamud-plugin/XivDuoBridge/bin -maxdepth 4; exit 1; }
+          mkdir -p out
+          cp "$ZIP" out/XivDuoBridge.zip
+          unzip -p out/XivDuoBridge.zip XivDuoBridge.json > out/manifest.json
+          cat out/manifest.json
+          VERSION=$(grep -oP '(?<=<Version>)[^<]+' dalamud-plugin/XivDuoBridge/XivDuoBridge.csproj)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK (only when the signing key secret is set)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          sudo apt-get install -y -qq python3-pil >/dev/null
+          echo "$KEYSTORE_B64" | base64 -d > scripts/debug.keystore
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          PLAT="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | sort -V | tail -1)"
+          AAPT2="$BT/aapt2" ZIPALIGN="$BT/zipalign" APKSIGNER="$BT/apksigner" R8="$BT/lib/d8.jar" \
+          ANDROID_JAR="$PLAT/android.jar" APK_VERSION_NAME="${{ steps.meta.outputs.version }}" \
+          APK_VERSION_CODE="${{ github.run_number }}" bash scripts/build-apk.sh
+          cp dist/xivduo-companion-*.apk out/xivduo-companion.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ steps.meta.outputs.version }}
+          path: out/
+
+      - name: Publish release and plugin feed (new versions only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists: bump <Version> in the csproj to publish. Nothing to do."
+            exit 0
+          fi
+
+          # The APK rarely changes: when this run didn't build one, carry the latest one forward.
+          if [ ! -f out/xivduo-companion.apk ]; then
+            gh release download --pattern xivduo-companion.apk --dir out 2>/dev/null \
+              || echo "No earlier APK to carry forward."
+          fi
+
+          ASSETS="out/XivDuoBridge.zip"
+          [ -f out/xivduo-companion.apk ] && ASSETS="$ASSETS out/xivduo-companion.apk"
+          gh release create "$TAG" $ASSETS --title "XIV Duo Companion $TAG" --notes \
+            "Install in game: add https://raw.githubusercontent.com/$REPO/plugin-repo/repo.json under /xlsettings -> Experimental -> Custom Plugin Repositories, then install XIV Duo Companion Bridge from /xlplugins. Phone/handheld app: xivduo-companion.apk below."
+
+          DL="https://github.com/$REPO/releases/download/$TAG/XivDuoBridge.zip"
+          jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --argjson now "$(date +%s)" \
+            '[. + {RepoUrl: $repo, DownloadLinkInstall: $dl, DownloadLinkUpdate: $dl, DownloadLinkTesting: $dl,
+                   IsHide: false, IsTestingExclusive: false, LastUpdate: $now}]' out/manifest.json > out/repo.json
+          cat out/repo.json
+
+          # The feed lives on its own branch so main never gets bot commits.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan plugin-repo-tmp
+          git rm -rfq . >/dev/null
+          cp out/repo.json repo.json
+          git add repo.json
+          git commit -qm "Plugin feed for $TAG"
+          git push -f origin HEAD:plugin-repo
