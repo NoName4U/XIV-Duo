@@ -2,7 +2,7 @@
 # Builds the APK without Gradle: aapt2 + javac + (d8 or dx) + zip + zipalign + apksigner.
 #
 # Easiest setup on Ubuntu/Debian (all from the distro archive + Maven Central):
-#   apt-get install openjdk-17-jdk android-sdk-build-tools android-sdk-platform-23 dalvik-exchange python3-pil
+#   apt-get install openjdk-17-jdk android-sdk-build-tools android-sdk-platform-23 dalvik-exchange 
 #   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
 #   COMPILE_JAR=$PWD/android-all-13-robolectric-9030017.jar scripts/build-apk.sh
 #
@@ -29,11 +29,6 @@ KS="$ROOT/scripts/debug.keystore"
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/obj" "$BUILD/classes" "$BUILD/dex" "$BUILD/out" "$DIST"
-
-echo "==> icone"
-python3 "$ROOT/scripts/gen_icon.py" "$BUILD/ic_launcher.png"
-mkdir -p "$APP/res/drawable"
-cp "$BUILD/ic_launcher.png" "$APP/res/drawable/ic_launcher.png"
 
 echo "==> aapt2 compile/link"
 ( cd "$APP/res" && find . -type f -print0 | while IFS= read -r -d '' f; do

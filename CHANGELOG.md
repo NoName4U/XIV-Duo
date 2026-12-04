@@ -2,6 +2,14 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.7.4
+
+- **New icon** (the crystal over a hotbar) everywhere:
+  - the phone / Retroid app's home-screen icon, plus the logo on its connect screen (**new app download**: install `xivduo-companion.apk` below over the old one; your settings stay);
+  - the plugin's icon in the game's plugin list (`/xlplugins`);
+  - the browser tab and "add to home screen" icon when you open the app in a browser.
+- The web app is no longer locked to portrait when added to a home screen.
+
 ## v0.7.3
 
 - **Bigger slots.** The diamonds are now compact like in the game (the top and bottom slots tuck in between the left and right ones), which frees up room: on a phone held upright the slots grow from about 51 to 63 px.

@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.7.3</Version>
+    <Version>0.7.4</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
     <Author>XIV Duo Companion (fork of Thor XIV Companion by phyro)</Author>
@@ -19,6 +19,15 @@
     <EmbeddedResource Include="..\..\companion\**\*" LogicalName="companion/%(RecursiveDir)%(Filename)%(Extension)">
       <Visible>false</Visible>
     </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dalamud shows images/icon.png from the plugin folder as the plugin's icon in /xlplugins. -->
+    <Content Include="..\..\branding\icon-512.png">
+      <Link>images\icon.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

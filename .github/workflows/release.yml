@@ -116,8 +116,9 @@ jobs:
           gh release create "$TAG" $ASSETS --title "XIV Duo Companion $TAG" --notes-file out/notes.md
 
           DL="https://github.com/$REPO/releases/download/$TAG/XivDuoBridge.zip"
-          jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --argjson now "$(date +%s)" \
-            '[. + {RepoUrl: $repo, DownloadLinkInstall: $dl, DownloadLinkUpdate: $dl, DownloadLinkTesting: $dl,
+          ICON="https://raw.githubusercontent.com/$REPO/$TAG/branding/icon-512.png"
+          jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --arg icon "$ICON" --argjson now "$(date +%s)" \
+            '[. + {RepoUrl: $repo, IconUrl: $icon, DownloadLinkInstall: $dl, DownloadLinkUpdate: $dl, DownloadLinkTesting: $dl,
                    IsHide: false, IsTestingExclusive: false, LastUpdate: $now}]' out/manifest.json > out/repo.json
           cat out/repo.json
 

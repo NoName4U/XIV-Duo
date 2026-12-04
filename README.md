@@ -128,7 +128,7 @@ node scripts/smoke.mjs 11437 companion
 #   apt-get install openjdk-17-jdk android-sdk-build-tools dalvik-exchange python3-pil
 #   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
 J=$PWD/android-all-13-robolectric-9030017.jar
-ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=0.6.0 APK_VERSION_CODE=60 scripts/build-apk.sh
+ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=0.7.4 APK_VERSION_CODE=74 scripts/build-apk.sh
 # -> dist/xivduo-companion-0.6.0.apk. Keep scripts/debug.keystore: updates must be signed
 #    with the same key, or Android makes you uninstall the old version first.
 ```
