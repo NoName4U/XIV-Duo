@@ -61,7 +61,7 @@ static class SampleJson
         {
             string A(string n, int ic, string c = "", int mc = 0) =>
                 "{\"t\":1,\"id\":1,\"at\":1,\"a\":1,\"ic\":" + ic + ",\"n\":\"" + n + "\"" +
-                (c.Length > 0 ? ",\"c\":\"" + c + "\"" : "") + (mc > 0 ? ",\"mc\":" + mc : "") + "}";
+                (c.Length > 0 ? ",\"c\":\"" + c + "\",\"ct\":2" : "") + (mc > 0 ? ",\"mc\":" + mc : "") + "}";
             var set1 = new[] { A("Cure", 405, "400"), A("Cure II", 406, "1000"), A("Regen", 2628), A("Medica", 408, "900"),
                 A("Glare III", 2645, "400"), A("Dia", 2641), A("Holy III", 2647), A("Afflatus Misery", 2644, "All"),
                 A("Assize", 2634), A("Divine Benison", 2638, "", 2), A("Tetragrammaton", 2633), A("Asylum", 2632),

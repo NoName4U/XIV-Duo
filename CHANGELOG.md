@@ -2,6 +2,17 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.7.1
+
+**Game hotbar layout fixes for phones and the Retroid Pocket Duo**
+
+- Bigger, tighter slots that use the whole screen, packed like the in-game cross hotbar.
+- **The WXHB row now shows automatically only on wider screens** (like the Duo's 4:3 bottom screen, where all 32 slots fit). On a portrait phone you get the 16 main slots, bigger and at the bottom near your thumbs. Change it under **⋯ → WXHB row: Auto / On / Off**.
+- The header is one compact row: set tabs **1–8**, **↩ Live** (only shown when you're looking at a set other than the active one), and a **⋯** menu with the WXHB setting, your custom bar and the map + hotbar view.
+- Costs look like the game: MP in pink, CP/GP in their colours, "All" and item counts as text. Fixed a stray number (like 67295) on gear set slots, which the game doesn't show either.
+- Slots you can't use right now (e.g. in a sanctuary) are dimmed less, so the icons stay recognizable.
+- On short screens like the Duo's, the HP/MP strip shrinks to a single line to leave more room for the hotbar.
+
 ## v0.7.0
 
 **Your controller hotbar on the second screen**

@@ -104,7 +104,7 @@
 
   // Fake cross hotbar layout for demo mode (8 sets x 16 slots; null = empty slot).
   window.demoHotbars = function () {
-    const A = (n, ic, c, mc) => ({ t: 1, id: 0, at: 1, a: 0, n, ic, c, mc });
+    const A = (n, ic, c, mc) => ({ t: 1, id: 0, at: 1, a: 0, n, ic, c, ct: c ? 2 : 0, mc });
     const set1 = [
       A("Cure", 405, "400"), A("Cure II", 406, "1000"), A("Regen", 2628, "400"), A("Medica", 408, "900"),
       A("Glare III", 2645, "400"), A("Dia", 2641, "400"), A("Holy III", 2647, "400"), A("Afflatus Misery", 2644, "All"),

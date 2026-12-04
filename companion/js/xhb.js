@@ -10,7 +10,7 @@
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const MODE_KEY = "hbmode.v1";   // "game" | "custom"
-  const WX_KEY = "xhb.wx.v1";     // "1" show the WXHB row, "0" hide it
+  const WX_KEY = "xhb.wx.v2";     // "auto" (when it fits: landscape screens) | "on" | "off"
   const FIRST = 10, COUNT = 8;
   // Order of the 4 slots in each diamond, as the game stores them: left, up, down, right.
   const DIAMOND_POS = [[2, 1], [1, 2], [3, 2], [2, 3]]; // [row, col] in a 3x3 diamond
@@ -25,7 +25,15 @@
   let ttTimer = null, ttShown = false, suppressUntil = 0;
 
   function mode() { return localStorage.getItem(MODE_KEY) === "custom" ? "custom" : "game"; }
-  function showWx() { return localStorage.getItem(WX_KEY) !== "0"; }
+  function wxSetting() { const v = localStorage.getItem(WX_KEY); return v === "on" || v === "off" ? v : "auto"; }
+  // Auto: the WXHB row only when the space is wider than tall (e.g. the Duo's 4:3 screen);
+  // on a portrait phone the 16 main slots get the room instead.
+  function showWx() {
+    const v = wxSetting();
+    if (v !== "auto") return v === "on";
+    const r = wrap.getBoundingClientRect();
+    return r.width >= r.height * 1.05;
+  }
 
   function applyMode() {
     const m = mode();
@@ -91,16 +99,22 @@
       chips.push(`<button type="button" class="${cls.join(" ")}" data-bar="${bar}" aria-label="${esc(T("xhb.set", { n: i + 1 }))}">${i + 1}</button>`);
     }
     const following = viewBar == null;
+    const wxv = wxSetting();
     wrap.innerHTML = `
       <div id="xhb-head">
         <div id="xhb-sets">${chips.join("")}</div>
-        <button type="button" id="xhb-follow" class="xhb-pill${following ? " on" : ""}">${esc(T(following ? "xhb.following" : "xhb.follow"))}</button>
-        <span class="spacer"></span>
-        <button type="button" id="xhb-wx" class="xhb-pill${showWx() ? " on" : ""}">${esc(T("xhb.wxhb"))}</button>
-        <button type="button" id="xhb-custom" class="xhb-pill">${esc(T("xhb.custom"))}</button>
-        <button type="button" id="xhb-split" class="xhb-pill" aria-label="${esc(T("hb.split.aria"))}">◫</button>
+        <button type="button" id="xhb-follow" class="xhb-pill${following ? " hidden" : ""}" aria-label="${esc(T("xhb.follow"))}">↩ ${esc(T("xhb.live"))}</button>
+        <button type="button" id="xhb-menu-btn" class="xhb-pill" aria-label="${esc(T("xhb.menu"))}">⋯</button>
       </div>
       <div id="xhb-body"></div>
+      <div id="xhb-menu" class="hidden">
+        <div class="xhb-menu-row"><span>${esc(T("xhb.wxhb"))}</span>
+          <div class="xhb-seg">${["auto", "on", "off"].map((v) =>
+            `<button type="button" class="xhb-wxopt${v === wxv ? " on" : ""}" data-v="${v}">${esc(T("xhb.wx." + v))}</button>`).join("")}</div>
+        </div>
+        <button type="button" id="xhb-custom" class="xhb-menu-item">${esc(T("xhb.custom"))}</button>
+        <button type="button" id="xhb-split" class="xhb-menu-item">◫ ${esc(T("xhb.split"))}</button>
+      </div>
       <div id="xhb-tip" class="hidden"></div>
       <div id="xhb-msg" class="hidden"></div>`;
 
@@ -113,7 +127,10 @@
       };
     });
     $("xhb-follow").onclick = () => { viewBar = null; lastKey = ""; tick(); };
-    $("xhb-wx").onclick = () => { localStorage.setItem(WX_KEY, showWx() ? "0" : "1"); lastKey = ""; tick(); };
+    $("xhb-menu-btn").onclick = (e) => { e.stopPropagation(); $("xhb-menu").classList.toggle("hidden"); };
+    wrap.querySelectorAll(".xhb-wxopt").forEach((b) => {
+      b.onclick = () => { localStorage.setItem(WX_KEY, b.dataset.v); lastKey = ""; tick(); };
+    });
     $("xhb-custom").onclick = () => setMode("custom");
     $("xhb-split").onclick = () => { if (window.__txSplit && window.__txSplit.toggle) window.__txSplit.toggle(); lastKey = ""; setTimeout(tick, 50); };
 
@@ -147,7 +164,7 @@
               (url ? `<img class="xs-img" src="${url}" alt="" draggable="false" onerror="this.remove()">` : "") +
               `<span class="xs-fb">${esc((s.n || "?").slice(0, 2))}</span>` +
               `<span class="xs-cd hidden"></span><span class="xs-sec"></span>` +
-              (s.c ? `<span class="xs-cost">${esc(s.c)}</span>` : "") +
+              (s.c ? `<span class="xs-cost ct${s.ct | 0}">${esc(s.c)}</span>` : "") +
               `<span class="xs-ch"></span>`;
             wireSlot(el, half.bar, slotIdx, s);
             slotEls.push({ el, bar: half.bar, slot: slotIdx, s });
@@ -167,19 +184,22 @@
     if (!body) return;
     const W = body.clientWidth, H = body.clientHeight;
     if (!W || !H) return;
-    const gap = 10, label = 16;
+    // Each half is two diamonds side by side: 6.3 cells wide (0.3 = gap between the diamonds)
+    // and 3 cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
+    const colGap = 14, rowGap = 6, label = 14;
     let best = null;
     [2, 1].forEach((cols) => {
       if (n === 1 && cols === 2) return;
       const rows = Math.ceil(n / cols);
-      // each half: 6 cells wide (two 3-cell diamonds + gap), 3 cells tall + label
-      const cw = (W - gap * (cols - 1) - cols * gap) / (cols * 6);
-      const ch = (H - gap * (rows - 1) - rows * label) / (rows * 3);
+      const cw = (W - colGap * (cols - 1)) / (cols * 6.3);
+      const ch = (H - rowGap * (rows - 1) - rows * label) / (rows * 3);
       const cell = Math.floor(Math.min(cw, ch));
       if (!best || cell > best.cell) best = { cols, cell };
     });
     body.style.gridTemplateColumns = `repeat(${best.cols}, auto)`;
-    body.style.setProperty("--cell", Math.max(24, Math.min(best.cell, 120)) + "px");
+    body.style.columnGap = colGap + "px";
+    body.style.rowGap = rowGap + "px";
+    body.style.setProperty("--cell", Math.max(24, Math.min(best.cell, 110)) + "px");
   }
 
   // ---- taps and long-press ----
@@ -211,7 +231,9 @@
     ttShown = true;
     if (window.haptic) window.haptic(10);
   }
-  document.addEventListener("pointerdown", () => {
+  document.addEventListener("pointerdown", (e) => {
+    const menu = $("xhb-menu");
+    if (menu && !menu.classList.contains("hidden") && !menu.contains(e.target) && e.target.id !== "xhb-menu-btn") menu.classList.add("hidden");
     if (!ttShown) return;
     ttShown = false;
     const tip = $("xhb-tip");
@@ -274,7 +296,7 @@
     ensureLayout(x);
     const h = halves(x);
     const key = [layout ? layout.rev : "-", h.main, h.active, h.list.map((l) => l.key + l.bar + "/" + l.offset).join(","),
-      document.body.classList.contains("split") ? "s" : "", window.I18N ? window.I18N.lang : ""].join("|");
+      document.body.classList.contains("split") ? "s" : "", window.I18N ? window.I18N.lang : "", wxSetting()].join("|");
     if (key !== lastKey) { lastKey = key; build(h); }
     updateLive(x);
   }

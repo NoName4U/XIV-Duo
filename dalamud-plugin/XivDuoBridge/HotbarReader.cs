@@ -82,12 +82,21 @@ public sealed unsafe class HotbarReader
           .Append(",\"ic\":").Append(icon)
           .Append(",\"n\":").Append(System.Text.Json.JsonSerializer.Serialize(DisplayName(slot)));
 
-        // Cost shown on the slot: fixed text ("All", "x 12") or a number (MP/CP/GP).
-        var costText = FixedString(slot->CostText);
-        if (costText.Length > 0)
-            sb.Append(",\"c\":").Append(System.Text.Json.JsonSerializer.Serialize(costText));
-        else if (slot->CostDisplayMode != 0 && slot->CostValue > 0)
-            sb.Append(",\"c\":\"").Append(slot->CostValue).Append('"');
+        // Cost the way the game shows it on the slot (CostDisplayMode): 1 = number (MP/CP/GP...),
+        // 2 = text like "All", 4 = text like "x 12" for items. Mode 3 (gear sets) isn't shown in game.
+        var mode = slot->CostDisplayMode;
+        string? cost = mode switch
+        {
+            1 => slot->CostValue > 0 ? slot->CostValue.ToString() : null,
+            2 or 4 => FixedString(slot->CostText) is { Length: > 0 } t ? t : null,
+            _ => null,
+        };
+        if (cost != null)
+        {
+            sb.Append(",\"c\":").Append(System.Text.Json.JsonSerializer.Serialize(cost));
+            // cost colour: 1 HP, 2 MP, 4 CP, 5 GP, 6 job gauge (SlotCostType)
+            if (slot->CostType != 0) sb.Append(",\"ct\":").Append(slot->CostType);
+        }
 
         if (type == RaptureHotbarModule.HotbarSlotType.Action)
         {
