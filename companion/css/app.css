@@ -420,7 +420,8 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
 .xhb-label { height: 14px; font-size: 10px; line-height: 14px; color: var(--text-muted); letter-spacing: .05em; }
 .xhb-half.held .xhb-label { color: var(--gold-bright); }
 .xhb-diamonds { display: flex; gap: calc(var(--cell) * 0.3); }
-.xhb-diamond { display: grid; grid-template-columns: repeat(3, var(--cell)); grid-template-rows: repeat(3, var(--cell)); }
+.xhb-diamond { position: relative; width: calc(var(--cell) * 3); height: calc(var(--cell) * 2.1); }
+.xhb-diamond .xs { position: absolute; width: calc(var(--cell) - 3px); height: calc(var(--cell) - 3px); box-sizing: border-box; }
 .xs {
   position: relative; padding: 0; margin: 1.5px; overflow: hidden;
   border-radius: var(--radius); border: 1px solid var(--border); background: var(--panel-solid);
@@ -480,8 +481,12 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
   border: 1px solid var(--border); background: var(--clear); color: var(--text); font-size: 14px; cursor: pointer;
 }
 
-/* short screens (e.g. Retroid Pocket Duo's 4:3 bottom screen): one-line status strip */
+/* short screens (e.g. Retroid Pocket Duo's 4:3 bottom screen, phones sideways): one-line status
+   strip, no zone line, thinner tab bar, so the hotbar gets the height */
 @media (max-height: 560px) {
+  #topbar { display: none; }
+  #tabs { height: 34px; }
+  #xhb-wrap { padding-top: 4px; gap: 4px; }
   #topbar { padding-top: 3px; padding-bottom: 3px; }
   #status-bar .panel.strip { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; column-gap: 6px; }
   #status-bar #target.panel.strip { grid-template-columns: auto 1fr; }

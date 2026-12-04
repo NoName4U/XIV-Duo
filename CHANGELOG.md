@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.7.3
+
+- **Bigger slots.** The diamonds are now compact like in the game (the top and bottom slots tuck in between the left and right ones), which frees up room: on a phone held upright the slots grow from about 51 to 63 px.
+- **Landscape fixed.** Sideways, the hotbar no longer runs off the bottom of the screen: all 32 slots fit in a 2 × 2 layout at full size. On short screens (phones sideways, the Retroid Pocket Duo) the zone line is hidden and the tab bar is thinner, so the hotbar gets the height.
+- The hotbar now always shrinks to fit if a screen is too small, instead of spilling over.
+
 ## v0.7.2
 
 - **Slot order now matches the game.** In every diamond the right and bottom slots were swapped; they now sit exactly where they are on your in-game cross hotbar.

@@ -13,8 +13,12 @@
   const WX_KEY = "xhb.wx.v3";     // "on" (default: all 32 slots, like the game) | "off"
   const FIRST = 10, COUNT = 8;
   // Order of the 4 slots in each diamond, as the game stores them: left, up, down, right.
-  // Game slot order inside a diamond: left, up, right, down. [row, col] in a 3x3 grid.
-  const DIAMOND_POS = [[2, 1], [1, 2], [2, 3], [3, 2]];
+  // Game slot order inside a diamond: left, up, right, down. [x, y] in cells. Like the game, the
+  // diamond is compact: up/down overlap the left/right row by half a slot, so it is 3 cells wide
+  // and DIAMOND_H cells tall instead of a 3x3 grid. That leaves room for bigger slots.
+  const DIAMOND_V = 0.55;
+  const DIAMOND_H = 1 + 2 * DIAMOND_V;
+  const DIAMOND_POS = [[0, DIAMOND_V], [1, 0], [2, DIAMOND_V], [1, 2 * DIAMOND_V]];
 
   const tab = $("tab-hotbar");
   const wrap = $("xhb-wrap");
@@ -151,8 +155,8 @@
           const el = document.createElement("button");
           el.type = "button";
           el.className = "xs" + (s ? "" : " empty");
-          el.style.gridRow = DIAMOND_POS[k][0];
-          el.style.gridColumn = DIAMOND_POS[k][1];
+          el.style.left = `calc(var(--cell) * ${DIAMOND_POS[k][0]})`;
+          el.style.top = `calc(var(--cell) * ${DIAMOND_POS[k][1]})`;
           if (s) {
             const url = iconUrl(s.ic);
             el.innerHTML =
@@ -180,21 +184,27 @@
     const W = body.clientWidth, H = body.clientHeight;
     if (!W || !H) return;
     // Each half is two diamonds side by side: 6.3 cells wide (0.3 = gap between the diamonds)
-    // and 3 cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
-    const colGap = 14, rowGap = 6, label = 14;
+    // and DIAMOND_H cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
+    const colGap = 14, rowGap = 4, label = 14;
     let best = null;
     [2, 1].forEach((cols) => {
       if (n === 1 && cols === 2) return;
       const rows = Math.ceil(n / cols);
       const cw = (W - colGap * (cols - 1)) / (cols * 6.3);
-      const ch = (H - rowGap * (rows - 1) - rows * label) / (rows * 3);
+      const ch = (H - rowGap * (rows - 1) - rows * label) / (rows * DIAMOND_H);
       const cell = Math.floor(Math.min(cw, ch));
       if (!best || cell > best.cell) best = { cols, cell };
     });
     body.style.gridTemplateColumns = `repeat(${best.cols}, auto)`;
     body.style.columnGap = colGap + "px";
     body.style.rowGap = rowGap + "px";
-    body.style.setProperty("--cell", Math.max(24, Math.min(best.cell, 110)) + "px");
+    // Never spill out of the screen: shrink until it fits (rounding, labels, fonts).
+    let cell = Math.max(20, Math.min(best.cell, 120));
+    body.style.setProperty("--cell", cell + "px");
+    while (cell > 20 && (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1)) {
+      cell -= 2;
+      body.style.setProperty("--cell", cell + "px");
+    }
   }
 
   // ---- taps and long-press ----
