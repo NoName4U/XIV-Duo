@@ -53,7 +53,7 @@ Type **`/xivduo`** in game. It prints:
 ```
 
 - **Browser (simplest):** open that link once in the browser on the bottom screen. The device stores the key and removes it from the address bar. After that, `http://<PC-IP>:11436/` is enough. Use the browser's "Add to home screen" to make it feel like an app.
-- **APK:** install `xivduo-companion-<version>.apk`. It finds the PC on its own and tries to move itself to the bottom screen without taking input focus from Moonlight. The first time, it opens **Settings**: type the pairing key there.
+- **APK:** install `xivduo-companion-<version>.apk` (allow "Install unknown apps" for your file manager or browser). It looks for the PC on its own. Tap the PC it finds and type the pairing key in **Settings**, or tap **Enter address** and paste the whole `/xivduo` link. **Try demo mode** works with no PC at all. On a dual-screen handheld it tries to move itself to the bottom screen without taking input focus from Moonlight; on a normal phone it behaves like any app.
 
 If the key is missing or wrong, the app opens Settings and says so. `/xivduo newkey` makes a new key and unpairs every device.
 
@@ -109,9 +109,13 @@ dotnet tests/ServerHarness/bin/Release/net10.0/ServerHarness.dll companion 11437
 node scripts/smoke.mjs 11437 companion
 # then open http://127.0.0.1:11437/?key=testkey in a browser
 
-# APK (no Gradle; needs JDK 17, Android build-tools, the android-33 platform jar and r8.jar;
-# point AAPT2, ZIPALIGN, APKSIGNER, ANDROID_JAR and R8 at your copies)
-APK_VERSION_NAME=0.6.0 APK_VERSION_CODE=60 scripts/build-apk.sh
+# APK, no Gradle or Android Studio needed. On Ubuntu/WSL:
+#   apt-get install openjdk-17-jdk android-sdk-build-tools dalvik-exchange python3-pil
+#   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
+J=$PWD/android-all-13-robolectric-9030017.jar
+ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=0.6.0 APK_VERSION_CODE=60 scripts/build-apk.sh
+# -> dist/xivduo-companion-0.6.0.apk. Keep scripts/debug.keystore: updates must be signed
+#    with the same key, or Android makes you uninstall the old version first.
 ```
 
 The web app is plain JavaScript with no build step: edit the files in `companion/` and reload.

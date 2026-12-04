@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# Build manual do APK (sem Gradle): aapt2 + javac + d8 + zip + zipalign + apksigner.
-# Requisitos ( Axel ): openjdk-17, android-sdk-build-tools, /tmp/opencode/sdk/platforms/android-33/android.jar, /tmp/opencode/r8.jar
+# Builds the APK without Gradle: aapt2 + javac + (d8 or dx) + zip + zipalign + apksigner.
+#
+# Easiest setup on Ubuntu/Debian (all from the distro archive + Maven Central):
+#   apt-get install openjdk-17-jdk android-sdk-build-tools android-sdk-platform-23 dalvik-exchange python3-pil
+#   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
+#   COMPILE_JAR=$PWD/android-all-13-robolectric-9030017.jar scripts/build-apk.sh
+#
+# Variables (defaults in brackets):
+#   ANDROID_JAR  platform jar with framework resources, for aapt2 link [android-23 from apt]
+#   COMPILE_JAR  jar to compile the Java against; needs API 30+ classes [ANDROID_JAR]
+#   R8           r8.jar for d8; when missing, falls back to dx from build-tools
+#   AAPT2, ZIPALIGN, APKSIGNER, DX  tool paths [Ubuntu's android-sdk-build-tools]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,8 +21,10 @@ DIST="$ROOT/dist"
 AAPT2=${AAPT2:-/usr/lib/android-sdk/build-tools/29.0.3/aapt2}
 ZIPALIGN=${ZIPALIGN:-/usr/lib/android-sdk/build-tools/29.0.3/zipalign}
 APKSIGNER=${APKSIGNER:-/usr/lib/android-sdk/build-tools/29.0.3/apksigner}
-ANDROID_JAR=${ANDROID_JAR:-/tmp/opencode/sdk/platforms/android-33/android.jar}
-R8=${R8:-/tmp/opencode/r8.jar}
+ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
+COMPILE_JAR=${COMPILE_JAR:-$ANDROID_JAR}
+R8=${R8:-}
+DX=${DX:-/usr/lib/android-sdk/build-tools/debian/dx}
 KS="$ROOT/scripts/debug.keystore"
 
 rm -rf "$BUILD"
@@ -45,12 +57,17 @@ cp -r "$ROOT/companion" "$BUILD/pkg/assets/companion"
 
 echo "==> javac"
 find "$APP/src" -name '*.java' > "$BUILD/sources.txt"
-javac -encoding UTF-8 --release 8 -classpath "$ANDROID_JAR" -d "$BUILD/classes" @"$BUILD/sources.txt"
+javac -encoding UTF-8 --release 8 -classpath "$COMPILE_JAR" -d "$BUILD/classes" @"$BUILD/sources.txt"
 
-echo "==> d8"
-find "$BUILD/classes" -name '*.class' > "$BUILD/classes.txt"
-java -cp "$R8" com.android.tools.r8.D8 --min-api 33 --lib "$ANDROID_JAR" \
-  --output "$BUILD/dex" $(cat "$BUILD/classes.txt")
+if [ -n "$R8" ] && [ -f "$R8" ]; then
+  echo "==> d8"
+  find "$BUILD/classes" -name '*.class' > "$BUILD/classes.txt"
+  java -cp "$R8" com.android.tools.r8.D8 --min-api 33 --lib "$COMPILE_JAR" \
+    --output "$BUILD/dex" $(cat "$BUILD/classes.txt")
+else
+  echo "==> dx (no r8.jar given)"
+  "$DX" --dex --min-sdk-version=26 --output="$BUILD/dex/classes.dex" "$BUILD/classes"
+fi
 
 echo "==> empacotar dex"
 cd "$BUILD/dex" && zip -q9 -X "$BUILD/out/base.apk" classes.dex

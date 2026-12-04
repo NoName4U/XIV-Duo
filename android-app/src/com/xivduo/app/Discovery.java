@@ -116,11 +116,13 @@ public class Discovery {
         }
         scanning.incrementAndGet();
         AtomicInteger pending = new AtomicInteger(targets.size());
-        for (String ip : targets) {
-            pool.execute(() -> {
-                boolean alive = probe(ip, port);
-                if (alive) addHost(ip, port, "", true);
-                if (pending.decrementAndGet() == 0) scanning.decrementAndGet();
+        for (final String ip : targets) {
+            pool.execute(new Runnable() {
+                @Override public void run() {
+                    boolean alive = probe(ip, port);
+                    if (alive) addHost(ip, port, "", true);
+                    if (pending.decrementAndGet() == 0) scanning.decrementAndGet();
+                }
             });
         }
     }
@@ -172,7 +174,9 @@ public class Discovery {
             cb.onResult(false);
             return;
         }
-        pool.execute(() -> cb.onResult(probe(host, port)));
+        pool.execute(new Runnable() {
+            @Override public void run() { cb.onResult(probe(host, port)); }
+        });
     }
 
     public interface AliveCallback {

@@ -64,9 +64,11 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, android.webkit.WebResourceRequest r,
                                         android.webkit.WebResourceError e) {
                 if (r.isForMainFrame() && activeUrl != null) {
-                    main.post(() -> {
-                        Toast.makeText(MainActivity.this, "bridge perdido", Toast.LENGTH_SHORT).show();
-                        showPicker();
+                    main.post(new Runnable() {
+                        @Override public void run() {
+                            Toast.makeText(MainActivity.this, "Lost the connection to the PC", Toast.LENGTH_SHORT).show();
+                            showPicker();
+                        }
                     });
                 }
             }
@@ -85,9 +87,15 @@ public class MainActivity extends Activity {
         discovery.startNsd();
         String last = prefs.getString(KEY_LAST, "");
         if (!last.isEmpty()) {
-            discovery.testAlive(last, alive -> {
-                if (alive) main.post(() -> openEndpoint(last));
-                else main.post(this::loadInitialPicker);
+            discovery.testAlive(last, new Discovery.AliveCallback() {
+                @Override public void onResult(final boolean alive) {
+                    main.post(new Runnable() {
+                        @Override public void run() {
+                            if (alive) openEndpoint(last);
+                            else loadInitialPicker();
+                        }
+                    });
+                }
             });
         } else {
             loadInitialPicker();
@@ -96,8 +104,10 @@ public class MainActivity extends Activity {
 
     private void loadInitialPicker() {
         web.loadUrl(PICKER);
-        main.postDelayed(() -> {
-            if (activeUrl == null) discovery.scan(0);
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (activeUrl == null) discovery.scan(0);
+            }
         }, 300);
     }
 
@@ -146,6 +156,12 @@ public class MainActivity extends Activity {
         return -1;
     }
 
+    /** True when this window is on a second screen (the game/stream has the main one). */
+    private boolean onSecondScreen() {
+        Display d = getDisplay();
+        return d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY;
+    }
+
     private void showPicker() {
         activeUrl = null;
         web.loadUrl(PICKER);
@@ -167,10 +183,18 @@ public class MainActivity extends Activity {
             public void run() {
                 if (activeUrl == null || isFinishing() || isDestroyed()) { probing = false; return; }
                 try {
-                    discovery.testAlive(activeUrl, alive -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        if (!alive) main.post(() -> showPicker());
-                        else main.postDelayed(this, 4000);
+                    final Runnable self = this;
+                    discovery.testAlive(activeUrl, new Discovery.AliveCallback() {
+                        @Override public void onResult(boolean alive) {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (!alive) {
+                                main.post(new Runnable() {
+                                    @Override public void run() { showPicker(); }
+                                });
+                            } else {
+                                main.postDelayed(self, 4000);
+                            }
+                        }
                     });
                 } catch (java.util.concurrent.RejectedExecutionException e) {
                     probing = false; // discovery já encerrada nesta instância
@@ -199,14 +223,15 @@ public class MainActivity extends Activity {
      * true (picker/chat): recebe foco para abrir o IME. false (companheiro): a janela não rouba
      * foco do jogo na tela de cima; gamepad/teclado seguem para o FFXIV. Touch continua funcionando.
      */
-    private void setInputFocusable(boolean on) {
-        runOnUiThread(() -> {
-            if (on) {
+    private void setInputFocusable(final boolean on) {
+        runOnUiThread(new Runnable() { @Override public void run() {
+            // Single-screen phone (nothing to protect on another screen): stay a normal app.
+            if (on || !onSecondScreen()) {
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             } else {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             }
-        });
+        }});
     }
 
     @Override
@@ -217,7 +242,7 @@ public class MainActivity extends Activity {
         // KEYCODE_BUTTON_A..Z existem neste jar (BUTTON_T não); gaps entre elas nunca ocorrem de fato
         boolean isGamepadKey = (keyCode >= KeyEvent.KEYCODE_BUTTON_A && keyCode <= KeyEvent.KEYCODE_BUTTON_Z)
                 || keyCode == KeyEvent.KEYCODE_DPAD_CENTER;
-        boolean isCompanion = activeUrl != null && !PICKER.equals(activeUrl);
+        boolean isCompanion = activeUrl != null && !PICKER.equals(activeUrl) && onSecondScreen();
         if (fromController && isGamepadKey
                 && keyCode != KeyEvent.KEYCODE_BACK
                 && keyCode != KeyEvent.KEYCODE_VOLUME_UP
@@ -242,17 +267,19 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
-        public void open(String url) {
-            main.post(() -> openEndpoint(url));
+        public void open(final String url) {
+            main.post(new Runnable() {
+                @Override public void run() { openEndpoint(url); }
+            });
         }
 
         @android.webkit.JavascriptInterface
         public void openDemo() {
-            main.post(() -> {
+            main.post(new Runnable() { @Override public void run() {
                 activeUrl = "demo";
                 web.loadUrl("file:///android_asset/companion/index.html?demo=1");
                 setInputFocusable(false); // fallback demo também é companheiro
-            });
+            }});
         }
 
         @android.webkit.JavascriptInterface
@@ -262,21 +289,21 @@ public class MainActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public void requestTextFocus() {
-            runOnUiThread(() -> {
+            runOnUiThread(new Runnable() { @Override public void run() {
                 setInputFocusable(true);
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
-            });
+            }});
         }
 
         @android.webkit.JavascriptInterface
         public void releaseTextFocus() {
-            runOnUiThread(() -> {
+            runOnUiThread(new Runnable() { @Override public void run() {
                 // esconde o IME antes de soltar o foco da janela
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.hideSoftInputFromWindow(web.getWindowToken(), 0);
                 setInputFocusable(false);
-            });
+            }});
         }
     }
 }
