@@ -439,15 +439,15 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
 .xs-img + .xs-fb { display: none; }
 .xs-cd {
   position: absolute; inset: 0; pointer-events: none;
-  background: conic-gradient(var(--backdrop) var(--p, 0%), var(--clear) 0);
+  background: conic-gradient(var(--slot-shade) var(--p, 0%), var(--clear) 0);
 }
 .xs-cd.hidden { display: none; }
 .xs-sec, .xs-cost, .xs-ch {
-  position: absolute; pointer-events: none; font-weight: 700; color: var(--text);
-  text-shadow: 0 0 3px var(--panel-solid), 0 0 3px var(--panel-solid), 0 1px 2px var(--panel-solid);
+  position: absolute; pointer-events: none; font-weight: 700; color: var(--slot-text);
+  text-shadow: var(--slot-halo);
 }
 .xs-sec { inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.36); }
-.xs-cost { right: 2px; bottom: 0; font-size: calc(var(--cell) * 0.24); color: var(--text); }
+.xs-cost { right: 2px; bottom: 0; font-size: calc(var(--cell) * 0.24); color: var(--slot-text); }
 .xs-cost.ct1 { color: var(--hp); }
 .xs-cost.ct2 { color: var(--cost-mp); }
 .xs-cost.ct4 { color: var(--cost-cp); }
@@ -507,7 +507,7 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 .bar.hp i, #status-bar .bar.hp i { background: linear-gradient(90deg, var(--hp-2), var(--hp)); }
 .bar.mp i, #status-bar .bar.mp i { background: linear-gradient(90deg, var(--mp-2), var(--mp)); }
 .bar.tg i, #status-bar .bar.tg i { background: linear-gradient(90deg, var(--tg-2), var(--tg)); }
-.bar b, #status-bar .bar b { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.bar b, #status-bar .bar b { color: var(--bar-text); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 
 /* tab bar: icons + labels, glassy, a small accent bar marks the open tab */
 #tabs { height: 58px; background: var(--bar-glass); border-top: 1px solid var(--border); padding: 0 6px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }

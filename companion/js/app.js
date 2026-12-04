@@ -155,12 +155,18 @@
         ${(window.I18N ? window.I18N.langs : ["en"]).map((l) =>
           `<option value="${l}"${l === cur ? " selected" : ""}>${langName(l)}</option>`).join("")}
       </select>
+      <label for="set-theme" style="margin-top:14px">${T("set.theme")}</label>
+      <select id="set-theme">
+        ${window.TxTheme.list.map((v) =>
+          `<option value="${v}"${v === window.TxTheme.get() ? " selected" : ""}>${T("set.theme." + v)}</option>`).join("")}
+      </select>
       <button id="set-save">${T("set.save")}</button>
       <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
     $("set-lang").addEventListener("change", () => {
       if (window.I18N) window.I18N.setLang($("set-lang").value);
       renderSettings();
     });
+    $("set-theme").addEventListener("change", () => { window.TxTheme.set($("set-theme").value); });
     $("set-save").addEventListener("click", () => {
       window.TxAuth.key = $("set-key").value;
       settings.wsUrl = $("set-ws").value.trim();

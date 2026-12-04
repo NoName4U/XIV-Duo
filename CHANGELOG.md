@@ -2,6 +2,16 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.9.0
+
+**Themes.** Pick one in **Settings → Theme**; it switches right away and is remembered on that device.
+
+- **OLED black** (new default): a true black background, so on OLED screens like the Retroid Pocket Duo the unused pixels are fully off. Neutral greys with a soft white highlight.
+- **Crystal blue**: the blue look from v0.8.0.
+- **Light**: a bright grey-white page with white tiles and a deep blue highlight, for daytime use.
+
+Skill icons, costs and cooldowns look the same in every theme, so the hotbar always reads like the game.
+
 ## v0.8.0
 
 **New look.** The whole app has been restyled to be sleeker and to match the new crystal icon:
