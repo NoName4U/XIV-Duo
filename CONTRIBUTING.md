@@ -1,4 +1,4 @@
-# Contributing to Thor XIV Companion
+# Contributing to XIV Duo Companion
 
 Thanks for taking a look. This is a small, hobby project; focused issues and pull requests are very welcome.
 
@@ -20,7 +20,7 @@ Thanks for taking a look. This is a small, hobby project; focused issues and pul
 
 ```bash
 # plugin (needs .NET 10 SDK + DALAMUD_HOME pointing at Dalamud refs)
-dotnet build dalamud-plugin/ThorXivBridge -c Release          # 0 errors
+dotnet build dalamud-plugin/XivDuoBridge -c Release          # 0 errors
 
 # protocol + DOM smoke, no game required
 dotnet build tests/ServerHarness -c Release
@@ -44,4 +44,4 @@ Short imperative subject that starts with the version when it ships, e.g.:
 
 ## Reporting bugs
 
-Include the plugin version (shown by `/thorxiv`), FFXIV and Dalamud versions, whether you used the APK or a browser, and the relevant `/xllog` lines. For security issues use [SECURITY.md](SECURITY.md), not a public issue.
+Include the plugin version (shown by `/xivduo`), FFXIV and Dalamud versions, whether you used the APK or a browser, and the relevant `/xllog` lines. For security issues use [SECURITY.md](SECURITY.md), not a public issue.

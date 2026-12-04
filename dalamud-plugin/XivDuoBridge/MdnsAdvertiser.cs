@@ -5,16 +5,16 @@ using System.Net;
 using System.Threading;
 using Makaretu.Dns;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
-/// Anuncia o bridge via mDNS (_thorxiv._tcp.local) para descoberta automática pelo APK do Thor.
+/// Anuncia o bridge via mDNS (_xivduo._tcp.local) para descoberta automática pelo APK do Thor.
 /// Implementação própria sobre MulticastService (a lib não traz advertiser).
 /// Se o firewall bloquear UDP 5353, o scan /24 do app ainda funciona — isto é um plus.
 /// </summary>
 public sealed class MdnsAdvertiser : IDisposable
 {
-    private static readonly DomainName Service = "_thorxiv._tcp.local";
+    private static readonly DomainName Service = "_xivduo._tcp.local";
     private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(120);
 
     private readonly DomainName _instance;
@@ -28,7 +28,7 @@ public sealed class MdnsAdvertiser : IDisposable
         _port = port;
         var hostLabel = Sanitize(machineName);
         _host = hostLabel + ".local";
-        _instance = "ThorXivBridge-" + hostLabel + "." + Service;
+        _instance = "XivDuoBridge-" + hostLabel + "." + Service;
     }
 
     public void Start()
@@ -42,7 +42,7 @@ public sealed class MdnsAdvertiser : IDisposable
     private static string Sanitize(string s)
     {
         var t = new string(s.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray()).Trim('-');
-        return string.IsNullOrEmpty(t) ? "thorxiv" : t;
+        return string.IsNullOrEmpty(t) ? "xivduo" : t;
     }
 
     private void OnQuery(object? sender, MessageEventArgs e)
@@ -101,7 +101,7 @@ public sealed class MdnsAdvertiser : IDisposable
                     outRecords.Add(new TXTRecord
                     {
                         Name = _instance, Type = DnsType.TXT, Class = DnsClass.IN, TTL = Ttl,
-                        Strings = { "app=thorxiv-companion", "id=thorxiv" },
+                        Strings = { "app=xivduo-companion", "id=xivduo" },
                     });
                 }
                 if (q.Type is DnsType.A or DnsType.ANY)

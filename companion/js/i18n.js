@@ -25,6 +25,10 @@
       "tab.chat": "Chat",
       "tab.settings": "Settings",
 
+      "set.key.label": "Pairing key (type /xivduo in game to see it)",
+      "set.key.placeholder": "e.g. k7m2pqx9ab",
+      "set.key.missing": "Enter the pairing key to connect. Type /xivduo in game: it shows the key and a link that pairs this device.",
+      "set.key.wrong": "The bridge refused this pairing key. Type /xivduo in game and check it (it changes after /xivduo newkey).",
       "set.ws.label": "WebSocket endpoint (leave empty to use the bridge's origin)",
       "set.ws.placeholder": "ws://192.168.15.x:11436/ws",
       "set.demo": "Demo mode (simulated data, no game)",
@@ -133,6 +137,10 @@
       "tab.chat": "Chat",
       "tab.settings": "Ajustes",
 
+      "set.key.label": "Clave de emparejamiento (escribe /xivduo en el juego para verla)",
+      "set.key.placeholder": "p. ej. k7m2pqx9ab",
+      "set.key.missing": "Introduce la clave de emparejamiento para conectar. Escribe /xivduo en el juego: muestra la clave y un enlace que empareja este dispositivo.",
+      "set.key.wrong": "El bridge rechazó esta clave. Escribe /xivduo en el juego y revísala (cambia tras /xivduo newkey).",
       "set.ws.label": "Endpoint WebSocket (vacío = mismo origen del bridge)",
       "set.ws.placeholder": "ws://192.168.15.x:11436/ws",
       "set.demo": "Modo demo (datos simulados, sin juego)",
@@ -241,6 +249,10 @@
       "tab.chat": "Chat",
       "tab.settings": "Ajustes",
 
+      "set.key.label": "Chave de pareamento (digite /xivduo no jogo para vê-la)",
+      "set.key.placeholder": "ex.: k7m2pqx9ab",
+      "set.key.missing": "Digite a chave de pareamento para conectar. Use /xivduo no jogo: ele mostra a chave e um link que pareia este dispositivo.",
+      "set.key.wrong": "O bridge recusou esta chave. Use /xivduo no jogo e confira (ela muda após /xivduo newkey).",
       "set.ws.label": "Endpoint WebSocket (deixe vazio p/ mesma origem do bridge)",
       "set.ws.placeholder": "ws://192.168.15.x:11436/ws",
       "set.demo": "Modo demo (dados simulados, sem jogo)",

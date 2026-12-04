@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Um cliente WebSocket conectado. Implementação mínima:

@@ -1,4 +1,4 @@
-# Feature Roadmap — Thor XIV Companion
+# Feature Roadmap — XIV Duo Companion
 
 > Updated: 2026-11-18 (English is the project's default documentation language; pt-BR may come back as an extra). Layout/track reference: [DS-Forever](https://github.com/Jreese702/DS-Forever) (dual-screen WoW companion on the Thor) — borrowed: feature tracks, companion-first, offline guides. We keep our own architecture (bridge + WebSocket + PWA/APK) and our own features.
 
@@ -43,7 +43,7 @@ Implemented: WebSocket endpoint, demo toggle, language. Options map for upcoming
 - [x] **Language** — EN / ES / PT-BR in Settings (`companion/js/i18n.js`, default from `navigator.language`, persisted in `lang.v1`); more locales later
 - [ ] **Color scheme** — themes via `tokens.css` (Midnight Gold default, Light, High contrast, colorblind-safe HP/MP bars); token swap only, zero layout changes
 - [ ] **Appearance/layout** — UI scale (root font-size), default hotbar grid preset, show/hide target in status bar, slot density
-- [ ] **Connection** — WS host/port (done), auto-discovery (mDNS `_thorxiv._tcp`), auto-reconnect, latency readout
+- [ ] **Connection** — WS host/port (done), auto-discovery (mDNS `_xivduo._tcp`), auto-reconnect, latency readout
 - [ ] **Map** — image source (online XIVAPI default / optional local assets), pin layers (aetheryte, FATE, custom marks), initial zoom
 - [ ] **Chat** — default send channel (party/linkshell/say), channel filter, quick messages
 - [ ] **Notifications** (T8) — haptic when cooldown ends, sounds on/off, party role alerts
@@ -77,7 +77,7 @@ Suggested order: language + themes together (light round), then connection/backu
 
 ## T8 — Native Android app (replace plain WebView)
 
-- [x] Never steals gamepad/keyboard focus from the game (0.5.14+): `FLAG_NOT_FOCUSABLE` window, temporary IME focus through `ThorNative`
+- [x] Never steals gamepad/keyboard focus from the game (0.5.14+): `FLAG_NOT_FOCUSABLE` window, temporary IME focus through `DuoNative`
 - [x] Installs and verifies itself: deploy pipeline opens the app and asserts resumed + crash-free (deploy-thor.sh)
 - [ ] Last-state cached bars/hotbar visible without network
 - [ ] Home shortcut + per-game profile (Wayfinder integration)

@@ -1,7 +1,7 @@
 {
-  "name": "Thor XIV Companion",
-  "short_name": "ThorXIV",
-  "description": "Second-screen companion for FFXIV on the AYN Thor",
+  "name": "XIV Duo Companion",
+  "short_name": "XIV Duo",
+  "description": "Second-screen companion for FFXIV on a dual-screen handheld",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

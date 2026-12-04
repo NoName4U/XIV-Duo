@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 // Stub só para o harness compilar sem referenciar FFXIVClientStructs.
 public sealed class CommandQueue

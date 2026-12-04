@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Servidor HTTP/WebSocket minimalista sobre TcpListener.
@@ -44,7 +44,7 @@ public sealed class BridgeServer : IDisposable
         try
         {
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, 0);
-            socket.Connect("192.168.15.1", 65530);
+            socket.Connect("10.255.255.255", 65530); // no packet is sent; just picks the LAN interface
             if (socket.LocalEndPoint is IPEndPoint ep)
                 return ep.Address.ToString();
         }
@@ -95,8 +95,13 @@ public sealed class BridgeServer : IDisposable
         var (request, bodyPrefix) = await ReadRequestAsync(stream, ct);
         if (request == null) return;
 
-        if (request.Path == "/ws" && request.IsWebSocketUpgrade)
+        if (request.Path.Split('?')[0] == "/ws" && request.IsWebSocketUpgrade)
         {
+            if (!IsAuthorized(request))
+            {
+                await WriteResponseAsync(stream, 401, "Unauthorized", ct);
+                return;
+            }
             await HandleWebSocketAsync(tcp, stream, request, ct);
         }
         else
@@ -186,6 +191,15 @@ public sealed class BridgeServer : IDisposable
     private async Task HandleHttpAsync(NetworkStream stream, HttpRequest request, byte[] bodyPrefix, CancellationToken ct)
     {
         var path = request.Path.Split('?')[0];
+
+        // Every API route needs the pairing key. Static files (the PWA itself) stay open:
+        // they hold no game data, and the page needs to load so you can type the key in.
+        if (path.StartsWith("/api/") && !IsAuthorized(request))
+        {
+            await WriteResponseAsync(stream, 401, "Unauthorized", ct, "application/json",
+                Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"pairing key missing or wrong\"}"));
+            return;
+        }
 
         if (request.Method == "POST" && path == "/api/command")
         {
@@ -279,6 +293,35 @@ public sealed class BridgeServer : IDisposable
         await WriteResponseAsync(stream, 200, "OK", ct, contentType, body);
     }
 
+    /// <summary>
+    /// Pairing-key check: header X-Companion-Key (fetch) or ?key= (WebSocket, which can't send
+    /// custom headers from a browser). Constant-time compare.
+    /// </summary>
+    private bool IsAuthorized(HttpRequest request)
+    {
+        if (!_config.RequireKey) return true;
+        var expected = _config.AccessKey;
+        if (string.IsNullOrEmpty(expected)) return false; // fail closed
+
+        var given = request.Headers.GetValueOrDefault("x-companion-key", "");
+        if (string.IsNullOrEmpty(given)) given = QueryValue(request.Path, "key");
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected));
+    }
+
+    private static string QueryValue(string pathAndQuery, string name)
+    {
+        var q = pathAndQuery.IndexOf('?');
+        if (q < 0) return "";
+        foreach (var pair in pathAndQuery[(q + 1)..].Split('&'))
+        {
+            var eq = pair.IndexOf('=');
+            var k = eq < 0 ? pair : pair[..eq];
+            if (k == name) return eq < 0 ? "" : Uri.UnescapeDataString(pair[(eq + 1)..]);
+        }
+        return "";
+    }
+
     private static string GuessContentType(string file) => Path.GetExtension(file).ToLowerInvariant() switch
     {
         ".html" => "text/html; charset=utf-8",
@@ -302,7 +345,7 @@ public sealed class BridgeServer : IDisposable
             $"HTTP/1.1 {status} {reason}\r\n" +
             "Content-Type: " + contentType + "\r\n" +
             $"Content-Length: {body.Length}\r\n" +
-            "Access-Control-Allow-Origin: *\r\n" +
+            "Cache-Control: no-store\r\n" +
             "Connection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(header), ct);
         if (body.Length > 0)

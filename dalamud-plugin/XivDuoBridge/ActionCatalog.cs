@@ -8,7 +8,7 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Lumina.Excel.Sheets;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Catálogo das ações (skills) da classe atual, lido das planilhas do jogo, e resolução de

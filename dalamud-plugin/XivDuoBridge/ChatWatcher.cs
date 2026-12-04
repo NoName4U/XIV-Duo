@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Dalamud.Plugin.Services;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Ring buffer de últimas mensagens de chat, capturadas no thread do jogo via IChatGui.

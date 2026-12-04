@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Handler do POST /api/command. Formatos aceitos (APENAS nativos):

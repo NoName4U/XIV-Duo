@@ -1,147 +1,163 @@
-# Thor XIV Companion
+# XIV Duo Companion
 
-A **Final Fantasy XIV** second-screen companion for the **AYN Thor** (or any phone, tablet or browser): a touch hotbar with real cooldowns, a live zone map with in-game POIs, and chat — fed by the game running on your PC over your LAN.
-
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![Platform: Windows + Android](https://img.shields.io/badge/platform-Windows%20%2B%20Android-informational)
-![Languages: EN / ES / PT-BR](https://img.shields.io/badge/languages-EN%20%7C%20ES%20%7C%20PT--BR-success)
+A **Final Fantasy XIV** second-screen companion for dual-screen handhelds (made with the **Retroid Pocket Duo** in mind) or any phone, tablet or browser. It gives you a touch hotbar with real cooldowns, a live zone map with in-game markers, and chat. The game streams to the top screen; this runs on the bottom one.
 
 ```text
-FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  PWA (browser or Thor APK)
+FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser or Android APK) on the second screen
 ```
 
-> Status: **beta**. Built and tested against FFXIV 7.x + Dalamud API 15 on Windows, with the APK on an AYN Thor (Cocoon OS). Game patches can break Dalamud plugins at any time.
+> **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork. The original git history is kept, so you can still pull in their updates (see [Keeping up with the original](#keeping-up-with-the-original)).
+
+Status: **beta**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
 
 ## What it does
 
-- **Hotbar** — per-job touch hotbar with grid presets (2×2 / 3×3 / 4×4), three slot kinds (`command`, `sequence`, `Skill` from your class catalog), drag & drop editing, long-press tooltips and JSON import/export. **Each job keeps its own bar** and switches automatically when you change class.
-- **Real cooldowns** — skill buttons read live recast from `ActionManager`; a charging button shows the remaining seconds instead of firing.
-- **Live map** — the current zone with the player pin on the game's exact coordinate system, zoom/pan and camera modes. POIs (aetheryte, aethernet, shops, quest markers, gates) come from the game's own `MapMarker` data via the plugin, so they appear as soon as the zone loads — no need to open the map first.
-- **Chat** — colored channel log plus a send bar (Say / Party / LS1) using the same human-tap executor.
-- **Split view** — map on the left, hotbar on the right, persisted between sessions.
-- **Three languages** — English, Español and Português (Brasil) in Settings; defaults to your device language.
-- **Demo mode** — full UI with simulated data, no game required (also announced offline in the APK).
+- **Hotbar**: a touch hotbar for each job, with 2×2, 3×3 or 4×4 grids. Slots can be a `/command`, a multi-line sequence, or a skill from your class. You can drag and drop slots, long-press for tooltips, and import or export layouts as JSON. Each job keeps its own bar, and the bar switches when you change class.
+- **Real cooldowns**: skill buttons show the live recast time and won't fire while charging.
+- **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game.
+- **Chat**: a colored channel log and a send bar for Say, Party and LS1.
+- **Split view**: map on the left and hotbar on the right.
+- **Languages**: English, Español and Português (Brasil).
+- **Demo mode**: the full UI with fake data, so you can try it without the game.
+- **Pairing key**: only devices you've paired can read game data or press buttons.
 
-## ⚠️ Legal & safety notices — read first
+## ⚠️ Read first
 
-- Unofficial fan project, **not affiliated with Square Enix**. FINAL FANTASY XIV © Square Enix Co., Ltd.
-- Depends on [XIVLauncher/Dalamud](https://github.com/goatcorp/Dalamud), a third-party tool governed by the game's terms — use at your own risk; game patches may break the plugin at any time.
-- **This is not automation.** The executor only injects static `/commands` and skills via `ActionManager.UseAction` (the exact same path as pressing the in-game hotbar button) when **you tap** on the second screen. Nothing reacts to game events, nothing loops, nothing plays for you.
-- **Privacy:** the bridge listens **on your LAN only** — no port forwarding, no cloud, no accounts. The only optional outbound traffic is public data: zone map images and icons from the XIVAPI CDN (allowed under SE's fan-content guidelines for non-commercial use). No character data leaves your devices beyond the LAN stream; UI preferences live in the device's `localStorage`.
-- No game assets are redistributed in this repository.
+- This is an unofficial fan project, **not affiliated with Square Enix**. FINAL FANTASY XIV © Square Enix Co., Ltd.
+- It needs [XIVLauncher/Dalamud](https://github.com/goatcorp/Dalamud), a third-party tool that is against the game's terms. Use it at your own risk.
+- **It doesn't automate anything.** A button press runs a static `/command` or uses a skill through `ActionManager.UseAction`, the same path as pressing an in-game hotbar button, and only when you tap. Nothing reacts to game events, loops or plays for you. Keep it that way.
+- **LAN only.** No port forwarding, no cloud, no accounts. The only optional internet traffic is map images and icons from the XIVAPI CDN.
 
-## Requirements
+## Setup on the Retroid Pocket Duo
 
-- **PC**: Windows with XIVLauncher + Dalamud (API 15), FFXIV 7.x.
-- **Second screen**: any modern browser, or the APK (Android 13+; tested on AYN Thor / Cocoon OS).
-- PC and second screen on the **same LAN**.
-- Optional internet on the device for map images (cached after first visit).
+The top screen streams the game; the bottom screen shows this companion.
 
-## Quick start
+### 1. PC: game streaming
 
-### 1. Bridge plugin on the PC
+Install **[Apollo](https://github.com/ClassicOldSong/Apollo)** or **[Sunshine](https://github.com/LizardByte/Sunshine)** on the PC. Install **Moonlight** on the Duo and run it on the top screen.
 
-1. Download `ThorXivBridge-<version>.zip` from [Releases](../../releases) and extract it to a fixed folder, e.g. `C:\Tools\ThorXivBridge`.
-2. In game: `/xlsettings` → **Experimental** → *Dev Plugin Locations* → add `C:\Tools\ThorXivBridge\ThorXivBridge.dll` → save.
-3. `/xlplugins` → **Dev Tools** → enable **Thor XIV Companion Bridge**.
-4. `/thorxiv` in chat prints the bridge URL (`http://<PC-IP>:11436/`) and the number of connected clients.
-5. Allow inbound **TCP 11436** (and **UDP 5353** for mDNS discovery) in the Windows firewall — **private networks only**.
+### 2. PC: the bridge plugin
 
-### 2. Companion on the second screen
+1. Build the plugin (see [Building](#building)) or take a zip you built earlier. Extract it to a fixed folder, e.g. `C:\Tools\XivDuoBridge`.
+2. In game: `/xlsettings` → **Experimental** → *Dev Plugin Locations*. Add `C:\Tools\XivDuoBridge\XivDuoBridge.dll` and save.
+3. `/xlplugins` → **Dev Tools** → enable **XIV Duo Companion Bridge**.
+4. In the Windows firewall, allow inbound **TCP 11436** (and **UDP 5353** for auto-discovery) on **private networks only**.
 
-- **APK (recommended on Thor)**: install `thorxiv-companion-<version>.apk` (allow unknown apps). It auto-discovers the bridge (mDNS + subnet scan), lands on the lower display under Cocoon OS, and never takes input focus from the game. No PC? It falls back to demo mode.
-- **Browser**: open `http://<PC-IP>:11436/` on the second screen. Nothing else to install.
+### 3. Pair the bottom screen
+
+Type **`/xivduo`** in game. It prints:
+
+```text
+[XIV Duo v0.6.0] Open on the second screen: http://192.168.1.20:11436/?key=k7m2pqx9ab
+[XIV Duo] Pairing key: k7m2pqx9ab | connected devices: 0
+```
+
+- **Browser (simplest):** open that link once in the browser on the bottom screen. The device stores the key and removes it from the address bar. After that, `http://<PC-IP>:11436/` is enough. Use the browser's "Add to home screen" to make it feel like an app.
+- **APK:** install `xivduo-companion-<version>.apk`. It finds the PC on its own and tries to move itself to the bottom screen without taking input focus from Moonlight. The first time, it opens **Settings**: type the pairing key there.
+
+If the key is missing or wrong, the app opens Settings and says so. `/xivduo newkey` makes a new key and unpairs every device.
+
+> **The Duo is untested so far.** The APK looks for a "presentation" display (how the AYN Thor exposes its lower screen) and otherwise any display that isn't the main one. If it opens on the top screen, use the browser route, or the Duo's own setting for choosing which screen an app runs on.
 
 ## Using it
 
 | Tab | What you get |
 |---|---|
-| **Hotbar** | Tap to run; ✏️ Edit to configure, drag to move/swap, long-press for tooltips; ⚙️ has grid presets, job chip and JSON export/import; ◫ toggles split view. |
-| **Map** | Zone background, player pin, zoom +/− and pan; ◎ cycles auto-frame → follow → explore. POIs: cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops/quests/gates. |
+| **Hotbar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
+| **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
-| **Settings** | Language (EN / ES / PT-BR), custom WebSocket endpoint, demo toggle. |
-
-The hotbar only executes **when you tap** — equivalent to pressing an in-game button. That property is intentional and will not change.
+| **Settings** | Pairing key, language, a custom WebSocket address, and demo mode. |
 
 ## Configuration
 
-Optional `thorxiv.json` next to the plugin DLL (camelCase keys; also read from `%APPDATA%\XIVLauncher\thorxiv.json`):
+`xivduo.json` next to the plugin DLL, or `%APPDATA%\XIVLauncher\xivduo.json` (keys in camelCase). The plugin creates it on first run to store the pairing key.
 
 | Key | Default | Meaning |
 |---|---|---|
+| `accessKey` | random | The pairing key. Created on first run; `/xivduo newkey` replaces it. |
+| `requireKey` | `true` | `false` turns the pairing key off. Not recommended: anything on your network could then send commands to the game. |
 | `port` | `11436` | HTTP/WebSocket port |
-| `broadcastMs` | `200` | WebSocket broadcast interval (5 Hz) |
-| `pollMs` | `100` | game-state polling interval |
-| `chatEnabled` | `true` | include chat in the snapshot |
-| `commandsEnabled` | `true` | allow `POST /api/command` (tap executor) |
-| `sequenceDelayMs` | `200` | delay between lines of a sequence |
-| `mapsDirectory` | `""` | optional folder with `{mapId}.{png,jpg,webp}` local maps |
-| `staticRoot` | `""` | companion files root (default: `companion/` next to the DLL) |
+| `broadcastMs` | `200` | How often state is pushed to the screen (5 Hz) |
+| `pollMs` | `100` | How often game state is read |
+| `chatEnabled` | `true` | Include chat |
+| `commandsEnabled` | `true` | Allow buttons to run things (`POST /api/command`) |
+| `sequenceDelayMs` | `200` | Delay between lines of a sequence |
+| `mapsDirectory` | `""` | Optional folder of local map images named `{mapId}.{png,jpg,webp}` |
+| `staticRoot` | `""` | Web app files folder (default: the copy built into the DLL) |
+
+After editing the file, `/xivduo reload` picks up most changes. A port change needs a plugin restart.
 
 ## Troubleshooting
 
-- **The app can't find the bridge** — confirm both devices are on the same LAN, the Windows firewall allows inbound TCP 11436 + UDP 5353 on private networks, and use the PC's LAN IP. You can always set the WebSocket endpoint manually in **Settings** (`ws://<PC-IP>:11436/ws`).
-- **Plugin missing in Dalamud** — the *Dev Plugin Locations* entry must point at `ThorXivBridge.dll`; enable it under **Dev Tools**, then check `/xllog`.
-- **Map is blank** — the background image needs internet the first time (it is cached afterwards); the POIs themselves come from the game, not the CDN.
-- **Plugin broke after a patch** — Dalamud plugins are version-bound; wait for a Dalamud update and rebuild/reinstall the plugin.
-- **Thor lower screen** — the APK targets the vendor's presentation display; it may appear on the upper screen first while the game session is starting.
+- **"Enter the pairing key" / "refused this pairing key":** run `/xivduo` and use the link or key it prints.
+- **The app can't find the PC:** check that both devices are on the same Wi-Fi/LAN and that the firewall rules above exist. In Settings you can enter the address by hand (`ws://<PC-IP>:11436/ws`).
+- **Plugin missing in Dalamud:** the *Dev Plugin Locations* entry must point at `XivDuoBridge.dll`. Enable it under **Dev Tools**, then check `/xllog`.
+- **The map is blank:** the map image needs internet the first time. It's cached afterwards.
+- **It broke after a patch:** wait for Dalamud to update, then rebuild the plugin.
 
-## Security & privacy
-
-- LAN-only by design: no port forwarding, no cloud relay, no telemetry.
-- `/api/command` is allow-listed to `command | skill | sequence` and only acts on explicit taps; error responses never include stack traces.
-- Secrets, if any, belong in a local `thorxiv.json`/`.env` — never in commits. See [SECURITY.md](SECURITY.md) to report a vulnerability.
-
-## Build from source
+## Building
 
 ```bash
-# plugin (needs .NET 10 SDK + Dalamud refs via DALAMUD_HOME)
-dotnet build dalamud-plugin/ThorXivBridge -c Release   # -> bin/Release/ThorXivBridge/latest.zip
+# Plugin (needs the .NET 10 SDK, and Dalamud's reference DLLs: install XIVLauncher and run
+# the game once, or set DALAMUD_HOME to Dalamud's dev folder)
+dotnet build dalamud-plugin/XivDuoBridge -c Release
+# -> dalamud-plugin/XivDuoBridge/bin/Release/XivDuoBridge/latest.zip
 
-# protocol validation without the game
+# Test the server and web app without the game
 dotnet build tests/ServerHarness -c Release
-dotnet tests/ServerHarness/bin/Release/net10.0/ServerHarness.dll companion 11437 &
-node scripts/smoke.mjs 11437
+dotnet tests/ServerHarness/bin/Release/net10.0/ServerHarness.dll companion 11437 &   # pairing key: testkey
+node scripts/smoke.mjs 11437 companion
+# then open http://127.0.0.1:11437/?key=testkey in a browser
 
-# APK (JDK 17 + Android build-tools + android-33 platform; Gradle-free, see scripts/build-apk.sh)
-APK_VERSION_NAME=x.y.z APK_VERSION_CODE=n scripts/build-apk.sh
+# APK (no Gradle; needs JDK 17, Android build-tools, the android-33 platform jar and r8.jar;
+# point AAPT2, ZIPALIGN, APKSIGNER, ANDROID_JAR and R8 at your copies)
+APK_VERSION_NAME=0.6.0 APK_VERSION_CODE=60 scripts/build-apk.sh
 ```
 
-The PWA is vanilla JS with no build step. See [AGENTS.md](AGENTS.md) for the per-round workflow and engineering notes.
+The web app is plain JavaScript with no build step: edit the files in `companion/` and reload.
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `dalamud-plugin/ThorXivBridge/` | Dalamud plugin (C#/.NET): live state (HP/MP, job, zone, map coords, target, party, chat, cooldowns), native command executor, PWA + WebSocket server |
-| `companion/` | PWA: hotbar, map, chat, split view, i18n, demo mode |
-| `android-app/` | Android APK (WebView) for the Thor's lower screen: mDNS/TCP discovery, focus-safe window |
-| `tests/` + `scripts/` | Protocol harness, smoke/DOM tests, build and deploy helpers |
+| `dalamud-plugin/XivDuoBridge/` | Dalamud plugin (C#): reads game state, runs taps, serves the web app and the WebSocket |
+| `companion/` | The web app: hotbar, map, chat, split view, translations, demo mode, pairing key (`js/api.js`) |
+| `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus |
+| `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |
 
-## Protocol (summary)
+## Protocol
 
-- `GET /` → PWA · `GET /api/state` → snapshot · `GET /api/actions` → current class catalog · `GET /api/macros` → your macros · `WS /ws` → continuous snapshot broadcast · `POST /api/command` → `{type: command|skill|sequence, ...}` (allow-listed, human-triggered)
+Every `/api/*` route and `/ws` needs the pairing key: header `X-Companion-Key: <key>` or `?key=<key>`.
 
-Coordinate systems follow the official datamining docs (`xivapi/ffxiv-datamining/docs/MapCoordinates.md`); map images and icons come from the XIVAPI v2 CDN.
+- `GET /` → web app (no key needed, so the page can load and ask for one)
+- `GET /api/state` → game snapshot · `GET /api/actions` → current class's skills · `GET /api/macros` → your macros
+- `WS /ws?key=…` → a snapshot every `broadcastMs`
+- `POST /api/command` → `{type: command|skill|sequence, ...}` (only those three types, only on a tap)
 
-## Roadmap
+Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images and icons come from the XIVAPI v2 CDN.
 
-Done: per-job hotbar with cooldowns and drag & drop, split view, online map with in-game POIs, chat with sending, EN/ES/PT-BR UI.
+## Changes from the original
 
-Next: quest/duty tracker, party buffs layer, consumable presets, themes and accessibility. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- Renamed: plugin `XivDuoBridge`, command `/xivduo`, config `xivduo.json`, Android package `com.xivduo.app`. It can't share a PC with the original plugin.
+- **Pairing key** on every API route and the WebSocket, and the open CORS header removed. Before this, any device on the network, or any web page open in a browser on it, could read game state and send chat or skills.
+- The APK falls back to any non-main display when there's no "presentation" display, for handhelds other than the AYN Thor.
+- The original maintainer's personal deploy scripts were removed.
 
-## Contributing
+## Keeping up with the original
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — in particular the **no-automation** policy, which is a hard constraint.
+```bash
+git remote add upstream https://github.com/PhyroPhyro/thor-xiv-companion.git
+git fetch upstream
+git merge upstream/master   # expect conflicts where files were renamed; Git usually follows the renames
+```
 
 ## Credits
 
-- [goatcorp](https://github.com/goatcorp) — Dalamud / XIVLauncher, FFXIVClientStructs, Lumina
-- [XIVAPI](https://xivapi.com) — game data API and icon/map CDN; [ffxiv-datamining](https://github.com/xivapi/ffxiv-datamining) for the map coordinate formulas
-- XIVMap / XIVApp communities — map geometry references
-- Square Enix — FFXIV and all game assets (none are redistributed here)
-- Maintained by **phyro**, developed with AI agents (opencode + Hermes) since 2026-11
+- **phyro**: the original [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion)
+- [goatcorp](https://github.com/goatcorp): Dalamud / XIVLauncher, FFXIVClientStructs, Lumina
+- [XIVAPI](https://xivapi.com): game data API and icon/map CDN
+- Square Enix: FFXIV and all game assets (none are included here)
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Game imagery remains © Square Enix.
+MIT, see [LICENSE](LICENSE). Game imagery remains © Square Enix.

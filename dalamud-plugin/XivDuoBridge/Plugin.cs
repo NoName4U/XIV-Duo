@@ -8,17 +8,18 @@ using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
-/// Entry point: expõe o estado do FFXIV em WebSocket/HTTP para o companion do AYN Thor.
-/// Sem UI — configuração via thorxiv.json ao lado do DLL.
+/// Entry point: serves FFXIV state over WebSocket/HTTP to the second-screen companion.
+/// No UI: configure with xivduo.json next to the DLL (or %APPDATA%\XIVLauncher\xivduo.json).
 /// </summary>
 public sealed class Plugin : IDalamudPlugin
 {
-    public static string PluginName => "ThorXivBridge";
+    public static string PluginName => "XivDuoBridge";
     public static string PluginVersion { get; } = typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "dev";
-    public string Name => "Thor XIV Companion Bridge";
+    public string Name => "XIV Duo Companion Bridge";
+    private const string Cmd = "/xivduo";
 
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
@@ -35,6 +36,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly BridgeServer _server;
 
     private readonly string _pluginDirectory;
+    private readonly string _configPath;
     private MdnsAdvertiser? _mdns;
     private long _lastPoll;
     private string? _cachedJson;
@@ -51,7 +53,14 @@ public sealed class Plugin : IDalamudPlugin
     {
         var loc = Assembly.GetExecutingAssembly().Location;
         _pluginDirectory = string.IsNullOrEmpty(loc) ? "." : Path.GetDirectoryName(loc)!;
-        _config = ConfigLoader.LoadBest(_pluginDirectory);
+        _config = ConfigLoader.LoadBest(_pluginDirectory, out _configPath);
+        if (string.IsNullOrEmpty(_config.AccessKey))
+        {
+            // First run: create the pairing key and save it (before the path defaults below,
+            // so they are not written into the file).
+            _config.AccessKey = ConfigLoader.NewAccessKey();
+            TrySaveConfig();
+        }
         if (string.IsNullOrEmpty(_config.StaticRoot))
             _config.StaticRoot = Path.Combine(_pluginDirectory, "companion");
         if (string.IsNullOrEmpty(_config.MapsDirectory))
@@ -60,7 +69,7 @@ public sealed class Plugin : IDalamudPlugin
         _chatWatcher = _config.ChatEnabled ? new ChatWatcher(ChatGui) : null;
         _catalog = new ActionCatalog(DataManager, ObjectTable, PartyList);
         _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
-        _queue = new CommandQueue(_config, msg => Log.Info("[ThorXivBridge] cmd: " + msg));
+        _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _server = new BridgeServer(GetCachedSnapshot, _config,
             json => CommandsApi.HandleAsync(json, _config, _queue))
@@ -75,8 +84,8 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            Log.Error($"ThorXivBridge: falha ao abrir a porta {_config.Port}: {ex.Message}");
-            ChatGui.PrintError($"[ThorXivBridge] porta {_config.Port} ocupada — ajuste em thorxiv.json");
+            Log.Error($"XivDuoBridge: falha ao abrir a porta {_config.Port}: {ex.Message}");
+            ChatGui.PrintError($"[XivDuoBridge] porta {_config.Port} ocupada — ajuste em xivduo.json");
             return;
         }
 
@@ -89,7 +98,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            Log.Info($"ThorXivBridge: mDNS indisponivel ({ex.Message}) - o app do Thor ainda pode achar via scan /24.");
+            Log.Info($"XivDuoBridge: mDNS indisponivel ({ex.Message}) - o app do Thor ainda pode achar via scan /24.");
             _mdns.Dispose();
             _mdns = null;
         }
@@ -97,12 +106,12 @@ public sealed class Plugin : IDalamudPlugin
         _broadcastCts = new CancellationTokenSource();
         _broadcastTask = Task.Run(() => BroadcastLoop(_broadcastCts.Token));
 
-        CommandManager.AddHandler("/thorxiv", new CommandInfo(OnCommand)
+        CommandManager.AddHandler(Cmd, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Mostra o endpoint do Thor XIV Companion Bridge",
+            HelpMessage = "Shows the companion link with its pairing key. '/xivduo newkey' makes a new key (unpairs every device); '/xivduo reload' re-reads the config.",
         });
 
-        Log.Info($"ThorXivBridge v{PluginVersion} ativo em {_server.Url} (static: {_config.StaticRoot})");
+        Log.Info($"XivDuoBridge v{PluginVersion} ativo em {_server.Url} (static: {_config.StaticRoot})");
     }
 
     private void OnFrameworkUpdate(IFramework framework)
@@ -131,7 +140,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            Log.Verbose($"ThorXivBridge: poll falhou: {ex.Message}");
+            Log.Verbose($"XivDuoBridge: poll falhou: {ex.Message}");
         }
     }
 
@@ -166,12 +175,44 @@ public sealed class Plugin : IDalamudPlugin
             _config.BroadcastMs = fresh.BroadcastMs;
             _config.PollMs = fresh.PollMs;
             _config.ChatEnabled = fresh.ChatEnabled;
-            ChatGui.Print($"[ThorXivBridge v{PluginVersion}] config recarregada (BroadcastMs={_config.BroadcastMs}, PollMs={_config.PollMs}, chat={_config.ChatEnabled}).");
+            _config.RequireKey = fresh.RequireKey;
+            if (!string.IsNullOrEmpty(fresh.AccessKey)) _config.AccessKey = fresh.AccessKey;
+            ChatGui.Print($"[XivDuoBridge v{PluginVersion}] config recarregada (BroadcastMs={_config.BroadcastMs}, PollMs={_config.PollMs}, chat={_config.ChatEnabled}).");
             return;
         }
 
+        if (args.Trim().Equals("newkey", StringComparison.OrdinalIgnoreCase))
+        {
+            _config.AccessKey = ConfigLoader.NewAccessKey();
+            var saved = TrySaveConfig();
+            ChatGui.Print($"[XIV Duo] New pairing key: {_config.AccessKey}. Every device must pair again." +
+                          (saved ? "" : " (Couldn't save it to the config file; it will change on restart.)"));
+        }
+
         var baseUrl = _server.Url.Replace("/ws", "/");
-        ChatGui.Print($"[ThorXivBridge v{PluginVersion}] companion: {baseUrl} | ws: {_server.Url} | estado: {baseUrl}api/state | clientes: {_server.ConnectedCount}");
+        var pairUrl = _config.RequireKey ? $"{baseUrl}?key={_config.AccessKey}" : baseUrl;
+        ChatGui.Print($"[XIV Duo v{PluginVersion}] Open on the second screen: {pairUrl}");
+        if (_config.RequireKey)
+            ChatGui.Print($"[XIV Duo] Pairing key: {_config.AccessKey} | connected devices: {_server.ConnectedCount}");
+        else
+            ChatGui.PrintError("[XIV Duo] Pairing key is OFF (requireKey=false): anything on your network can control the game.");
+    }
+
+    private bool TrySaveConfig()
+    {
+        try
+        {
+            // Re-read the file so we only change the key, not values set at runtime.
+            var onDisk = System.IO.File.Exists(_configPath) ? ConfigLoader.Load(_configPath) : new BridgeConfig();
+            onDisk.AccessKey = _config.AccessKey;
+            ConfigLoader.SaveTo(_configPath, onDisk);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"XivDuoBridge: couldn't save {_configPath}: {ex.Message}");
+            return false;
+        }
     }
 
     private string GetCachedSnapshot()
@@ -182,7 +223,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         _mdns?.Dispose();
-        CommandManager.RemoveHandler("/thorxiv");
+        CommandManager.RemoveHandler(Cmd);
         Framework.Update -= OnFrameworkUpdate;
 
         _broadcastCts?.Cancel();

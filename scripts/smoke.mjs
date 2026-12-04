@@ -1,5 +1,6 @@
 // Smoke test do protocolo do bridge: static, /api/state e WebSocket.
-// Uso: node scripts/smoke.mjs [porta] [dir-da-pwa] — exige ServerHarness rodando.
+// Usage: node scripts/smoke.mjs [port] [pwa-dir] [pairing-key] — needs ServerHarness running
+// (the harness uses the key "testkey" unless given a third argument).
 // Inclui check-dom.mjs (sanidade de ids: duplicados, referências e capturas top-level).
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -8,7 +9,9 @@ import { fileURLToPath } from "node:url";
 const port = process.argv[2] || "11436";
 const pwaDir = process.argv[3] || "companion";
 const here = dirname(fileURLToPath(import.meta.url));
+const key = process.argv[4] || "testkey";
 const base = `http://127.0.0.1:${port}`;
+const H = { "X-Companion-Key": key };
 
 // 0) sanidade de DOM (estático)
 const dom = spawnSync("node", [join(here, "check-dom.mjs"), pwaDir], { encoding: "utf8" });
@@ -19,7 +22,7 @@ const fail = (msg) => { console.error("FAIL:", msg); process.exit(1); };
 
 // 1) static index
 const html = await (await fetch(base + "/")).text();
-if (!html.includes("Thor XIV Companion")) fail("index.html não servido corretamente");
+if (!html.includes("XIV Duo Companion")) fail("index.html não servido corretamente");
 console.log("ok: / serve o companion");
 
 // 2) manifest + js
@@ -29,13 +32,38 @@ for (const p of ["/manifest.webmanifest", "/js/app.js", "/css/app.css", "/js/dem
 }
 console.log("ok: assets estáticos");
 
-// 3) api/state
-const state = await (await fetch(base + "/api/state")).json();
+// 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
+for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
+  for (const p of ["/api/state", "/api/actions", "/api/macros"]) {
+    const r = await fetch(base + p, opts);
+    if (r.status !== 401) fail(`${p} with ${label} -> ${r.status} (expected 401)`);
+  }
+  const c = await fetch(base + "/api/command", { method: "POST", ...opts,
+    headers: { ...(opts.headers || {}), "Content-Type": "text/plain" },
+    body: JSON.stringify({ type: "command", cmd: "/say hi" }) });
+  if (c.status !== 401) fail(`/api/command with ${label} -> ${c.status} (expected 401)`);
+}
+for (const url of [`ws://127.0.0.1:${port}/ws`, `ws://127.0.0.1:${port}/ws?key=nope`]) {
+  const refused = await new Promise((res) => {
+    const w = new WebSocket(url);
+    const t = setTimeout(() => { w.close(); res(false); }, 3000);
+    w.onopen = () => { clearTimeout(t); w.close(); res(false); };
+    w.onerror = () => { clearTimeout(t); res(true); };
+  });
+  if (!refused) fail("WebSocket accepted without the right key: " + url);
+}
+const cors = (await fetch(base + "/", { headers: { Origin: "http://evil.example" } })).headers.get("access-control-allow-origin");
+if (cors) fail("CORS header is back: " + cors);
+console.log("ok: pairing key enforced (API, command, WebSocket); no CORS");
+
+// 3b) api/state with the key (header and ?key=)
+const state = await (await fetch(base + "/api/state", { headers: H })).json();
+if ((await fetch(base + "/api/state?key=" + key)).status !== 200) fail("?key= not accepted");
 if (state.type !== "state" || !state.player?.mapCoords) fail("payload /api/state inválido");
 console.log("ok: /api/state ->", state.zone.name, state.player.mapCoords.x);
 
 // 4) websocket
-const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?key=${key}`);
 const msg = await new Promise((res, rej) => {
   const t = setTimeout(() => rej(new Error("timeout 3s sem frame WS")), 3000);
   ws.onmessage = (e) => { clearTimeout(t); res(e.data); };
@@ -54,4 +82,12 @@ if (JSON.parse(msg2).type !== "state") fail("segundo frame inválido");
 console.log("ok: broadcast contínuo");
 
 ws.close();
+
+// 6) command with the key reaches the executor (harness queue)
+const ok = await (await fetch(base + "/api/command", { method: "POST",
+  headers: { ...H, "Content-Type": "application/json" },
+  body: JSON.stringify({ type: "command", cmd: "/echo smoke" }) })).json();
+if (!ok.ok) fail("command with key refused: " + JSON.stringify(ok));
+console.log("ok: command with key accepted");
+
 console.log("\nSMOKE PASSOU ✔");

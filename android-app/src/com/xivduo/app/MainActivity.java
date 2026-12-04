@@ -1,4 +1,4 @@
-package com.phyro.thorxiv;
+package com.xivduo.app;
 
 import android.app.Activity;
 import android.content.Context;
@@ -19,13 +19,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Companion do FFXIV na tela inferior do AYN Thor.
- * 1) Move a própria janela para a segunda tela (presentation display).
+ * FFXIV companion for the second (lower) screen of a dual-screen Android handheld.
+ * 1) Moves its own window to the second screen (presentation display, else any non-main display).
  * 2) Se houver bridge salvo e vivo, abre a PWA direto; senão mostra a tela de descoberta.
  */
 public class MainActivity extends Activity {
 
-    static final String PREFS = "thorxiv";
+    static final String PREFS = "xivduo";
     static final String KEY_LAST = "lastUrl";
     static final String PICKER = "file:///android_asset/picker.html";
 
@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
                 setInputFocusable(false);
             }
         });
-        web.addJavascriptInterface(new NativeApi(), "ThorNative");
+        web.addJavascriptInterface(new NativeApi(), "DuoNative");
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
@@ -108,11 +108,10 @@ public class MainActivity extends Activity {
      * Retorna false apenas quando há certeza de que outra instância assumiu (finish agendado).
      */
     private boolean relocateToSecondScreen() {
-        Display[] pres = ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE))
-                .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
-        if (pres == null || pres.length == 0) return true; // sem segunda tela: roda normal
-        final long id = pres[0].getDisplayId();
-        if (getDisplay().getDisplayId() == id) return true; // já estamos na tela de baixo
+        final int target = findSecondScreen();
+        if (target < 0) return true; // no second screen: run where we are
+        final long id = target;
+        if (getDisplay().getDisplayId() == id) return true; // already on the second screen
         if (getIntent().hasExtra("on-secondary")) return true; // extra não respeitado: roda onde está
         sSecondaryResumed = false;
         try {
@@ -129,6 +128,22 @@ public class MainActivity extends Activity {
             }
         }, 1200);
         return true;
+    }
+
+    /**
+     * Picks the second screen. The AYN Thor exposes its lower screen as a "presentation" display;
+     * other dual-screen handhelds (e.g. Retroid Pocket Duo) may expose it only as a plain secondary
+     * display, so fall back to any display that isn't the main one. Returns -1 when there's none.
+     */
+    private int findSecondScreen() {
+        DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        Display[] pres = dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
+        if (pres != null && pres.length > 0) return pres[0].getDisplayId();
+        for (Display d : dm.getDisplays()) {
+            if (d.getDisplayId() != Display.DEFAULT_DISPLAY && d.getState() != Display.STATE_OFF)
+                return d.getDisplayId();
+        }
+        return -1;
     }
 
     private void showPicker() {

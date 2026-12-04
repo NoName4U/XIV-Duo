@@ -4,10 +4,10 @@
 
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
-  // canal de erro p/ logcat via ThorNative (APK) — exceções nunca ficam mudas no Thor
+  // canal de erro p/ logcat via DuoNative (APK) — exceções nunca ficam mudas no Thor
   window.jserr = function (tag, e) {
     var m = tag + ": " + (e && (e.stack || e.message) ? (e.stack || e.message) : String(e));
-    if (window.ThorNative && window.ThorNative.log) { try { window.ThorNative.log(m); } catch (x) { /* noop */ } }
+    if (window.DuoNative && window.DuoNative.log) { try { window.DuoNative.log(m); } catch (x) { /* noop */ } }
     if (window.console && console.warn) console.warn(m);
   };
   window.addEventListener("error", function (ev) { window.jserr("window.onerror", ev.error || ev.message); });
@@ -39,12 +39,32 @@
     return proto + "//" + location.host + "/ws";
   }
 
+  // Browsers can't add headers to a WebSocket, so the pairing key rides in the query string.
+  function authedWsUrl() { return window.TxAuth.withKey(currentWsUrl()); }
+
+  // A refused WebSocket looks like any other failure, so ask the HTTP API why (401 = bad key).
+  function probeAuth() {
+    if (settings.wsUrl) return; // custom endpoint on another origin: can't probe it from here
+    window.apiFetch("/api/state").catch(() => { /* bridge offline */ });
+  }
+
+  // Missing or wrong key: stop retrying and open Settings so it can be typed in.
+  window.TxAuth.onUnauthorized(() => {
+    wantLive = false;
+    try { ws && ws.close(); } catch (e) { /* noop */ }
+    window.UI.setMode("off");
+    renderSettings();
+    const btn = document.querySelector('#tabs button[data-tab="settings"]');
+    if (btn) btn.click();
+  });
+
   function connect() {
     if (!wantLive) return;
     try { ws && ws.close(); } catch (e) { /* noop */ }
-    const url = currentWsUrl();
+    const url = authedWsUrl();
+    let opened = false;
     ws = new WebSocket(url);
-    ws.onopen = () => { backoff = 1000; lastMsgAt = Date.now(); window.__txStale = false; window.UI.setMode("live"); };
+    ws.onopen = () => { opened = true; window.TxAuth.unauthorized = false; backoff = 1000; lastMsgAt = Date.now(); window.__txStale = false; window.UI.setMode("live"); };
     ws.onmessage = (ev) => {
       lastMsgAt = Date.now();
       window.__txStale = false;
@@ -57,6 +77,7 @@
       window.__txStale = true;
       window.UI.setMode("off");
       if (!wantLive || settings.demo) return;
+      if (!opened) probeAuth();
       setTimeout(connect, backoff);
       backoff = Math.min(backoff * 2, 10000);
     };
@@ -83,6 +104,8 @@
     } else {
       wantLive = true;
       stopDemo();
+      window.TxAuth.unauthorized = false;
+      if (!settings.wsUrl && !window.TxAuth.key) { window.TxAuth.markUnauthorized(); return; }
       connect();
     }
     renderSettings();
@@ -111,12 +134,18 @@
   });
 
   // ---- settings tab ----
+  function escAttr(v) { return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
   function langName(l) { return l === "es" ? "Español" : l === "pt" ? "Português (Brasil)" : "English"; }
   function renderSettings() {
     const cur = window.I18N ? window.I18N.lang : "en";
+    const needKey = !settings.demo && window.TxAuth.unauthorized;
     $("settings-content").innerHTML = `
+      ${needKey ? `<div class="status" id="set-key-warn" role="alert">${T(window.TxAuth.key ? "set.key.wrong" : "set.key.missing")}</div>` : ""}
+      <label for="set-key">${T("set.key.label")}</label>
+      <input id="set-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+        placeholder="${T("set.key.placeholder")}" value="${escAttr(window.TxAuth.key)}">
       <label>${T("set.ws.label")}</label>
-      <input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${settings.wsUrl || ""}">
+      <input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${escAttr(settings.wsUrl || "")}">
       <label style="display:flex;align-items:center;gap:8px;margin-top:14px">
         <input id="set-demo" type="checkbox" style="width:auto" ${settings.demo ? "checked" : ""}>
         ${T("set.demo")}
@@ -133,6 +162,7 @@
       renderSettings();
     });
     $("set-save").addEventListener("click", () => {
+      window.TxAuth.key = $("set-key").value;
       settings.wsUrl = $("set-ws").value.trim();
       settings.demo = $("set-demo").checked;
       localStorage.setItem("wsUrl", settings.wsUrl);
@@ -147,17 +177,17 @@
 
   if (window.I18N) window.I18N.onChange(() => { renderSettings(); });
 
-  // --- foco de teclado do sistema (APK apenas; no navegador window.ThorNative não existe) ---
-  if (window.ThorNative) {
+  // --- foco de teclado do sistema (APK apenas; no navegador window.DuoNative não existe) ---
+  if (window.DuoNative) {
     window.__txNative = true;
     function isTextTarget(el) {
       return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
     }
     document.addEventListener("focusin", function (e) {
-      if (isTextTarget(e.target)) window.ThorNative.requestTextFocus();
+      if (isTextTarget(e.target)) window.DuoNative.requestTextFocus();
     });
     document.addEventListener("focusout", function (e) {
-      if (isTextTarget(e.target)) window.ThorNative.releaseTextFocus();
+      if (isTextTarget(e.target)) window.DuoNative.releaseTextFocus();
     });
   }
 })();

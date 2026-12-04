@@ -5,10 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../dalamud-plugin/ThorXivBridge/BridgeServer.cs" />
-    <Compile Include="../../dalamud-plugin/ThorXivBridge/WsClient.cs" />
-    <Compile Include="../../dalamud-plugin/ThorXivBridge/CommandsApi.cs" />
-    <Compile Include="../../dalamud-plugin/ThorXivBridge/Config.cs" />
-    <Compile Include="../../dalamud-plugin/ThorXivBridge/Assets.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/BridgeServer.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/WsClient.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/CommandsApi.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/Config.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/Assets.cs" />
   </ItemGroup>
 </Project>

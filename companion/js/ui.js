@@ -109,7 +109,7 @@
     if (!(window.__txState && window.__txState.loggedIn)) { chatStatus(T("ui.chat.loginFirst")); haptic(60); return; }
     if (window.__txDemo) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sentDemo")); return; }
     const cmd = chatPrefix + text;
-    fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "command", cmd: cmd }) })
+    window.apiFetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "command", cmd: cmd }) })
       .then((r) => r.json())
       .then((d) => {
         if (d.ok) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sent")); }

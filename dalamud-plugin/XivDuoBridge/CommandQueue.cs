@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI.Shell;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Executor nativo de comandos de chat ("/ac ...", "/marking ...", etc.) — sem depender de plugins

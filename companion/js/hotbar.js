@@ -736,7 +736,7 @@
     const list = $("ed-actions-list");
     if (list) list.innerHTML = '<div class="dim">' + esc(T("hb.status.loadingSkills")) + '</div>';
     catalogFetching = true;
-    fetch("/api/actions").then((r) => r.json()).then((d) => {
+    window.apiFetch("/api/actions").then((r) => r.json()).then((d) => {
       // o bridge reconstrói o catalogo no frame SEGUINTE ao pedido: logo apos trocar de job a
       // resposta pode ser o catalogo do job ANTERIOR. Comparar d.job com o jobId atual.
       const want = window.__txState && window.__txState.player ? window.__txState.player.jobId : null;
@@ -855,7 +855,7 @@
     };
 
     if (window.__txDemo) { done(true, T("hb.status.demo", { name: s.name || "" })); return; }
-    fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(telegram) })
+    window.apiFetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(telegram) })
       .then((r) => r.json())
       .then((d) => done(d.ok, d.ok ? (s.name || T("hb.status.ok")) : T("hb.status.error", { msg: d.error || "?" })))
       .catch(() => done(false, T("hb.status.noBridge")));

@@ -407,7 +407,7 @@
     }
 
     jserr(m) {
-      if (window.ThorNative && window.ThorNative.log) { try { window.ThorNative.log("MAP " + m); } catch (e2) { /* noop */ } }
+      if (window.DuoNative && window.DuoNative.log) { try { window.DuoNative.log("MAP " + m); } catch (e2) { /* noop */ } }
       if (window.console && console.warn) console.warn("MAP " + m);
     }
 

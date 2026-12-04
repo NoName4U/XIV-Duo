@@ -1,4 +1,4 @@
-package com.phyro.thorxiv;
+package com.xivduo.app;
 
 import android.content.Context;
 import android.net.nsd.NsdManager;
@@ -17,8 +17,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Descoberta do bridge ThorXivBridge na LAN:
- *  - mDNS (NsdManager) browse _thorxiv._tcp (quando o plugin anuncia);
+ * Descoberta do bridge XivDuoBridge na LAN:
+ *  - mDNS (NsdManager) browse _xivduo._tcp (quando o plugin anuncia);
  *  - varredura TCP /24 na porta configurada, em paralelo, com timeout curto.
  */
 public class Discovery {
@@ -40,7 +40,7 @@ public class Discovery {
         }
     }
 
-    private static final String SERVICE_TYPE = "_thorxiv._tcp.";
+    private static final String SERVICE_TYPE = "_xivduo._tcp.";
     private static final int DEFAULT_PORT = 11436;
     private static final int SCAN_TIMEOUT_MS = 350;
     private static final int SCAN_THREADS = 48;

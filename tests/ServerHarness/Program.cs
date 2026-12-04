@@ -3,13 +3,14 @@ using System.Threading.Tasks;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using ThorXivBridge;
+using XivDuoBridge;
 
 var root = args.Length > 0 ? args[0] : "../../companion";
 var port = args.Length > 1 ? int.Parse(args[1]) : 11436;
 var counter = 0;
 
-var cfg = new BridgeConfig { Port = port, StaticRoot = Path.GetFullPath(root), MapsDirectory = "" };
+var key = args.Length > 2 ? args[2] : "testkey";
+var cfg = new BridgeConfig { Port = port, StaticRoot = Path.GetFullPath(root), MapsDirectory = "", AccessKey = key };
 var server = new BridgeServer(() =>
 {
     var i = Interlocked.Increment(ref counter);

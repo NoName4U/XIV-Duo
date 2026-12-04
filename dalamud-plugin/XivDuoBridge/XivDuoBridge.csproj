@@ -1,14 +1,13 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.5.35</Version>
+    <Version>0.6.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
-    <Author>phyro</Author>
-    <Name>Thor XIV Companion Bridge</Name>
-    <Punchline>Second-screen FFXIV companion: live game state over WebSocket for the AYN Thor or any browser.</Punchline>
-    <Description>Serves a JSON snapshot of the game state (party, HP/MP, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Configure it with thorxiv.json next to the DLL.</Description>
-    <RepoUrl>https://github.com/phyro/thor-xiv-companion</RepoUrl>
-    <Tags>companion;second-screen;ayn-thor;websocket;hotbar;map</Tags>
+    <Author>XIV Duo Companion (fork of Thor XIV Companion by phyro)</Author>
+    <Name>XIV Duo Companion Bridge</Name>
+    <Punchline>Second-screen FFXIV companion: touch hotbar, live map and chat on a dual-screen handheld or any browser.</Punchline>
+    <Description>Serves a JSON snapshot of the game state (party, HP/MP, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Protected by a pairing key; type /xivduo in game for the link. Configure it with xivduo.json next to the DLL.</Description>
+    <Tags>companion;second-screen;dual-screen;websocket;hotbar;map</Tags>
   </PropertyGroup>
 
   <ItemGroup>

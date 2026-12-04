@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ThorXIV — conectar</title>
+<title>XIV Duo — conectar</title>
 <style>
   :root { color-scheme: dark; }
   body { background:#0a0e14; color:#d8e3f3; font:16px system-ui,sans-serif; margin:0; padding:24px 18px; }
@@ -22,14 +22,14 @@
 </style>
 </head>
 <body>
-<h1>ThorXIV Companion</h1>
-<div class="sub">Procurando o ThorXivBridge na rede (mDNS + varredura /24)...</div>
+<h1>XIV Duo Companion</h1>
+<div class="sub">Procurando o XivDuoBridge na rede (mDNS + varredura /24)...</div>
 <div id="status"></div>
 <div id="hosts"></div>
-<div class="row"><button onclick="ThorNative.scan()">Reescanear</button>
+<div class="row"><button onclick="DuoNative.scan()">Reescanear</button>
 <button onclick="openManual()">Conectar manual</button></div>
 <input id="manual" type="text" placeholder="IP do PC (ex.: 192.168.15.131)" style="display:none">
-<div class="row"><button onclick="ThorNative.openDemo()">Modo demo (sem PC)</button></div>
+<div class="row"><button onclick="DuoNative.openDemo()">Modo demo (sem PC)</button></div>
 
 <script>
 function render(st) {
@@ -42,7 +42,7 @@ function render(st) {
     var b = document.createElement('button');
     b.className = 'host' + (h.alive ? ' live' : '');
     b.innerHTML = '<span class="u">' + h.url + '</span>' + (h.name ? ' &middot; ' + h.name : '');
-    b.onclick = function () { ThorNative.open(h.url + '/'); };
+    b.onclick = function () { DuoNative.open(h.url + '/'); };
     box.appendChild(b);
   });
 }
@@ -54,20 +54,20 @@ function openManual() {
 document.getElementById('manual').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') {
     var ip = e.target.value.trim();
-    if (ip) ThorNative.open('http://' + ip + ':11436/');
+    if (ip) DuoNative.open('http://' + ip + ':11436/');
   }
 });
-setInterval(function () { render(ThorNative.getState()); }, 600);
-render(ThorNative.getState());
+setInterval(function () { render(DuoNative.getState()); }, 600);
+render(DuoNative.getState());
 
 // foco de janela sob demanda: só enquanto um campo de texto estiver ativo (senão rouba o jogo no Cocoon)
 (function () {
-  if (!window.ThorNative) return;
+  if (!window.DuoNative) return;
   function isText(t) { return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA"); }
-  document.addEventListener("focusin", function (e) { if (isText(e.target)) ThorNative.requestTextFocus(); });
+  document.addEventListener("focusin", function (e) { if (isText(e.target)) DuoNative.requestTextFocus(); });
   document.addEventListener("focusout", function (e) {
     if (!isText(e.target)) return;
-    setTimeout(function () { if (!isText(document.activeElement)) ThorNative.releaseTextFocus(); }, 60);
+    setTimeout(function () { if (!isText(document.activeElement)) DuoNative.releaseTextFocus(); }, 60);
   });
 })();
 </script>

@@ -7,7 +7,7 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Lumina.Excel.Sheets;
 
-namespace ThorXivBridge;
+namespace XivDuoBridge;
 
 /// <summary>
 /// Lê o estado do jogo no thread do framework e produz um snapshot JSON.
@@ -79,7 +79,7 @@ public sealed class StateCollector
             if (!_loggedWarn)
             {
                 _loggedWarn = true;
-                _log.Warning($"ThorXivBridge: erro ao montar snapshot ({ex.GetType().Name}: {ex.Message})");
+                _log.Warning($"XivDuoBridge: erro ao montar snapshot ({ex.GetType().Name}: {ex.Message})");
             }
             sb.Append("\"error\":true");
         }
@@ -201,7 +201,7 @@ public sealed class StateCollector
         }
         catch (Exception ex)
         {
-            _log.Verbose($"ThorXivBridge: party indisponível ({ex.Message})");
+            _log.Verbose($"XivDuoBridge: party indisponível ({ex.Message})");
         }
         sb.Append("]");
     }
