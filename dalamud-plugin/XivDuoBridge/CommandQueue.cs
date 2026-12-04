@@ -14,7 +14,7 @@ namespace XivDuoBridge;
 /// </summary>
 public sealed class CommandQueue
 {
-    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null);
+    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1);
 
     private readonly object _lock = new();
     private readonly Queue<Item> _pending = new();
@@ -39,6 +39,12 @@ public sealed class CommandQueue
     public void EnqueueAction(uint actionId, string? target)
     {
         lock (_lock) _pending.Enqueue(new Item(null, 0, actionId, target));
+    }
+
+    /// <summary>Press a game hotbar slot (same as pressing it in game).</summary>
+    public void EnqueueSlot(int bar, int slot)
+    {
+        lock (_lock) _pending.Enqueue(new Item(null, 0, 0, null, bar, slot));
     }
 
     public void EnqueueSequence(IReadOnlyList<string> lines, int delayMs)
@@ -69,8 +75,23 @@ public sealed class CommandQueue
                 if (_pending.Peek().DueMs > Environment.TickCount64) return;
                 item = _pending.Dequeue();
             }
-            if (item.ActionId != 0) ExecuteSkill(item.ActionId, item.Target);
+            if (item.Bar >= 0) ExecuteSlot(item.Bar, item.Slot);
+            else if (item.ActionId != 0) ExecuteSkill(item.ActionId, item.Target);
             else Execute(item.Cmd!);
+        }
+    }
+
+    private unsafe void ExecuteSlot(int bar, int slot)
+    {
+        try
+        {
+            var module = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureHotbarModule.Instance();
+            if (module == null || !module->ModuleReady) return;
+            module->ExecuteSlotById((uint)bar, (uint)slot);
+        }
+        catch (Exception ex)
+        {
+            _log($"slot {bar}:{slot} failed: {ex.GetType().Name}");
         }
     }
 

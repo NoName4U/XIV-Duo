@@ -1,0 +1,297 @@
+// Game hotbar: mirrors the game's controller (cross) hotbars.
+// 32 slots like the controller layout: the active cross hotbar set (LT and RT sides) plus the two
+// WXHB bars (double-tap LT / RT). Set tabs 1-8 show the other sets; by default the view follows
+// the set that's active in game. Layout comes from GET /api/hotbars (refetched when the
+// snapshot's xhb.rev changes); cooldowns, charges and usability come with every snapshot.
+// A tap presses that slot in game (POST /api/command {type:"slot"}), exactly like the controller.
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
+  const MODE_KEY = "hbmode.v1";   // "game" | "custom"
+  const WX_KEY = "xhb.wx.v1";     // "1" show the WXHB row, "0" hide it
+  const FIRST = 10, COUNT = 8;
+  // Order of the 4 slots in each diamond, as the game stores them: left, up, down, right.
+  const DIAMOND_POS = [[2, 1], [1, 2], [3, 2], [2, 3]]; // [row, col] in a 3x3 diamond
+
+  const tab = $("tab-hotbar");
+  const wrap = $("xhb-wrap");
+  let layout = null;        // { rev, bars: { "10": [16 slots], ... } }
+  let fetching = false;
+  let viewBar = null;       // null = follow the game's active set
+  let lastKey = "";         // what the DOM currently shows (rebuild when it changes)
+  let slotEls = [];         // [{ el, bar, slot }]
+  let ttTimer = null, ttShown = false, suppressUntil = 0;
+
+  function mode() { return localStorage.getItem(MODE_KEY) === "custom" ? "custom" : "game"; }
+  function showWx() { return localStorage.getItem(WX_KEY) !== "0"; }
+
+  function applyMode() {
+    const m = mode();
+    tab.classList.toggle("mode-game", m === "game");
+    tab.classList.toggle("mode-custom", m === "custom");
+  }
+  function setMode(m) { localStorage.setItem(MODE_KEY, m); applyMode(); lastKey = ""; tick(); }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  function iconUrl(icon) {
+    icon = icon | 0;
+    if (icon >= 1000000) icon -= 1000000; // HQ item icons: use the normal one
+    if (icon <= 0) return "";
+    const n = String(icon).padStart(6, "0");
+    return `https://xivapi.com/i/${n.slice(0, 3)}000/${n}.png`;
+  }
+
+  function stateFresh() { return !!window.__txStateAt && (Date.now() - window.__txStateAt) < 2500; }
+  function xhbState() { const st = window.__txState; return st && st.xhb ? st.xhb : null; }
+
+  // ---- layout data ----
+  function ensureLayout(x) {
+    if (window.__txDemo) {
+      if (!layout && window.demoHotbars) layout = window.demoHotbars();
+      return;
+    }
+    if (!x || fetching) return;
+    if (layout && layout.rev === x.rev) return;
+    fetching = true;
+    window.apiFetch("/api/hotbars").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d && d.bars) { layout = d; lastKey = ""; }
+    }).catch(() => { /* retry on the next tick */ }).finally(() => { fetching = false; });
+  }
+
+  function barSlots(bar) { return layout && layout.bars ? layout.bars[String(bar)] || null : null; }
+
+  // ---- what to show: 4 halves of 8 slots ----
+  // Each half = { key, label, bar, offset (0 = left half of the bar, 8 = right half) }
+  function halves(x) {
+    const active = x && x.active ? x.active : FIRST;
+    const main = viewBar != null ? viewBar : active;
+    const list = [];
+    const wx = x && Array.isArray(x.wx) ? x.wx : [null, null];
+    if (showWx() && (wx[0] || wx[1])) {
+      [["wxl", "LT×2", wx[0]], ["wxr", "RT×2", wx[1]]].forEach(([key, label, m]) => {
+        list.push(m ? { key, label, bar: m[0], offset: m[1] ? 0 : 8, top: true } : { key, label, bar: null, offset: 0, top: true });
+      });
+    }
+    list.push({ key: "lt", label: "LT", bar: main, offset: 0 });
+    list.push({ key: "rt", label: "RT", bar: main, offset: 8 });
+    return { list, main, active };
+  }
+
+  // ---- DOM ----
+  function build(h) {
+    const chips = [];
+    for (let i = 0; i < COUNT; i++) {
+      const bar = FIRST + i;
+      const cls = ["xhb-set"];
+      if (bar === h.main) cls.push("viewing");
+      if (bar === h.active) cls.push("live");
+      chips.push(`<button type="button" class="${cls.join(" ")}" data-bar="${bar}" aria-label="${esc(T("xhb.set", { n: i + 1 }))}">${i + 1}</button>`);
+    }
+    const following = viewBar == null;
+    wrap.innerHTML = `
+      <div id="xhb-head">
+        <div id="xhb-sets">${chips.join("")}</div>
+        <button type="button" id="xhb-follow" class="xhb-pill${following ? " on" : ""}">${esc(T(following ? "xhb.following" : "xhb.follow"))}</button>
+        <span class="spacer"></span>
+        <button type="button" id="xhb-wx" class="xhb-pill${showWx() ? " on" : ""}">${esc(T("xhb.wxhb"))}</button>
+        <button type="button" id="xhb-custom" class="xhb-pill">${esc(T("xhb.custom"))}</button>
+        <button type="button" id="xhb-split" class="xhb-pill" aria-label="${esc(T("hb.split.aria"))}">◫</button>
+      </div>
+      <div id="xhb-body"></div>
+      <div id="xhb-tip" class="hidden"></div>
+      <div id="xhb-msg" class="hidden"></div>`;
+
+    wrap.querySelectorAll(".xhb-set").forEach((b) => {
+      b.onclick = () => {
+        const bar = parseInt(b.dataset.bar, 10);
+        const x = xhbState();
+        viewBar = (x && x.active === bar) ? null : bar; // tapping the live set = follow the game again
+        lastKey = ""; tick();
+      };
+    });
+    $("xhb-follow").onclick = () => { viewBar = null; lastKey = ""; tick(); };
+    $("xhb-wx").onclick = () => { localStorage.setItem(WX_KEY, showWx() ? "0" : "1"); lastKey = ""; tick(); };
+    $("xhb-custom").onclick = () => setMode("custom");
+    $("xhb-split").onclick = () => { if (window.__txSplit && window.__txSplit.toggle) window.__txSplit.toggle(); lastKey = ""; setTimeout(tick, 50); };
+
+    const body = $("xhb-body");
+    slotEls = [];
+    if (!layout) {
+      body.innerHTML = `<div class="xhb-empty">${esc(T(window.__txState && window.__txState.loggedIn ? "xhb.loading" : "xhb.offline"))}</div>`;
+      return;
+    }
+    h.list.forEach((half) => {
+      const hd = document.createElement("div");
+      hd.className = "xhb-half" + (half.top ? " top" : "") + " k-" + half.key;
+      hd.dataset.key = half.key;
+      hd.innerHTML = `<div class="xhb-label">${esc(half.label)}</div><div class="xhb-diamonds"></div>`;
+      const dWrap = hd.querySelector(".xhb-diamonds");
+      const slots = half.bar != null ? barSlots(half.bar) : null;
+      for (let d = 0; d < 2; d++) {
+        const dia = document.createElement("div");
+        dia.className = "xhb-diamond";
+        for (let k = 0; k < 4; k++) {
+          const slotIdx = half.offset + d * 4 + k;
+          const s = slots ? slots[slotIdx] : null;
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "xs" + (s ? "" : " empty");
+          el.style.gridRow = DIAMOND_POS[k][0];
+          el.style.gridColumn = DIAMOND_POS[k][1];
+          if (s) {
+            const url = iconUrl(s.ic);
+            el.innerHTML =
+              (url ? `<img class="xs-img" src="${url}" alt="" draggable="false" onerror="this.remove()">` : "") +
+              `<span class="xs-fb">${esc((s.n || "?").slice(0, 2))}</span>` +
+              `<span class="xs-cd hidden"></span><span class="xs-sec"></span>` +
+              (s.c ? `<span class="xs-cost">${esc(s.c)}</span>` : "") +
+              `<span class="xs-ch"></span>`;
+            wireSlot(el, half.bar, slotIdx, s);
+            slotEls.push({ el, bar: half.bar, slot: slotIdx, s });
+          }
+          dia.appendChild(el);
+        }
+        dWrap.appendChild(dia);
+      }
+      body.appendChild(hd);
+    });
+    sizeBody(h.list.length);
+  }
+
+  // Pick the arrangement with the biggest slots: halves in 2 columns (landscape) or 1 (portrait).
+  function sizeBody(n) {
+    const body = $("xhb-body");
+    if (!body) return;
+    const W = body.clientWidth, H = body.clientHeight;
+    if (!W || !H) return;
+    const gap = 10, label = 16;
+    let best = null;
+    [2, 1].forEach((cols) => {
+      if (n === 1 && cols === 2) return;
+      const rows = Math.ceil(n / cols);
+      // each half: 6 cells wide (two 3-cell diamonds + gap), 3 cells tall + label
+      const cw = (W - gap * (cols - 1) - cols * gap) / (cols * 6);
+      const ch = (H - gap * (rows - 1) - rows * label) / (rows * 3);
+      const cell = Math.floor(Math.min(cw, ch));
+      if (!best || cell > best.cell) best = { cols, cell };
+    });
+    body.style.gridTemplateColumns = `repeat(${best.cols}, auto)`;
+    body.style.setProperty("--cell", Math.max(24, Math.min(best.cell, 120)) + "px");
+  }
+
+  // ---- taps and long-press ----
+  function wireSlot(el, bar, slot, s) {
+    let timer = null, startX = 0, startY = 0, moved = false;
+    const down = (x, y) => {
+      startX = x; startY = y; moved = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; showTip(el, s); }, 450);
+    };
+    const move = (x, y) => { if (Math.abs(x - startX) > 16 || Math.abs(y - startY) > 16) { moved = true; clearTimeout(timer); timer = null; } };
+    const up = () => {
+      if (timer) { clearTimeout(timer); timer = null; if (!moved && Date.now() > suppressUntil) press(el, bar, slot, s); }
+    };
+    el.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") down(e.clientX, e.clientY); });
+    el.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") move(e.clientX, e.clientY); });
+    el.addEventListener("pointerup", (e) => { if (e.pointerType !== "touch") up(); });
+    el.addEventListener("touchstart", (e) => { const t = e.touches[0]; down(t.clientX, t.clientY); }, { passive: true });
+    el.addEventListener("touchmove", (e) => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true });
+    el.addEventListener("touchend", (e) => { e.preventDefault(); up(); });
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  function showTip(el, s) {
+    const tip = $("xhb-tip");
+    if (!tip) return;
+    tip.textContent = s.n || "?";
+    tip.classList.remove("hidden");
+    ttShown = true;
+    if (window.haptic) window.haptic(10);
+  }
+  document.addEventListener("pointerdown", () => {
+    if (!ttShown) return;
+    ttShown = false;
+    const tip = $("xhb-tip");
+    if (tip) tip.classList.add("hidden");
+    suppressUntil = Date.now() + 500; // the tap that closes the tooltip doesn't press anything
+  }, true);
+
+  function flash(el, ok) {
+    el.classList.add(ok ? "ok" : "fail");
+    setTimeout(() => el.classList.remove("ok", "fail"), 350);
+  }
+
+  function msg(text) {
+    const m = $("xhb-msg");
+    if (!m) return;
+    m.textContent = text;
+    m.classList.remove("hidden");
+    clearTimeout(msg.t);
+    msg.t = setTimeout(() => m.classList.add("hidden"), 2200);
+  }
+
+  function press(el, bar, slot, s) {
+    if (window.haptic) window.haptic(10);
+    if (window.__txDemo) { flash(el, true); msg(T("xhb.demoPress", { name: s.n || "?" })); return; }
+    window.apiFetch("/api/command", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "slot", bar: bar, slot: slot }),
+    }).then((r) => r.json()).then((d) => {
+      flash(el, !!d.ok);
+      if (!d.ok) msg(T("hb.status.error", { msg: d.error || "?" }));
+    }).catch(() => { flash(el, false); msg(T("hb.status.noBridge")); });
+  }
+
+  // ---- live state: cooldowns, charges, usable ----
+  function updateLive(x) {
+    const cd = stateFresh() && x && x.cd ? x.cd : {};
+    slotEls.forEach((o) => {
+      const v = cd[o.bar + ":" + o.slot];
+      const pct = v ? v[0] : 0, secs = v ? v[1] : 0, charges = v ? v[2] : 0, usable = v ? v[3] !== 0 : true;
+      const cdEl = o.el.querySelector(".xs-cd"), secEl = o.el.querySelector(".xs-sec"), chEl = o.el.querySelector(".xs-ch");
+      if (pct > 0) {
+        cdEl.classList.remove("hidden");
+        cdEl.style.setProperty("--p", pct + "%");
+      } else cdEl.classList.add("hidden");
+      const st = secs > 0 ? String(secs) : "";
+      if (secEl.textContent !== st) secEl.textContent = st;
+      const ct = o.s.mc > 1 ? String(v ? charges : o.s.mc) : "";
+      if (chEl.textContent !== ct) chEl.textContent = ct;
+      o.el.classList.toggle("unusable", !usable);
+    });
+    const held = x && x.held ? x.held : "";
+    wrap.querySelectorAll(".xhb-half").forEach((h) => {
+      h.classList.toggle("held", (held === "L" && h.dataset.key === "lt") || (held === "R" && h.dataset.key === "rt"));
+    });
+  }
+
+  function tick() {
+    if (mode() !== "game") return;
+    const x = window.__txDemo ? (window.__txState && window.__txState.xhb) : xhbState();
+    ensureLayout(x);
+    const h = halves(x);
+    const key = [layout ? layout.rev : "-", h.main, h.active, h.list.map((l) => l.key + l.bar + "/" + l.offset).join(","),
+      document.body.classList.contains("split") ? "s" : "", window.I18N ? window.I18N.lang : ""].join("|");
+    if (key !== lastKey) { lastKey = key; build(h); }
+    updateLive(x);
+  }
+
+  // "Game hotbar" button shown over the custom hotbar
+  const back = document.createElement("button");
+  back.type = "button";
+  back.id = "hb-to-game";
+  back.textContent = "🎮";
+  back.setAttribute("aria-label", T("xhb.backToGame"));
+  back.onclick = () => setMode("game");
+  tab.appendChild(back);
+
+  window.addEventListener("resize", () => { lastKey = ""; tick(); });
+  if (window.I18N) window.I18N.onChange(() => { back.setAttribute("aria-label", T("xhb.backToGame")); lastKey = ""; tick(); });
+
+  applyMode();
+  tick();
+  setInterval(tick, 200);
+})();

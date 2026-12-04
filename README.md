@@ -13,6 +13,7 @@ Status: **beta**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patc
 ## What it does
 
 - **Hotbar**: a touch hotbar for each job, with 2×2, 3×3 or 4×4 grids. Slots can be a `/command`, a multi-line sequence, or a skill from your class. You can drag and drop slots, long-press for tooltips, and import or export layouts as JSON. Each job keeps its own bar, and the bar switches when you change class.
+- **Game hotbar**: your controller (cross) hotbar mirrored on the screen: 32 slots laid out like the controller (LT and RT sides plus the two WXHB bars), with icons, MP costs, charges and live cooldowns. It follows the set that's active in game, tabs 1–8 show the other sets, and it updates by itself when you change a slot or switch job. A tap presses that slot in game.
 - **Real cooldowns**: skill buttons show the live recast time and won't fire while charging.
 - **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game.
 - **Chat**: a colored channel log and a send bar for Say, Party and LS1.
@@ -68,7 +69,8 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 
 | Tab | What you get |
 |---|---|
-| **Hotbar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
+| **Hotbar → game** | Your cross hotbar. Tap a slot to press it; long-press for its name. **1–8** shows another set; **Follow game** goes back to the live one. **WXHB** shows or hides the top row; **My bar** switches to your own custom hotbar (🎮 switches back). |
+| **Hotbar → My bar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Settings** | Pairing key, language, a custom WebSocket address, and demo mode. |

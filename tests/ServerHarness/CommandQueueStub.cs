@@ -10,6 +10,7 @@ public sealed class CommandQueue
     public System.Func<string, ulong>? TargetResolver { get; set; }
     public void Enqueue(string cmd) { }
     public void EnqueueAction(uint actionId, string? target) { }
+    public void EnqueueSlot(int bar, int slot) { System.Console.WriteLine($"QUEUE: slot {bar}:{slot}"); }
     public void EnqueueSequence(IReadOnlyList<string> lines, int delayMs) { }
     public void Process() { }
 }

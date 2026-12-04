@@ -29,6 +29,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
+    [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
 
     private readonly BridgeConfig _config;
     private readonly ChatWatcher? _chatWatcher;
@@ -46,6 +47,8 @@ public sealed class Plugin : IDalamudPlugin
     private long _lastMacrosRefresh;
     private readonly CommandQueue _queue;
     private readonly ActionCatalog _catalog;
+    private readonly HotbarReader _hotbars;
+    private long _lastHotbarRefresh;
     private CancellationTokenSource? _broadcastCts;
     private Task? _broadcastTask;
 
@@ -69,13 +72,15 @@ public sealed class Plugin : IDalamudPlugin
         _chatWatcher = _config.ChatEnabled ? new ChatWatcher(ChatGui) : null;
         _catalog = new ActionCatalog(DataManager, ObjectTable, PartyList);
         _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
+        _hotbars = new HotbarReader(GameGui);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _server = new BridgeServer(GetCachedSnapshot, _config,
             json => CommandsApi.HandleAsync(json, _config, _queue))
         {
             MacrosProvider = () => Volatile.Read(ref _macrosJson),
-            ActionsProvider = () => { _actionsRequested = true; return _actionsJson; }
+            ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
+            HotbarsProvider = () => _hotbars.LayoutJson
         };
 
         try
@@ -136,7 +141,20 @@ public sealed class Plugin : IDalamudPlugin
 
         try
         {
-            Interlocked.Exchange(ref _cachedJson, _collector.BuildSnapshotJson());
+            var json = _collector.BuildSnapshotJson();
+            if (ClientState.IsLoggedIn && json.EndsWith('}'))
+            {
+                // Hotbar layout is re-read once a second; cooldowns go out with every snapshot.
+                if (now - _lastHotbarRefresh > 1000)
+                {
+                    _lastHotbarRefresh = now;
+                    try { _hotbars.RefreshLayout(PlayerJobId()); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: hotbars: {ex.Message}"); }
+                }
+                var sb = new System.Text.StringBuilder(json, 0, json.Length - 1, json.Length + 2048);
+                try { _hotbars.AppendLive(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: hotbar state: {ex.Message}"); }
+                json = sb.Append('}').ToString();
+            }
+            Interlocked.Exchange(ref _cachedJson, json);
         }
         catch (Exception ex)
         {
@@ -213,6 +231,11 @@ public sealed class Plugin : IDalamudPlugin
             Log.Warning($"XivDuoBridge: couldn't save {_configPath}: {ex.Message}");
             return false;
         }
+    }
+
+    private static uint PlayerJobId()
+    {
+        try { return ObjectTable.LocalPlayer?.ClassJob.RowId ?? 0; } catch { return 0; }
     }
 
     private string GetCachedSnapshot()

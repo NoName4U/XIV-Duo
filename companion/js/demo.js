@@ -87,7 +87,38 @@
         };
       }),
       chat: chat.slice(),
+      // cross hotbar live state: set 1 active, WXHB = both halves of set 2, a GCD and a cooldown ticking
+      xhb: {
+        rev: 1, active: 10, wx: [[11, 1], [11, 0]], held: (t % 6) < 1.2 ? "L" : "",
+        cd: {
+          "10:4": [Math.round(100 - ((t % 2.5) / 2.5) * 100), 0, 0, 1],
+          "10:5": [Math.round(100 - ((t % 2.5) / 2.5) * 100), 0, 0, 1],
+          "10:12": [Math.round(100 - ((t % 60) / 60) * 100), Math.ceil(60 - (t % 60)), 0, 1],
+          "10:9": [0, 0, 1 + Math.floor(t / 20) % 2, 1],
+          "10:15": [0, 0, 0, 0],
+        },
+      },
     };
     return state;
+  };
+
+  // Fake cross hotbar layout for demo mode (8 sets x 16 slots; null = empty slot).
+  window.demoHotbars = function () {
+    const A = (n, ic, c, mc) => ({ t: 1, id: 0, at: 1, a: 0, n, ic, c, mc });
+    const set1 = [
+      A("Cure", 405, "400"), A("Cure II", 406, "1000"), A("Regen", 2628, "400"), A("Medica", 408, "900"),
+      A("Glare III", 2645, "400"), A("Dia", 2641, "400"), A("Holy III", 2647, "400"), A("Afflatus Misery", 2644, "All"),
+      A("Assize", 2634), A("Divine Benison", 2638, "", 2), A("Tetragrammaton", 2633), A("Asylum", 2632),
+      A("Presence of Mind", 2626), A("Thin Air", 2636), A("Temperance", 2645), { t: 2, id: 0, at: 2, a: 0, n: "Grade 2 Gemdraught of Mind", ic: 20701, c: "12" },
+    ];
+    const set2 = [
+      A("Sprint", 104), A("Swiftcast", 866), A("Lucid Dreaming", 865), A("Surecast", 869),
+      A("Esuna", 410, "400"), A("Raise", 411, "2400"), A("Rescue", 2890), A("Aquaveil", 2649),
+      A("Liturgy of the Bell", 2649), null, A("Plenary Indulgence", 2639), null,
+      A("Medica II", 409, "1000"), A("Cure III", 407, "1500"), A("Afflatus Rapture", 2643), A("Afflatus Solace", 2640),
+    ];
+    const bars = { "10": set1, "11": set2 };
+    for (let b = 12; b < 18; b++) bars[String(b)] = new Array(16).fill(null);
+    return { type: "hotbars", rev: 1, job: 24, bars };
   };
 })();

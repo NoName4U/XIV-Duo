@@ -17,6 +17,7 @@ var server = new BridgeServer(() =>
     return SampleJson.Snapshot(i);
 }, cfg, json => CommandsApi.HandleAsync(json, cfg, new CommandQueue(cfg, m => Console.WriteLine("QUEUE: " + m))));
 
+server.HotbarsProvider = () => SampleJson.Hotbars;
 server.Start();
 Console.WriteLine("harness: " + server.Url + " | static: " + cfg.StaticRoot);
 
@@ -49,6 +50,31 @@ static class SampleJson
        {"x":1100,"y":900,"icon":60311,"name":"Aethernet"},
        {"x":1700,"y":1400,"icon":60441,"name":"District"}
      ],
-     "chat":[{"channel":14,"sender":"Aella Vane","text":"pull in {{{i}}}s","stamp":1731700000}]}
+     "chat":[{"channel":14,"sender":"Aella Vane","text":"pull in {{{i}}}s","stamp":1731700000}],
+     "xhb":{"rev":1,"active":10,"wx":[[11,1],[11,0]],"cd":{"10:4":[{{{(i * 7) % 100}}},0,0,1],"10:12":[50,30,0,1],"10:9":[0,0,1,1],"10:15":[0,0,0,0]} } }
     """;
+
+    // Cross hotbar layout: set 1 (bar 10) mostly filled, set 2 (bar 11) partly, the rest empty.
+    public static string Hotbars
+    {
+        get
+        {
+            string A(string n, int ic, string c = "", int mc = 0) =>
+                "{\"t\":1,\"id\":1,\"at\":1,\"a\":1,\"ic\":" + ic + ",\"n\":\"" + n + "\"" +
+                (c.Length > 0 ? ",\"c\":\"" + c + "\"" : "") + (mc > 0 ? ",\"mc\":" + mc : "") + "}";
+            var set1 = new[] { A("Cure", 405, "400"), A("Cure II", 406, "1000"), A("Regen", 2628), A("Medica", 408, "900"),
+                A("Glare III", 2645, "400"), A("Dia", 2641), A("Holy III", 2647), A("Afflatus Misery", 2644, "All"),
+                A("Assize", 2634), A("Divine Benison", 2638, "", 2), A("Tetragrammaton", 2633), A("Asylum", 2632),
+                A("Presence of Mind", 2626), A("Thin Air", 2636), A("Temperance", 2645), A("Sprint", 104) };
+            var set2 = new[] { A("Swiftcast", 866), A("Lucid Dreaming", 865), "null", A("Surecast", 869),
+                A("Esuna", 410, "400"), A("Raise", 411, "2400"), A("Rescue", 2890), "null",
+                "null", "null", "null", "null", A("Medica II", 409, "1000"), A("Cure III", 407, "1500"), "null", "null" };
+            var empty = string.Join(",", System.Linq.Enumerable.Repeat("null", 16));
+            var sb = new System.Text.StringBuilder("{\"type\":\"hotbars\",\"rev\":1,\"bars\":{");
+            sb.Append("\"10\":[").Append(string.Join(",", set1)).Append("],");
+            sb.Append("\"11\":[").Append(string.Join(",", set2)).Append(']');
+            for (var b = 12; b < 18; b++) sb.Append(",\"").Append(b).Append("\":[").Append(empty).Append(']');
+            return sb.Append("},\"job\":24}").ToString();
+        }
+    }
 }

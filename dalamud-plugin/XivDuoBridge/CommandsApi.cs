@@ -10,6 +10,7 @@ namespace XivDuoBridge;
 ///  {"type":"command","cmd":"/ac ..."}                -> nativo (RaptureShellModule)
 ///  {"type":"sequence","lines":[...],"delayMs":200}   -> nativo (macro multi-linha manual)
 ///  {"type":"skill","actionId":29,"target":"target"}   -> nativo (UseAction)
+///  {"type":"slot","bar":10,"slot":3}                 -> presses a cross hotbar slot (ExecuteSlotById)
 /// Telesto foi removido: não há mais forwarding de nenhum tipo.
 /// Allow-list rígida de tipos; sem loop/reatividade a eventos do jogo.
 /// </summary>
@@ -62,6 +63,15 @@ public static class CommandsApi
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"target invalido\"}"));
                     queue.EnqueueAction((uint)aid, tgt);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"native-skill\"}"));
+                }
+                case "slot": {
+                    // Cross hotbars only (ids 10-17), 16 slots each: one tap = one press.
+                    var bar = root.TryGetProperty("bar", out var be) && be.TryGetInt32(out var bv) ? bv : -1;
+                    var slot = root.TryGetProperty("slot", out var se) && se.TryGetInt32(out var sv) ? sv : -1;
+                    if (bar < 10 || bar > 17 || slot < 0 || slot > 15)
+                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid hotbar slot\"}"));
+                    queue.EnqueueSlot(bar, slot);
+                    return Task.FromResult((200, "{\"ok\":true,\"via\":\"hotbar-slot\"}"));
                 }
                 default:
                     return Task.FromResult((403, "{\"ok\":false,\"error\":\"tipo nao permitido\"}"));

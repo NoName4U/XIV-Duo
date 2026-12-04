@@ -34,7 +34,7 @@ console.log("ok: assets estáticos");
 
 // 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
 for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
-  for (const p of ["/api/state", "/api/actions", "/api/macros"]) {
+  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars"]) {
     const r = await fetch(base + p, opts);
     if (r.status !== 401) fail(`${p} with ${label} -> ${r.status} (expected 401)`);
   }
@@ -89,5 +89,17 @@ const ok = await (await fetch(base + "/api/command", { method: "POST",
   body: JSON.stringify({ type: "command", cmd: "/echo smoke" }) })).json();
 if (!ok.ok) fail("command with key refused: " + JSON.stringify(ok));
 console.log("ok: command with key accepted");
+
+// 7) game hotbars: layout endpoint, live state in the snapshot, slot presses (cross bars only)
+const hb = await (await fetch(base + "/api/hotbars", { headers: H })).json();
+if (hb.type !== "hotbars" || !hb.bars || Object.keys(hb.bars).length !== 8 || hb.bars["10"].length !== 16)
+  fail("/api/hotbars layout invalid");
+if (!state.xhb || state.xhb.active !== 10 || !Array.isArray(state.xhb.wx)) fail("snapshot has no xhb live state");
+const slotCmd = async (bar, slot) => (await fetch(base + "/api/command", { method: "POST",
+  headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ type: "slot", bar, slot }) }));
+if (!(await (await slotCmd(10, 3)).json()).ok) fail("slot press refused");
+for (const [bar, slot] of [[9, 0], [18, 0], [10, 16], [10, -1]])
+  if ((await slotCmd(bar, slot)).status !== 400) fail(`slot ${bar}:${slot} should be refused`);
+console.log("ok: game hotbars (layout, live state, slot presses)");
 
 console.log("\nSMOKE PASSOU ✔");

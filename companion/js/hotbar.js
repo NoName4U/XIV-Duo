@@ -1001,6 +1001,6 @@ if (window.I18N) window.I18N.onChange(() => {
 });
 
 // app.js chama no boot: window.__txSplit.apply(localStorage.getItem("split.v1") === "1")
-window.__txSplit = { apply: applySplit };
+window.__txSplit = { apply: applySplit, toggle: toggleSplit };
 
 })();
