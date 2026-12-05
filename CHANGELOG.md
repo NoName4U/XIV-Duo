@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.9
+
+- **Really just one camera cone now.** Removed the darker shading band that was drawn along the cone's sides; on the map it looked like a second, straight-edged cone behind the soft one. The cone is now a single soft light that fades out at its sides and with distance.
+
 ## v0.10.8
 
 - **One camera cone, not two.** Some phones' app views can't draw the cone's soft side fade, so they showed a hard straight-edged cone under the soft one. The soft sides are now drawn a way every phone and the Duo support, so you see a single cone that fades out at the edges, like the game.

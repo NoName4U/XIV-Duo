@@ -137,7 +137,7 @@
     // frame. Soft like the game's: it fades in away from the marker (nothing shows through the
     // marker's hole), fades out with distance, and fades at both sides.
     coneSprite() {
-      const len = 150, dpr = this.dpr, key = C.cone + "|" + C.shade + "|" + dpr;
+      const len = 150, dpr = this.dpr, key = C.cone + "|" + dpr;
       if (this._cone && this._cone.key === key) return this._cone;
       const n = Math.ceil(len * 2 * dpr);
       const D = Math.PI / 180;
@@ -182,17 +182,14 @@
         g.drawImage(m, 0, 0);
         return cv;
       };
-      // light: strong near you, fading slowly with distance; ~90 degrees wide with soft sides
-      // (both fade in only past the marker's edge, so the cone's tip never shows in its hole)
-      const light = layer(C.cone, C.coneEnd, (a, z) => [[0, z], [0.06, z], [0.16, a], [0.45, a], [1, z]],
-        [[-50, 0], [-38, 1], [38, 1], [50, 0]]);
-      // shade: thin soft darker band just outside each side, fading with distance
-      const shade = layer(C.shade, C.shadeEnd, (a, z) => [[0, z], [0.1, z], [0.2, a], [0.75, z], [1, z]],
-        [[-64, 0], [-52, 1], [-42, 0], [42, 0], [52, 1], [64, 0]]);
+      // a single soft cone: brightest just past your marker, fading smoothly with distance,
+      // ~90 degrees wide with sides that fade out gradually (no hard edge, no outline)
+      const light = layer(C.cone, C.coneEnd,
+        (a, z) => [[0, z], [0.06, z], [0.16, a], [0.4, a], [1, z]],
+        [[-52, 0], [-30, 1], [30, 1], [52, 0]]);
       const cv = document.createElement("canvas");
       cv.width = cv.height = n;
       const g = cv.getContext("2d");
-      g.drawImage(shade, 0, 0);
       g.drawImage(light, 0, 0);
       this._cone = { canvas: cv, len, key };
       return this._cone;
