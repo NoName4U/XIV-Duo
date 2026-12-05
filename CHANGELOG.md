@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.2
+
+- **The 32-slot custom bar is now a plain grid** like the other sizes, with each button's name shown: 8 across and 4 down on a wide screen, 4 across and 8 down on a tall one. Pick **8×4** under Grid in the ⚙️ menu. If you already chose the 32-slot size, your buttons carry over. The ⚙️ / ◫ / 🎮 buttons no longer cover the top row at this size.
+
 ## v0.16.1
 
 - **32-slot custom bar.** The custom bar's grid sizes now include a 🎮 32-slot option, laid out exactly like the controller hotbar: four groups of two diamonds. It fills the screen on phones, the Duo and big screens, and everything else works the same (edit, drag to move, per-job layouts, cooldowns). Your existing buttons stay where they are; the new slots start empty. Pick it from the ⚙️ menu under Grid.
