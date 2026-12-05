@@ -179,12 +179,6 @@
       const g = cv.getContext("2d");
       g.drawImage(shade, 0, 0);
       g.drawImage(light, 0, 0);
-      // a small round glow right under the marker: what shows through its hole (no corner)
-      g.scale(dpr, dpr); g.translate(len, len);
-      const glow = g.createRadialGradient(0, 0, 0, 0, 0, 16);
-      glow.addColorStop(0, C.cone); glow.addColorStop(0.55, C.cone); glow.addColorStop(1, C.coneEnd);
-      g.fillStyle = glow;
-      g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill();
       this._cone = { canvas: cv, len, key };
       return this._cone;
     }

@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.7
+
+- Removed the round glow under your map marker added in v0.10.6. The camera cone still starts just past the edge of your marker, so the marker's hole shows the plain map: no cone tip and no circle.
+
 ## v0.10.6
 
 - **No more cone corner in your marker's hole.** The camera cone now fades in just past the edge of your marker, and a small round glow sits underneath it, so the hole shows soft light (like the game) instead of the cone's tip.
