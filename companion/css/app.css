@@ -1266,9 +1266,8 @@ html.wide .sm-search input {
 }
 html.wide .sm-close { width: 40px; height: 40px; cursor: pointer; }
 html.wide .sm-close:hover { background: var(--surface-1, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--border); }
-html.wide .sm-body {
-  padding: 18px 20px 22px; columns: 4 220px; column-gap: 14px;
-}
+html.wide .sm-body { padding: 18px 20px 22px; }
+html.wide .sm-cols { columns: 4 220px; column-gap: 14px; }
 html.wide .sm-cat {
   max-width: none; margin: 0 0 14px; break-inside: avoid; padding: 6px 6px 8px; border-radius: 14px;
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
@@ -1291,3 +1290,7 @@ html.wide .sm-note { column-span: all; }
 html.wide #start-menu { align-items: center; justify-content: flex-start; padding-top: max(40px, 9vh); }
 html.wide .sm-card { max-height: calc(100% - 20px); }
 html.wide .sm-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+/* the game's full menu is ~55 entries: slightly tighter rows so most of it fits without scrolling */
+html.wide .sm-item { padding: 4px 10px 4px 5px; gap: 11px; }
+html.wide .sm-item img, html.wide .sm-fallback { width: 30px; height: 30px; border-radius: 7px; }
+html.wide .sm-name { font-size: 13px; }

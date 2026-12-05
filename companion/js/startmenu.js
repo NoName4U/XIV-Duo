@@ -89,6 +89,12 @@
     }
     const q = isWide() ? norm(query.trim()) : "";
     let shown = 0;
+    // the categories go in an inner box: on a computer it lays them out in columns and grows
+    // downwards, so the body scrolls (columns on the scrolling box itself would overflow sideways,
+    // off the card, once the list is taller than the card)
+    const cols = document.createElement("div");
+    cols.className = "sm-cols";
+    body.appendChild(cols);
     for (const cat0 of menu.cats || []) {
       const items = (cat0.items || []).filter((it) => !q || norm(it.name).indexOf(q) >= 0 || norm(cat0.name).indexOf(q) >= 0);
       const cat = Object.assign({}, cat0, { items: items });
@@ -127,7 +133,7 @@
         grid.appendChild(b);
       }
       sec.appendChild(grid);
-      body.appendChild(sec);
+      cols.appendChild(sec);
     }
     if (q && !shown) {
       const p = document.createElement("div");

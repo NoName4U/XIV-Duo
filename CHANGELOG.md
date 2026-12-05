@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.5.3
+
+- **Fixed: the desktop Start menu was missing categories.** With the game's full menu, the last categories (Social, System and others) were pushed off the right edge of the card where you couldn't see them. Now every category shows, the card scrolls when the list is taller than the screen, and the rows are a little more compact so more fits at once.
+
 ## v1.5.2
 
 - **A better-looking Start menu on a computer.** When the game's main menu opens, the desktop now shows a launcher card over the dimmed, blurred dashboard instead of a full-screen grid: the categories sit side by side in columns, each entry a row with its icon and name, with a hover highlight. Type to search (Enter opens the first match), and Esc or a click outside closes it. Phones and handhelds keep the big touch buttons.
