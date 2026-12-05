@@ -76,7 +76,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Hotbar → My bar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
-| **Settings** | Pairing key, language, a custom WebSocket address, and demo mode. |
+| **Settings** | Pairing key, language, colour theme, normal or dark map, a custom WebSocket address, and demo mode. |
 
 ## Configuration
 

@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.1.0
+
+- **Dark map.** New option in Settings → Map: **Dark** shows the same game map, just dimmed, so it doesn't glare at night or next to a dark game screen. The colours stay the same (blue water, green land, brown roads), and your marker, party, aetherytes and other markers stay at full brightness on top. Marker names switch to light text so they stay readable. **Normal** is the map as before.
+- **Game hotbar no longer runs into the job gauge.** When the gauge wrapped onto a second row (for example Black Mage's Next Polyglot and Paradox), the slots could stay at their old size, overlap the gauge and get cut off at the bottom. They now re-fit whenever their space changes.
+
 ## v1.0.0
 
 **XIV Duo Companion 1.0.** Everything from the 0.x releases (game hotbar, custom bars up to 32 slots, job gauge, map with game markers, chat tabs and tells, start menu, themes, and layouts for the Duo, AYN Thor, phones, tablets and desktop) is now considered stable. This release is a clean-up; nothing should look or behave differently.

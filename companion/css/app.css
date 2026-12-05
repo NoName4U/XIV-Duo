@@ -611,6 +611,8 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
 #map-stack::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--border); border-radius: inherit; pointer-events: none; }
 #map-base { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
 #map-base canvas { display: block; }
+/* dark map (Settings → Map): the same game map, dimmed (colours and contrast kept) */
+html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
 
 /* game hotbar header: set chips as one segmented track */
 

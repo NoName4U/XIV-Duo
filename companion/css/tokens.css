@@ -169,3 +169,10 @@ html[data-theme="light"] {
   --float: 0 12px 32px rgba(20, 40, 70, 0.18);
   --shadow: rgba(20, 40, 70, 0.25);
 }
+
+/* ==== Dark map (html[data-map="dark"], set by js/theme.js) ==== */
+html[data-map="dark"] {
+  --map-dark-filter: brightness(0.6) contrast(1.1) saturate(1.05); /* the same map, dimmed */
+  --map-label-ink: #efe6cf;               /* light text on the dark map */
+  --map-label-halo: rgba(18, 16, 12, 0.88);
+}

@@ -160,6 +160,11 @@
         ${window.TxTheme.list.map((v) =>
           `<option value="${v}"${v === window.TxTheme.get() ? " selected" : ""}>${T("set.theme." + v)}</option>`).join("")}
       </select>
+      <label for="set-map" style="margin-top:14px">${T("set.map")}</label>
+      <select id="set-map">
+        ${window.TxTheme.maps.map((v) =>
+          `<option value="${v}"${v === window.TxTheme.getMap() ? " selected" : ""}>${T("set.map." + v)}</option>`).join("")}
+      </select>
       <button id="set-save">${T("set.save")}</button>
       <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
     $("set-lang").addEventListener("change", () => {
@@ -167,6 +172,7 @@
       renderSettings();
     });
     $("set-theme").addEventListener("change", () => { window.TxTheme.set($("set-theme").value); });
+    $("set-map").addEventListener("change", () => { window.TxTheme.setMap($("set-map").value); });
     $("set-save").addEventListener("click", () => {
       window.TxAuth.key = $("set-key").value;
       settings.wsUrl = $("set-ws").value.trim();

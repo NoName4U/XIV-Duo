@@ -20,7 +20,7 @@
   }
   readColors();
   new MutationObserver(() => { readColors(); if (window.__txMap) window.__txMap.dirty = true; })
-    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-map"] });
 
   // Game marker icons (same icon server as the hotbar). Cached per icon id; null while loading.
   const ICONS = new Map();
