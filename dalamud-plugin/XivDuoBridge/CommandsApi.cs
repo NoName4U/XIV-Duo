@@ -12,6 +12,7 @@ namespace XivDuoBridge;
 ///  {"type":"skill","actionId":29,"target":"target"}   -> uses an action (UseAction)
 ///  {"type":"slot","bar":10,"slot":3}                 -> presses a cross hotbar slot (ExecuteSlotById)
 ///  {"type":"maincommand","id":2}                     -> opens a main menu entry (ExecuteMainCommand)
+///  {"type":"flag","x":11.2,"y":9.8}                  -> puts the map flag there (map coordinates)
 /// Only these types are allowed, and nothing runs on its own in response to game events.
 /// </summary>
 public static class CommandsApi
@@ -23,7 +24,7 @@ public static class CommandsApi
 
         JsonDocument doc;
         try { doc = JsonDocument.Parse(json); }
-        catch (JsonException) { return Task.FromResult((400, "{\"ok\":false,\"error\":\"json invalido\"}")); }
+        catch (JsonException) { return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid json\"}")); }
 
         using (doc)
         {
@@ -34,7 +35,7 @@ public static class CommandsApi
             {
                 case "command": {
                     var cmd = GetStr(root, "cmd");
-                    if (!Valid(cmd)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"cmd invalido\"}"));
+                    if (!Valid(cmd)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid cmd\"}"));
                     queue.Enqueue(cmd!);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"native\"}"));
                 }
@@ -47,20 +48,20 @@ public static class CommandsApi
                     var filtered = lines.FindAll(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("//"));
                     if (filtered.Count == 0 || filtered.Count > 16) return Task.FromResult((400, "{\"ok\":false,\"error\":\"lines must have 1 to 16 entries\"}"));
                     foreach (var l in filtered)
-                        if (!Valid(l)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"linha invalida\"}"));
+                        if (!Valid(l)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid line\"}"));
                     queue.EnqueueSequence(filtered, delay);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"native\",\"count\":" + filtered.Count + "}"));
                 }
                 case "skill": {
-                    if (!root.TryGetProperty("actionId", out var aidEl)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"faltando actionId\"}"));
+                    if (!root.TryGetProperty("actionId", out var aidEl)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"missing actionId\"}"));
                     var aid = aidEl.ValueKind == JsonValueKind.String
                         ? int.TryParse(aidEl.GetString(), out var ps) ? ps : -1
                         : aidEl.TryGetInt32(out var n) ? n : -1;
-                    if (aid <= 0 || aid > 65535) return Task.FromResult((400, "{\"ok\":false,\"error\":\"actionId invalido\"}"));
+                    if (aid <= 0 || aid > 65535) return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid actionId\"}"));
                     var tgt = GetStr(root, "target") ?? "auto";
                     if (tgt != "auto" && tgt != "self" && tgt != "target" &&
                         !(tgt.Length == 2 && (tgt[0] == 'p' || tgt[0] == 'P') && char.IsDigit(tgt[1])))
-                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"target invalido\"}"));
+                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid target\"}"));
                     queue.EnqueueAction((uint)aid, tgt);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"native-skill\"}"));
                 }
@@ -80,6 +81,15 @@ public static class CommandsApi
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid menu entry\"}"));
                     queue.EnqueueMainCommand((uint)id);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"main-command\"}"));
+                }
+                case "flag": {
+                    // The map flag, at map coordinates of the current zone (what the map shows, 1-42).
+                    var x = root.TryGetProperty("x", out var xe) && xe.TryGetDouble(out var xv) ? xv : double.NaN;
+                    var y = root.TryGetProperty("y", out var ye) && ye.TryGetDouble(out var yv) ? yv : double.NaN;
+                    if (!(x >= 1 && x <= 50 && y >= 1 && y <= 50))
+                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid map position\"}"));
+                    queue.EnqueueFlag((float)x, (float)y);
+                    return Task.FromResult((200, "{\"ok\":true,\"via\":\"map-flag\"}"));
                 }
                 default:
                     return Task.FromResult((403, "{\"ok\":false,\"error\":\"type not allowed\"}"));

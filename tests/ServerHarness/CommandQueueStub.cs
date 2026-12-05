@@ -11,6 +11,7 @@ public sealed class CommandQueue
     public void Enqueue(string cmd) { }
     public void EnqueueAction(uint actionId, string? target) { }
     public void EnqueueSlot(int bar, int slot) { System.Console.WriteLine($"QUEUE: slot {bar}:{slot}"); }
+    public void EnqueueFlag(float x, float y) { System.Console.WriteLine($"QUEUE: flag {x},{y}"); }
     public void EnqueueMainCommand(uint id) { System.Console.WriteLine($"QUEUE: maincommand {id}"); }
     public void EnqueueSequence(IReadOnlyList<string> lines, int delayMs) { }
     public void Process() { }

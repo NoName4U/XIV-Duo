@@ -27,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IDataManager DataManager { get; private set; } = null!;
     [PluginService] internal static IPartyList PartyList { get; private set; } = null!;
+    [PluginService] internal static IFateTable FateTable { get; private set; } = null!;
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
@@ -83,13 +84,14 @@ public sealed class Plugin : IDalamudPlugin
 
         _chatWatcher = _config.ChatEnabled ? new ChatWatcher(ChatGui) : null;
         _catalog = new ActionCatalog(DataManager, ObjectTable, PartyList);
-        _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
+        _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion, FateTable);
         _hotbars = new HotbarReader(GameGui);
         _mainMenu = new MainMenuReader(DataManager, GameGui);
         _icons = new IconSource(DataManager);
         _gauge = new GaugeReader(JobGauges);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
+        _queue.FlagResolver = _collector.MapToWorld;
         _server = new BridgeServer(GetCachedSnapshot, _config,
             json => CommandsApi.HandleAsync(json, _config, _queue))
         {

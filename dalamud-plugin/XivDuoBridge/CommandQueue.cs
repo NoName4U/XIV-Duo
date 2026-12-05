@@ -14,7 +14,7 @@ namespace XivDuoBridge;
 /// </summary>
 public sealed class CommandQueue
 {
-    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1, uint MainCmd = 0);
+    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1, uint MainCmd = 0, bool Flag = false, float FlagX = 0, float FlagY = 0);
 
     private readonly object _lock = new();
     private readonly Queue<Item> _pending = new();
@@ -30,6 +30,15 @@ public sealed class CommandQueue
     }
 
     public Func<string, ulong>? TargetResolver { get; set; }
+
+    /// <summary>Map coordinates of the current zone -> territory, map and world X/Z (for the flag).</summary>
+    public Func<float, float, (uint territory, uint map, float worldX, float worldZ)?>? FlagResolver { get; set; }
+
+    /// <summary>Put the map flag at these map coordinates, like right-clicking the in-game map.</summary>
+    public void EnqueueFlag(float mapX, float mapY)
+    {
+        lock (_lock) _pending.Enqueue(new Item(null, 0, Flag: true, FlagX: mapX, FlagY: mapY));
+    }
 
     public void Enqueue(string cmd)
     {
@@ -81,10 +90,28 @@ public sealed class CommandQueue
                 if (_pending.Peek().DueMs > Environment.TickCount64) return;
                 item = _pending.Dequeue();
             }
-            if (item.MainCmd != 0) ExecuteMainCommand(item.MainCmd);
+            if (item.Flag) ExecuteFlag(item.FlagX, item.FlagY);
+            else if (item.MainCmd != 0) ExecuteMainCommand(item.MainCmd);
             else if (item.Bar >= 0) ExecuteSlot(item.Bar, item.Slot);
             else if (item.ActionId != 0) ExecuteSkill(item.ActionId, item.Target);
             else Execute(item.Cmd!);
+        }
+    }
+
+    private unsafe void ExecuteFlag(float mapX, float mapY)
+    {
+        try
+        {
+            var where = FlagResolver?.Invoke(mapX, mapY);
+            if (where == null) return;
+            var agent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+            if (agent == null) return;
+            var (terr, map, wx, wz) = where.Value;
+            agent->SetFlagMapMarker(terr, map, new System.Numerics.Vector3(wx, 0, wz));
+        }
+        catch (Exception ex)
+        {
+            _log($"flag {mapX:0.0},{mapY:0.0} failed: {ex.GetType().Name}");
         }
     }
 

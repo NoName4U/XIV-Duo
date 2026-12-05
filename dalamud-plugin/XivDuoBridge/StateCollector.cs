@@ -22,6 +22,7 @@ public sealed class StateCollector
     private readonly IPluginLog _log;
     private readonly ChatWatcher? _chat;
     private readonly string _bridgeVersion;
+    private readonly IFateTable? _fates;
 
     private bool _loggedWarn;
 
@@ -31,8 +32,9 @@ public sealed class StateCollector
     private uint _poisMapId;
     private uint _poisTerritory;
 
-    public StateCollector(IClientState clientState, IDataManager dataManager, IPartyList partyList, IObjectTable objectTable, ActionCatalog catalog, IPluginLog log, ChatWatcher? chat, string bridgeVersion)
+    public StateCollector(IClientState clientState, IDataManager dataManager, IPartyList partyList, IObjectTable objectTable, ActionCatalog catalog, IPluginLog log, ChatWatcher? chat, string bridgeVersion, IFateTable? fates = null)
     {
+        _fates = fates;
         _bridgeVersion = bridgeVersion;
         _clientState = clientState;
         _dataManager = dataManager;
@@ -72,6 +74,7 @@ public sealed class StateCollector
             AppendTarget(sb, player);
             AppendParty(sb, player);
             AppendCooldowns(sb);
+            AppendFates(sb);
             if (_chat != null) sb.Append(",\"chat\":").Append(_chat.SnapshotJson());
         }
         catch (Exception ex)
@@ -79,7 +82,7 @@ public sealed class StateCollector
             if (!_loggedWarn)
             {
                 _loggedWarn = true;
-                _log.Warning($"XivDuoBridge: erro ao montar snapshot ({ex.GetType().Name}: {ex.Message})");
+                _log.Warning($"XivDuoBridge: couldn't build the snapshot ({ex.GetType().Name}: {ex.Message})");
             }
             sb.Append("\"error\":true");
         }
@@ -244,6 +247,9 @@ public sealed class StateCollector
         sb.Append("\"mapCoords\":").Append(MapCoords(pos));
         // facing in radians (0 = south / +Z, pi = north), for the arrow on the map
         sb.Append(",\"rot\":").Append(Fmt(player.Rotation));
+        // buffs and debuffs on you, with time left
+        sb.Append(",\"statuses\":");
+        AppendStatuses(sb, player, null, 30);
         // where the camera looks, same convention as rot (for the view cone on the map)
         var cam = CameraYaw();
         if (cam.HasValue) sb.Append(",\"cam\":").Append(Fmt(cam.Value));
@@ -302,12 +308,126 @@ public sealed class StateCollector
               .Append(",\"job\":\"").Append(JobAbbrev(ch.ClassJob.RowId)).Append('"')
               .Append(",\"hp\":").Append(ch.CurrentHp)
               .Append(",\"maxHp\":").Append(ch.MaxHp)
-              .Append(",\"dead\":").Append(ch.IsDead ? "true" : "false")
-              .Append("},");
+              .Append(",\"dead\":").Append(ch.IsDead ? "true" : "false");
+            // only your own effects on the target (your DoTs and debuffs), like the game's target bar
+            if (ch is IBattleChara bc && bc.EntityId != player.EntityId)
+            {
+                sb.Append(",\"statuses\":");
+                AppendStatuses(sb, bc, player.EntityId, 20);
+            }
+            sb.Append("},");
         }
         else
         {
             sb.Append("\"target\":null,");
+        }
+    }
+
+    /// <summary>
+    /// Status effects as [{id, ic, n, t, s, d}]: icon (the stack's own icon when it has stacks),
+    /// name, seconds left (0 = no timer), stacks, d = 1 for a debuff. Hidden effects (no icon)
+    /// are skipped. onlySource: keep only effects applied by that entity.
+    /// </summary>
+    private static void AppendStatuses(System.Text.StringBuilder sb, IBattleChara ch, uint? onlySource, int max)
+    {
+        sb.Append('[');
+        var n = 0;
+        try
+        {
+            foreach (var s in ch.StatusList)
+            {
+                if (n >= max) break;
+                if (s == null || s.StatusId == 0) continue;
+                if (onlySource.HasValue && s.SourceId != onlySource.Value) continue;
+                var row = s.GameData.ValueNullable;
+                if (row == null || row.Value.Icon == 0) continue;
+                var st = row.Value;
+                var stacks = st.MaxStacks > 1 && s.Param > 0 && s.Param <= st.MaxStacks ? s.Param : 0;
+                var icon = st.Icon + (uint)(stacks > 1 ? stacks - 1 : 0);
+                var left = s.RemainingTime > 0 ? s.RemainingTime : 0;
+                if (n++ > 0) sb.Append(',');
+                sb.Append("{\"id\":").Append(s.StatusId)
+                  .Append(",\"ic\":").Append(icon)
+                  .Append(",\"n\":").Append(System.Text.Json.JsonSerializer.Serialize(st.Name.ToString()))
+                  .Append(",\"t\":").Append(Fmt(left))
+                  .Append(",\"s\":").Append(stacks)
+                  .Append(",\"d\":").Append(st.StatusCategory == 2 ? 1 : 0)
+                  .Append('}');
+            }
+        }
+        catch
+        {
+            // status list unreadable this frame: send what we have
+        }
+        sb.Append(']');
+    }
+
+    /// <summary>
+    /// FATEs in the current zone as [{id, n, x, y, r, p, t, lv, ic, st}]: map coordinates, radius
+    /// in map units, progress %, seconds left, level, map icon and state name.
+    /// </summary>
+    private void AppendFates(System.Text.StringBuilder sb)
+    {
+        sb.Append(",\"fates\":[");
+        try
+        {
+            if (_fates != null)
+            {
+                var terrRow = _dataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(_clientState.TerritoryType);
+                var mapRow = terrRow == null ? null : _dataManager.GetExcelSheet<Map>().GetRowOrDefault(terrRow.Value.Map.RowId);
+                var n = 0;
+                if (mapRow != null)
+                {
+                    foreach (var f in _fates)
+                    {
+                        if (f == null || n >= 30) continue;
+                        var state = f.State.ToString();
+                        if (state == "Ended" || state == "Failed") continue;
+                        var mc = Dalamud.Utility.MapUtil.WorldToMap(new Vector2(f.Position.X, f.Position.Z), mapRow.Value);
+                        if (n++ > 0) sb.Append(',');
+                        sb.Append("{\"id\":").Append(f.FateId)
+                          .Append(",\"n\":").Append(System.Text.Json.JsonSerializer.Serialize(f.Name.TextValue))
+                          .Append(",\"x\":").Append(Fmt(mc.X)).Append(",\"y\":").Append(Fmt(mc.Y))
+                          .Append(",\"r\":").Append(Fmt(f.Radius * 0.02f))
+                          .Append(",\"p\":").Append(f.Progress)
+                          .Append(",\"t\":").Append(Math.Max(0, f.TimeRemaining))
+                          .Append(",\"lv\":").Append(f.Level)
+                          .Append(",\"ic\":").Append(f.MapIconId != 0 ? f.MapIconId : f.IconId)
+                          .Append(",\"st\":\"").Append(state).Append('"')
+                          .Append('}');
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // FATE table unreadable this frame
+        }
+        sb.Append(']');
+    }
+
+    /// <summary>
+    /// Map coordinates (as shown on the map, 1-42) of the current zone to world X/Z, for the map
+    /// flag. Inverse of Dalamud's MapUtil.ConvertWorldCoordXZToMapCoord. Null outside a zone.
+    /// </summary>
+    public (uint territory, uint map, float worldX, float worldZ)? MapToWorld(float mapX, float mapY)
+    {
+        try
+        {
+            var terr = _clientState.TerritoryType;
+            var terrRow = _dataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(terr);
+            if (terrRow == null) return null;
+            var mapRow = _dataManager.GetExcelSheet<Map>().GetRowOrDefault(terrRow.Value.Map.RowId);
+            if (mapRow == null) return null;
+            var m = mapRow.Value;
+            float scale = m.SizeFactor == 0 ? 100 : m.SizeFactor;
+            float wx = (mapX - 1f - 2048f / scale - 0.02f * m.OffsetX) / 0.02f;
+            float wz = (mapY - 1f - 2048f / scale - 0.02f * m.OffsetY) / 0.02f;
+            return (terr, m.RowId, wx, wz);
+        }
+        catch
+        {
+            return null;
         }
     }
 
