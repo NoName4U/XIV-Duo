@@ -20,6 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     public static string PluginVersion { get; } = typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "dev";
     public string Name => "XIV Duo Companion Bridge";
     private const string Cmd = "/xivduo";
+    private const string OpenCmd = "/openduo";
 
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
@@ -132,8 +133,12 @@ public sealed class Plugin : IDalamudPlugin
         {
             HelpMessage = "Shows the companion link with its pairing key. '/xivduo newkey' makes a new key (unpairs every device); '/xivduo reload' re-reads the config.",
         });
+        CommandManager.AddHandler(OpenCmd, new CommandInfo(OnOpenCommand)
+        {
+            HelpMessage = "Opens the companion in your web browser on this PC, already paired.",
+        });
 
-        Log.Info($"XivDuoBridge v{PluginVersion} ativo em {_server.Url} (static: {_config.StaticRoot})");
+        Log.Info($"XivDuoBridge v{PluginVersion} running at {_server.Url} (static: {_config.StaticRoot})");
     }
 
     private void OnFrameworkUpdate(IFramework framework)
@@ -246,7 +251,7 @@ public sealed class Plugin : IDalamudPlugin
             _config.ChatEnabled = fresh.ChatEnabled;
             _config.RequireKey = fresh.RequireKey;
             if (!string.IsNullOrEmpty(fresh.AccessKey)) _config.AccessKey = fresh.AccessKey;
-            ChatGui.Print($"[XivDuoBridge v{PluginVersion}] config recarregada (BroadcastMs={_config.BroadcastMs}, PollMs={_config.PollMs}, chat={_config.ChatEnabled}).");
+            ChatGui.Print($"[XivDuoBridge v{PluginVersion}] config reloaded (BroadcastMs={_config.BroadcastMs}, PollMs={_config.PollMs}, chat={_config.ChatEnabled}).");
             return;
         }
 
@@ -260,11 +265,29 @@ public sealed class Plugin : IDalamudPlugin
 
         var baseUrl = _server.Url.Replace("/ws", "/");
         var pairUrl = _config.RequireKey ? $"{baseUrl}?key={_config.AccessKey}" : baseUrl;
-        ChatGui.Print($"[XIV Duo v{PluginVersion}] Open on the second screen: {pairUrl}");
+        ChatGui.Print($"[XIV Duo v{PluginVersion}] Open on the second screen: {pairUrl} (or type {OpenCmd} to open it in this PC's browser)");
         if (_config.RequireKey)
             ChatGui.Print($"[XIV Duo] Pairing key: {_config.AccessKey} | connected devices: {_server.ConnectedCount}");
         else
             ChatGui.PrintError("[XIV Duo] Pairing key is OFF (requireKey=false): anything on your network can control the game.");
+    }
+
+    // /openduo: the companion in the default browser on this PC. localhost rather than the LAN
+    // address: it always works here, and browsers treat it as a secure page.
+    private void OnOpenCommand(string command, string args)
+    {
+        var url = $"http://localhost:{_config.Port}/";
+        if (_config.RequireKey) url += "?key=" + Uri.EscapeDataString(_config.AccessKey);
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            ChatGui.Print("[XIV Duo] Opening the companion in your browser.");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"XivDuoBridge: couldn't open the browser: {ex.Message}");
+            ChatGui.PrintError($"[XIV Duo] Couldn't open your browser. Open this link yourself: {url}");
+        }
     }
 
     private bool TrySaveConfig()
@@ -298,6 +321,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         _mdns?.Dispose();
         CommandManager.RemoveHandler(Cmd);
+        CommandManager.RemoveHandler(OpenCmd);
         Framework.Update -= OnFrameworkUpdate;
 
         _broadcastCts?.Cancel();

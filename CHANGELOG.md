@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.3.0
+
+- **`/openduo`.** Type it in chat to open the companion in your web browser on the PC you play on, already paired, with no link to copy. `/xivduo` mentions it too.
+- The last two plugin messages that were still in Portuguese are now in English.
+
 ## v1.2.0
 
 - **Sharper icons.** Hotbar, custom bar, start menu and map marker icons now come from your own game files, using the game's high-resolution copies (80 × 80, what the game itself uses at high UI scales) instead of the small 40 × 40 ones from XIVAPI. On the big touch slots they look crisp instead of blown-up. They also load faster and work without internet. If the plugin can't provide an icon (or in the app's offline demo), it falls back to XIVAPI as before.

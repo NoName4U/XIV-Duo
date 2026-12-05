@@ -50,7 +50,7 @@ Updates arrive through `/xlplugins` like any other plugin. The phone/handheld sc
 
 Download **[xivduo-companion.apk](https://github.com/NoName4U/xiv-duo-companion/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store.
 
-No app? Any browser works too: open the link `/xivduo` shows.
+No app? Any browser works too: open the link `/xivduo` shows. On the PC that runs the game, just type **`/openduo`** in chat: it opens the companion in your browser, already paired.
 
 ### 3. Connect (once per device)
 
@@ -66,7 +66,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 
 > **The Duo is untested so far.** The app looks for a "presentation" display (how the AYN Thor exposes its lower screen) and otherwise any display that isn't the main one. If it opens on the top screen, use the Duo's own setting for choosing which screen an app runs on.
 
-`/xivduo newkey` makes a new pairing key and unpairs every device.
+`/xivduo newkey` makes a new pairing key and unpairs every device. `/openduo` opens the companion in this PC's browser.
 
 ## Using it
 
