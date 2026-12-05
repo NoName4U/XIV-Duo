@@ -35,6 +35,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGamepadState GamepadState { get; private set; } = null!;
     [PluginService] internal static IKeyState KeyState { get; private set; } = null!;
     [PluginService] internal static IJobGauges JobGauges { get; private set; } = null!;
+    [PluginService] internal static IAetheryteList AetheryteList { get; private set; } = null!;
 
     // Controller presses the app reacts to (counted every frame, sent with each snapshot):
     // Start (or Esc on the keyboard) toggles the companion's start menu, B (Circle) closes it.
@@ -54,6 +55,9 @@ public sealed class Plugin : IDalamudPlugin
     private string _macrosJson = "{\"type\":\"macros\",\"items\":[]}";
     private volatile string _actionsJson = "{\"type\":\"actions\",\"items\":[]}";
     private volatile bool _actionsRequested;
+    private volatile bool _teleportsRequested;
+    private string _teleportsJson = "[]";
+    private ExtraReader _extra = null!;
     private long _lastMacrosRefresh;
     private readonly CommandQueue _queue;
     private readonly ActionCatalog _catalog;
@@ -89,6 +93,7 @@ public sealed class Plugin : IDalamudPlugin
         _mainMenu = new MainMenuReader(DataManager, GameGui);
         _icons = new IconSource(DataManager);
         _gauge = new GaugeReader(JobGauges);
+        _extra = new ExtraReader(DataManager, ObjectTable, AetheryteList, ClientState);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _queue.FlagResolver = _collector.MapToWorld;
@@ -97,6 +102,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             MacrosProvider = () => Volatile.Read(ref _macrosJson),
             ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
+            TeleportsProvider = () => { _teleportsRequested = true; return Volatile.Read(ref _teleportsJson); },
             HotbarsProvider = () => _hotbars.LayoutJson,
             MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; },
             ChatLogProvider = () => _chatWatcher?.HistoryJson() ?? "[]",
@@ -175,6 +181,13 @@ public sealed class Plugin : IDalamudPlugin
             try { _actionsJson = _catalog.GetJson(); } catch { }
         }
 
+        // the aetheryte list is only read on the game thread; the app asks again when it opens the list
+        if (_teleportsRequested)
+        {
+            _teleportsRequested = false;
+            try { Volatile.Write(ref _teleportsJson, _extra.BuildTeleportsJson()); } catch { }
+        }
+
         if (now - _lastMacrosRefresh > 10000)
         {
             _lastMacrosRefresh = now;
@@ -196,6 +209,8 @@ public sealed class Plugin : IDalamudPlugin
                 try { _hotbars.AppendLive(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: hotbar state: {ex.Message}"); }
                 // the current job's gauge, drawn by the app above the hotbar
                 try { _gauge.Append(sb, PlayerJobId()); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: gauge: {ex.Message}"); }
+                // Party panel: enmity list and currencies
+                try { _extra.AppendEnmity(sb); _extra.AppendCurrencies(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: extra: {ex.Message}"); }
                 // the game's main menu (Start): the app shows its touch menu while it is open
                 try
                 {

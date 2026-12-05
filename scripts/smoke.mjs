@@ -34,7 +34,7 @@ console.log("ok: static files");
 
 // 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
 for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
-  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars", "/api/mainmenu", "/api/chatlog"]) {
+  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars", "/api/mainmenu", "/api/chatlog", "/api/teleports"]) {
     const r = await fetch(base + p, opts);
     if (r.status !== 401) fail(`${p} with ${label} -> ${r.status} (expected 401)`);
   }
@@ -135,5 +135,15 @@ if (icoW !== 80) fail("icon should be 80 px wide, got " + icoW);
 for (const p of ["/icon/999999.png", "/icon/abc.png", "/icon/1234567.png", "/icon/.png", "/icon/-5.png"])
   if ((await fetch(base + p)).status !== 404) fail(p + " should be 404");
 console.log("ok: game icons (PNG, 80 px, cacheable, 404 for bad ids)");
+
+// 12) teleport list and the teleport command (id 1-10000, sub 0-255)
+const tl = await (await fetch(base + "/api/teleports", { headers: H })).json();
+if (!Array.isArray(tl) || !tl.length || !tl[0].id || !("region" in tl[0])) fail("/api/teleports should list aetherytes");
+const tpCmd = async (body) => (await fetch(base + "/api/command", { method: "POST",
+  headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ type: "teleport", ...body }) }));
+if (!(await (await tpCmd({ id: 8, sub: 0 })).json()).ok) fail("teleport refused");
+for (const bad of [{ id: 0 }, { id: 20000 }, { id: 8, sub: 300 }, { id: "8" }, {}])
+  if ((await tpCmd(bad)).status !== 400) fail("bad teleport " + JSON.stringify(bad) + " should be refused");
+console.log("ok: teleport list and command");
 
 console.log("\nSMOKE PASSED ✔");

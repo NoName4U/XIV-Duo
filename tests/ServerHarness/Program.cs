@@ -18,6 +18,7 @@ var server = new BridgeServer(() =>
 }, cfg, json => CommandsApi.HandleAsync(json, cfg, new CommandQueue(cfg, m => Console.WriteLine("QUEUE: " + m))));
 
 server.HotbarsProvider = () => SampleJson.Hotbars;
+server.TeleportsProvider = () => "[{\"id\":8,\"sub\":0,\"n\":\"Limsa Lominsa Lower Decks\",\"zone\":\"Limsa Lominsa Lower Decks\",\"region\":\"La Noscea\",\"cost\":0,\"fav\":true}]";
 server.ChatLogProvider = () => "[{\"id\":1,\"channel\":13,\"sender\":\"Aella\",\"text\":\"hi\",\"stamp\":1}]";
 server.MainMenuProvider = () => "{\"cats\":[{\"id\":1,\"name\":\"Character\",\"items\":[{\"id\":2,\"name\":\"Character\",\"icon\":60402}]}]}";
 // Game icons: an 80×80 test picture for any id, none for 999999 (the "missing icon" case)

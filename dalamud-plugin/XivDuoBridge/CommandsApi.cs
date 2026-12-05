@@ -92,6 +92,15 @@ public static class CommandsApi
                     queue.EnqueueFlag((float)x, (float)y);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"map-flag\"}"));
                 }
+                case "teleport": {
+                    // An unlocked aetheryte from /api/teleports (id + sub index for housing).
+                    var id = Int(root, "id", -1);
+                    var sub = Int(root, "sub", 0);
+                    if (id <= 0 || id > 10000 || sub < 0 || sub > 255)
+                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid aetheryte\"}"));
+                    queue.EnqueueTeleport((uint)id, (byte)sub);
+                    return Task.FromResult((200, "{\"ok\":true,\"via\":\"teleport\"}"));
+                }
                 default:
                     return Task.FromResult((403, "{\"ok\":false,\"error\":\"type not allowed\"}"));
             }

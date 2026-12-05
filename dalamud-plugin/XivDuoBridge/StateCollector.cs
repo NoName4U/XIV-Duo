@@ -314,12 +314,37 @@ public sealed class StateCollector
             {
                 sb.Append(",\"statuses\":");
                 AppendStatuses(sb, bc, player.EntityId, 20);
+                AppendCast(sb, bc);
             }
             sb.Append("},");
         }
         else
         {
             sb.Append("\"target\":null,");
+        }
+    }
+
+    /// <summary>
+    /// The target's cast as ,"cast":{n, cur, tot, int}: action name, seconds cast so far, total
+    /// cast time, and whether it can be interrupted.
+    /// </summary>
+    private void AppendCast(System.Text.StringBuilder sb, IBattleChara bc)
+    {
+        try
+        {
+            if (!bc.IsCasting || bc.TotalCastTime <= 0) return;
+            var name = "";
+            if ((byte)bc.CastActionType == 1)
+                name = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(bc.CastActionId)?.Name.ToString() ?? "";
+            sb.Append(",\"cast\":{\"n\":").Append(System.Text.Json.JsonSerializer.Serialize(name))
+              .Append(",\"cur\":").Append(Fmt(bc.CurrentCastTime))
+              .Append(",\"tot\":").Append(Fmt(bc.TotalCastTime))
+              .Append(",\"int\":").Append(bc.IsCastInterruptible ? "true" : "false")
+              .Append('}');
+        }
+        catch
+        {
+            // cast unreadable this frame
         }
     }
 
@@ -445,6 +470,8 @@ public sealed class StateCollector
                 sb.Append('{');
                 sb.Append("\"name\":").Append(System.Text.Json.JsonSerializer.Serialize(member.Name.TextValue)).Append(',');
                 sb.Append("\"job\":\"").Append(JobAbbrev(member.ClassJob.RowId)).Append("\",");
+                sb.Append("\"jobId\":").Append(member.ClassJob.RowId).Append(',');
+                sb.Append("\"role\":\"").Append(JobRole(member.ClassJob.RowId)).Append("\",");
                 sb.Append("\"level\":").Append(member.Level).Append(',');
                 sb.Append("\"hp\":").Append(member.CurrentHP).Append(",\"maxHp\":").Append(member.MaxHP).Append(',');
                 sb.Append("\"mp\":").Append(member.CurrentMP).Append(",\"maxMp\":").Append(member.MaxMP).Append(',');
@@ -453,6 +480,12 @@ public sealed class StateCollector
                 var go = member.GameObject;
                 if (go != null && go.GameObjectId != self.GameObjectId)
                     sb.Append(",\"mapCoords\":").Append(MapCoords(go.Position));
+                // buffs and debuffs on them (only for members loaded nearby)
+                if (go is IBattleChara pbc)
+                {
+                    sb.Append(",\"statuses\":");
+                    AppendStatuses(sb, pbc, null, 10);
+                }
                 sb.Append('}');
             }
         }
@@ -498,6 +531,21 @@ public sealed class StateCollector
         }
         catch { /* no ActionManager: no cooldowns */ }
         sb.Append('}');
+    }
+
+    /// <summary>"tank", "healer", "dps" or "" (crafters, gatherers), from ClassJob.Role
+    /// (1 tank, 2 melee, 3 ranged, 4 healer).</summary>
+    private string JobRole(uint classJobId)
+    {
+        try
+        {
+            var row = _dataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(classJobId);
+            return row?.Role switch { 1 => "tank", 4 => "healer", 2 or 3 => "dps", _ => "" };
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     private string JobAbbrev(uint classJobId)

@@ -14,7 +14,7 @@ namespace XivDuoBridge;
 /// </summary>
 public sealed class CommandQueue
 {
-    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1, uint MainCmd = 0, bool Flag = false, float FlagX = 0, float FlagY = 0);
+    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1, uint MainCmd = 0, bool Flag = false, float FlagX = 0, float FlagY = 0, uint Tp = 0, byte TpSub = 0);
 
     private readonly object _lock = new();
     private readonly Queue<Item> _pending = new();
@@ -38,6 +38,12 @@ public sealed class CommandQueue
     public void EnqueueFlag(float mapX, float mapY)
     {
         lock (_lock) _pending.Enqueue(new Item(null, 0, Flag: true, FlagX: mapX, FlagY: mapY));
+    }
+
+    /// <summary>Teleport to an unlocked aetheryte, like picking it in the game's Teleport list.</summary>
+    public void EnqueueTeleport(uint aetheryteId, byte sub)
+    {
+        lock (_lock) _pending.Enqueue(new Item(null, 0, Tp: aetheryteId, TpSub: sub));
     }
 
     public void Enqueue(string cmd)
@@ -90,7 +96,8 @@ public sealed class CommandQueue
                 if (_pending.Peek().DueMs > Environment.TickCount64) return;
                 item = _pending.Dequeue();
             }
-            if (item.Flag) ExecuteFlag(item.FlagX, item.FlagY);
+            if (item.Tp != 0) ExecuteTeleport(item.Tp, item.TpSub);
+            else if (item.Flag) ExecuteFlag(item.FlagX, item.FlagY);
             else if (item.MainCmd != 0) ExecuteMainCommand(item.MainCmd);
             else if (item.Bar >= 0) ExecuteSlot(item.Bar, item.Slot);
             else if (item.ActionId != 0) ExecuteSkill(item.ActionId, item.Target);
@@ -112,6 +119,20 @@ public sealed class CommandQueue
         catch (Exception ex)
         {
             _log($"flag {mapX:0.0},{mapY:0.0} failed: {ex.GetType().Name}");
+        }
+    }
+
+    private unsafe void ExecuteTeleport(uint id, byte sub)
+    {
+        try
+        {
+            var tp = FFXIVClientStructs.FFXIV.Client.Game.UI.Telepo.Instance();
+            if (tp == null) return;
+            tp->Teleport(id, sub);
+        }
+        catch (Exception ex)
+        {
+            _log($"teleport {id}:{sub} failed: {ex.GetType().Name}");
         }
     }
 
