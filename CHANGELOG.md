@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.15.0
+
+- **Big-screen layout.** On a PC monitor, a laptop or a tablet in landscape (at least 1100 × 640), the companion becomes a dashboard instead of one tab at a time: the hotbar and the chat on the left, the map on the right, each in its own panel, all live at once. The zone, your HP / MP, your target and the Eorzea time sit in one header row, and Settings opens as a card from the button at the top right (click outside it or press Esc to close it). In the chat panel, Say / Party / LS1 / NN sit next to the message box. Phones and the Duo look the same as before, and making the window small switches back to the tabs.
+
 ## v0.14.2
 
 - **HP and MP bars in the game's colours.** HP is now the game's lime green and MP the game's pink, shaded from the top like the game's bars, in every theme.
