@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.14.2
+
+- **HP and MP bars in the game's colours.** HP is now the game's lime green and MP the game's pink, shaded from the top like the game's bars, in every theme.
+
 ## v0.14.1
 
 - Removed the small dot on the chat filter button. The button still turns highlighted when the tab has something switched off.

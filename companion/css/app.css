@@ -790,3 +790,12 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 }
 /* wide screens: an invisible twin of the filter button on the left keeps the tabs centred on screen */
 @media (min-width: 481px) { #chat-tabbar::before { content: ""; flex: none; width: 42px; } }
+
+/* HP / MP bars in the game's colours (lime HP, pink MP), lit from the top like the game's bars;
+   the same in every theme */
+.bar.hp i, #status-bar .bar.hp i {
+  background: linear-gradient(180deg, #b9dd66 0%, #9dc648 28%, #81ac3a 64%, #6a942c 100%);
+}
+.bar.mp i, #status-bar .bar.mp i {
+  background: linear-gradient(180deg, #ee97c1 0%, #e077a9 28%, #cc5f93 64%, #b44b7b 100%);
+}
