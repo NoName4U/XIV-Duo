@@ -7,8 +7,8 @@ namespace XivDuoBridge;
 public sealed class BridgeConfig
 {
     public int Port { get; set; } = 11436;
-    /// <summary>Intervalo do broadcast em ms (padrão 200 = 5 Hz).</summary>
-    public int BroadcastMs { get; set; } = 200;
+    /// <summary>How often the state is sent to the app, in ms (default 100 = 10 per second).</summary>
+    public int BroadcastMs { get; set; } = 100;
     /// <summary>Intervalo do polling do estado do jogo em ms (padrão 100).</summary>
     public int PollMs { get; set; } = 100;
     /// <summary>Pasta com imagens de mapa nomeadas como {mapId}.{png|jpg|webp}.</summary>
@@ -84,7 +84,9 @@ public static class ConfigLoader
     {
         try
         {
-            return JsonSerializer.Deserialize<BridgeConfig>(File.ReadAllText(path), Options) ?? new BridgeConfig();
+            var cfg = JsonSerializer.Deserialize<BridgeConfig>(File.ReadAllText(path), Options) ?? new BridgeConfig();
+            if (cfg.BroadcastMs == 200) cfg.BroadcastMs = 100; // old default: smoother map with 10 updates/s
+            return cfg;
         }
         catch
         {

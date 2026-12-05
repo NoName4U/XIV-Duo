@@ -15,7 +15,7 @@
       pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
-      you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), youShadow: g("--map-you-shadow"),
+      you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), mask: g("--map-mask"), maskClear: g("--map-mask-clear"), youShadow: g("--map-you-shadow"),
     };
   }
   readColors();
@@ -71,6 +71,18 @@
 
   class Minimap {
     constructor(canvas) {
+      // Layers: the map picture is its own element (#map-base) moved and scaled with a CSS
+      // transform, which the phone's graphics hardware does for free; the canvas on top only
+      // draws the light things (grid, markers, you) each frame.
+      const stack = document.createElement("div");
+      stack.id = "map-stack";
+      canvas.parentNode.insertBefore(stack, canvas);
+      this.base = document.createElement("div");
+      this.base.id = "map-base";
+      stack.appendChild(this.base);
+      stack.appendChild(canvas);
+      this.stack = stack;
+      this.baseLevel = null;
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.zoneId = null;      // zona cuja imagem está (ou esteve) associada ao canvas
@@ -98,6 +110,8 @@
       // smooth drawing: the game sends ~5 updates/s; the map is drawn every animation frame
       // and the player glides between updates.
       this.target = null;      // newest player coords from the game
+      this.samples = [];       // recent positions with arrival time, replayed smoothly
+      this.interval = 120;     // measured time between game updates (ms)
       this.disp = null;        // drawn player coords (eases toward target)
       this.rot = null;         // player facing (radians, 0 = south)
       this.dispRot = null;
@@ -119,16 +133,98 @@
     setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
     setCamera(r) { this.cam = typeof r === "number" ? r : null; this.dirty = true; }
 
+    // The camera's view cone, drawn once into its own small canvas (pointing up) and reused every
+    // frame. Soft like the game's: it fades in away from the marker (nothing shows through the
+    // marker's hole), fades out with distance, and fades at both sides.
+    coneSprite() {
+      const len = 78, dpr = this.dpr, key = C.cone + "|" + dpr;
+      if (this._cone && this._cone.key === key) return this._cone;
+      const cv = document.createElement("canvas");
+      const n = Math.ceil(len * 2 * dpr);
+      cv.width = cv.height = n;
+      const g = cv.getContext("2d");
+      g.scale(dpr, dpr);
+      g.translate(len, len);
+      const rad = g.createRadialGradient(0, 0, 0, 0, 0, len);
+      rad.addColorStop(0, C.coneEnd);
+      rad.addColorStop(0.16, C.coneEnd);   // clear under the marker
+      rad.addColorStop(0.32, C.cone);
+      rad.addColorStop(1, C.coneEnd);
+      g.fillStyle = rad;
+      g.beginPath(); g.arc(0, 0, len, 0, Math.PI * 2); g.fill();
+      // keep only a fan around "up", fading to nothing at about +/-55 degrees
+      g.globalCompositeOperation = "destination-in";
+      const half = Math.PI * 55 / 180;
+      const solid = C.mask, none = C.maskClear; // only their alpha matters here
+      if (g.createConicGradient) {
+        const cg = g.createConicGradient(-Math.PI / 2 - half, 0, 0);
+        const span = (2 * half) / (Math.PI * 2);
+        cg.addColorStop(0, none);
+        cg.addColorStop(span * 0.5, solid);
+        cg.addColorStop(span, none);
+        cg.addColorStop(1, none);
+        g.fillStyle = cg;
+        g.fillRect(-len, -len, len * 2, len * 2);
+      } else {
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, -Math.PI / 2 - half * 0.8, -Math.PI / 2 + half * 0.8); g.closePath();
+        g.fillStyle = solid; g.fill();
+      }
+      this._cone = { canvas: cv, len, key };
+      return this._cone;
+    }
+
+    // Smaller copies of the map image (2048, 1024, 512 ... px), made once per zone, with the
+    // 90% opacity baked in. Returns the smallest copy that is still at least as big as on screen.
+    mapLevel(screenPx) {
+      const img = this.img;
+      if (!this._levels || this._levels.img !== img) {
+        const list = [];
+        let w = this.imgW, h = this.imgH, src = img;
+        while (true) {
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          const g = cv.getContext("2d");
+          g.imageSmoothingQuality = "high";
+          if (src === img) g.globalAlpha = 0.9;
+          g.drawImage(src, 0, 0, w, h);
+          list.push(cv);
+          if (w <= 256 || h <= 256) break;
+          src = cv; w = Math.round(w / 2); h = Math.round(h / 2);
+        }
+        this._levels = { img, list };
+      }
+      const list = this._levels.list;
+      let best = list[0];
+      for (const cv of list) if (cv.width >= screenPx * 0.9) best = cv;
+      return best;
+    }
+
+    // Show the right-sized copy of the map in the base layer and move it into place.
+    placeBase(iw, ih, s, tx, ty, dpr) {
+      if (!this.img) {
+        if (this.baseLevel) { this.base.textContent = ""; this.baseLevel = null; }
+        return;
+      }
+      const lv = this.mapLevel(iw * s * dpr);
+      if (lv !== this.baseLevel) {
+        lv.style.width = iw + "px"; lv.style.height = ih + "px";
+        this.base.textContent = "";
+        this.base.appendChild(lv);
+        this.baseLevel = lv;
+      }
+      this.base.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px) scale(" + s.toFixed(5) + ")";
+    }
+
     // Size the canvas to its box at the screen's pixel density (sharp on phones / the Duo).
     fitCanvas() {
-      const c = this.canvas, box = c.parentElement;
+      const c = this.canvas, box = this.stack.parentElement;
       if (!box) return false;
       const side = Math.floor(Math.min(box.clientWidth, box.clientHeight));
       if (side <= 0) return false;
       const dpr = Math.min(3, window.devicePixelRatio || 1);
       if (side !== this.vw || dpr !== this.dpr) {
         this.vw = this.vh = side; this.dpr = dpr;
-        c.style.width = side + "px"; c.style.height = side + "px";
+        this.stack.style.width = side + "px"; this.stack.style.height = side + "px";
         c.width = Math.round(side * dpr); c.height = Math.round(side * dpr);
         this.dirty = true;
       }
@@ -155,11 +251,22 @@
       let moving = false;
       const ease = (rate) => 1 - Math.exp(-dt * rate);
       if (this.target) {
-        if (!this.disp) this.disp = { x: this.target.x, y: this.target.y };
-        const k = ease(9);
-        const dx = this.target.x - this.disp.x, dy = this.target.y - this.disp.y;
-        if (Math.abs(dx) + Math.abs(dy) > 0.002) { this.disp.x += dx * k; this.disp.y += dy * k; moving = true; }
-        else { this.disp.x = this.target.x; this.disp.y = this.target.y; }
+        // Updates arrive every ~100 ms. Instead of chasing the newest one (fast-slow-fast),
+        // replay them at a steady speed slightly in the past: smooth, constant movement.
+        const S = this.samples, now = performance.now();
+        const delay = Math.min(250, Math.max(60, this.interval * 1.15));
+        const rt = now - delay;
+        let x = this.target.x, y = this.target.y;
+        if (S.length >= 2 && rt < S[S.length - 1].t) {
+          let i = S.length - 1;
+          while (i > 0 && S[i - 1].t > rt) i--;
+          const a = S[Math.max(0, i - 1)], b = S[i];
+          const f = b.t > a.t ? Math.min(1, Math.max(0, (rt - a.t) / (b.t - a.t))) : 1;
+          x = a.x + (b.x - a.x) * f; y = a.y + (b.y - a.y) * f;
+          moving = true;
+        }
+        if (!this.disp) this.disp = { x, y };
+        else if (this.disp.x !== x || this.disp.y !== y) { this.disp.x = x; this.disp.y = y; moving = true; }
       } else this.disp = null;
       if (this.rot != null) {
         if (this.dispRot == null) this.dispRot = this.rot;
@@ -184,10 +291,17 @@
           let dev = 0;
           for (const b of this.buf) dev = Math.max(dev, Math.abs(b.x - mx) * (this.SF.x / 2), Math.abs(b.y - my) * (this.SF.y / 2));
           const target = Math.min(2.5, Math.max(ZOOM_MIN, 600 / Math.max(dev, 60)));
-          const k = ease(0.65);
-          const ds = (target - this.scale) * k, dx = (mx - this.cx) * ease(0.8), dy = (my - this.cy) * ease(0.8);
+          // re-zoom only when the change is worth seeing, then settle (no endless tiny zooming)
+          const gap = target - this.scale;
+          if (!this.zooming && Math.abs(gap) > this.scale * 0.06) this.zooming = true;
+          let ds = 0;
+          if (this.zooming) {
+            ds = gap * ease(1.2);
+            if (Math.abs(gap) < this.scale * 0.004) { ds = gap; this.zooming = false; }
+          }
+          const dx = (mx - this.cx) * ease(0.8), dy = (my - this.cy) * ease(0.8);
           this.scale += ds; this.cx += dx; this.cy += dy;
-          if (Math.abs(ds) > 0.0005 || Math.abs(dx) + Math.abs(dy) > 0.001) moving = true;
+          if (ds !== 0 || Math.abs(dx) + Math.abs(dy) > 0.001) moving = true;
         } else if (this.follow) {
           if (this.cx !== p.x || this.cy !== p.y) moving = true;
           this.cx = p.x; this.cy = p.y;
@@ -530,10 +644,19 @@
       const pt = { x: mapCoords.x, y: mapCoords.y };
       if (this.lastPos && Math.abs(pt.x - this.lastPos.x) + Math.abs(pt.y - this.lastPos.y) > 25) {
         // teleport: jump instead of gliding across the map
-        this.buf = []; this.cx = pt.x; this.cy = pt.y; this.disp = { x: pt.x, y: pt.y };
+        this.buf = []; this.cx = pt.x; this.cy = pt.y; this.disp = { x: pt.x, y: pt.y }; this.samples = [];
       }
       this.lastPos = pt;
       this.target = pt;
+      const now = performance.now();
+      const S = this.samples;
+      if (S.length) {
+        const gap = now - S[S.length - 1].t;
+        if (gap > 20 && gap < 1000) this.interval += (gap - this.interval) * 0.2; // measured update rate
+        if (gap > 1000) S.length = 0;
+      }
+      S.push({ t: now, x: pt.x, y: pt.y });
+      if (S.length > 12) S.shift();
       this.buf.push(pt);
       if (this.buf.length > 90) this.buf.shift();
     }
@@ -558,16 +681,10 @@
 
       ctx.save();
       ctx.setTransform(dpr * s_eff, 0, 0, dpr * s_eff, dpr * (W / 2 - s_eff * cx_img), dpr * (H / 2 - s_eff * cy_img));
-      ctx.imageSmoothingQuality = "high";
 
-      if (this.img) {
-        ctx.globalAlpha = 0.9;
-        ctx.drawImage(this.img, 0, 0, iw, ih);
-        ctx.globalAlpha = 1;
-      } else {
-        ctx.fillStyle = C.bg;
-        ctx.fillRect(0, 0, iw, ih);
-      }
+
+      // map picture: position the base layer (no pixels redrawn here)
+      this.placeBase(iw, ih, s_eff, W / 2 - s_eff * cx_img, H / 2 - s_eff * cy_img, dpr);
 
       // grade: linha a cada 10 unidades de coord de mapa, recortada pelos limites do canvas
       ctx.strokeStyle = C.grid;
@@ -673,18 +790,11 @@
       if (this.lastCoords) {
         const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
         if (this.dispCam != null) {
-          const len = 70, half = Math.PI / 4; // ~90 degree fan like the in-game minimap
+          const spr = this.coneSprite();
           ctx.save();
           ctx.translate(sx, sy);
           ctx.rotate(Math.PI - this.dispCam);
-          const g = ctx.createRadialGradient(0, 0, 4, 0, 0, len);
-          g.addColorStop(0, C.cone); g.addColorStop(1, C.coneEnd);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.arc(0, 0, len, -Math.PI / 2 - half, -Math.PI / 2 + half);
-          ctx.closePath();
-          ctx.fillStyle = g;
-          ctx.fill();
+          ctx.drawImage(spr.canvas, -spr.len, -spr.len, spr.len * 2, spr.len * 2);
           ctx.restore();
         }
         const R = 9, TIP = 17;               // round part radius, distance of the point

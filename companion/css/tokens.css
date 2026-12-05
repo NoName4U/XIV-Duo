@@ -84,6 +84,8 @@
   --map-you-edge: rgba(40, 52, 64, 0.65); /* thin grey outline */
   --map-cone: rgba(255, 252, 240, 0.55);   /* camera view cone */
   --map-cone-end: rgba(255, 252, 240, 0);
+  --map-mask: #000000;          /* only alpha matters: shapes the cone */
+  --map-mask-clear: rgba(0, 0, 0, 0);
   --map-you-shadow: rgba(0, 30, 45, 0.55);
   --map-pin-stroke: #1c1c1c;
   --map-empty: rgba(216, 227, 243, 0.35);

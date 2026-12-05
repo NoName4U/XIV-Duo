@@ -84,12 +84,23 @@ public sealed class StateCollector
             sb.Append("\"error\":true");
         }
 
-        sb.Append(",\"pois\":").Append(BuildPoisJson());
+        // The zone's fixed map markers are big and rarely change: send them only when they change,
+        // and every few seconds for apps that just connected. The app keeps the last list it got.
+        var pois = BuildPoisJson();
+        var nowMs = Environment.TickCount64;
+        if (!ReferenceEquals(pois, _poisSent) || nowMs - _poisSentAt > 3000)
+        {
+            sb.Append(",\"pois\":").Append(pois);
+            _poisSent = pois;
+            _poisSentAt = nowMs;
+        }
         sb.Append(",\"live\":").Append(BuildLiveMarkersJson());
         sb.Append('}');
         return sb.ToString();
     }
 
+    private string? _poisSent;
+    private long _poisSentAt;
     private string _liveJson = "[]";
     private long _liveAt;
 

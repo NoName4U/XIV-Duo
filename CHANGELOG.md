@@ -2,6 +2,15 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.4
+
+**Map**
+- **Smoother when the map moves.** The map picture is now its own layer that the phone's graphics hardware slides and zooms, instead of being repainted every frame; only the markers are redrawn. On slower devices this removes most of the stutter.
+- **Steadier movement.** Your position is now replayed at an even speed between game updates instead of jumping ahead and slowing down, and the plugin sends **10 updates per second** instead of 5.
+- **Less data per update**: the zone's fixed map markers are only sent when they change (and every few seconds), so the app has less to process 10 times a second.
+- In auto mode the map only re-zooms when the change is noticeable, instead of zooming by tiny amounts all the time.
+- **Softer camera cone**, like the game's: it fades in away from your marker (no more tip showing through the marker's hole), fades out with distance, and fades at both sides.
+
 ## v0.10.3
 
 - **Your map marker matches the game's more closely**: the centre is now see-through (you can see the map through it) with a bright cyan ring around it, a thin grey outline, and a brighter cyan.
