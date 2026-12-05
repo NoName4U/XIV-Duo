@@ -56,7 +56,22 @@
     </div>
     <div id="tab-chat" class="tab">
       <div id="chat-wrap">
-        <div id="chat-tabs" role="tablist"></div>
+        <div id="chat-tabbar">
+          <div id="chat-tabs" role="tablist"></div>
+          <button type="button" id="chat-filter-btn" data-i18n-title="chat.filter.button" title="Filter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          </button>
+        </div>
+        <div id="chat-filter" class="hidden">
+          <div class="cf-sheet">
+            <div class="cf-title"></div>
+            <div class="cf-list"></div>
+            <div class="cf-actions">
+              <button type="button" class="btn cf-reset" data-i18n="chat.filter.reset">Show all</button>
+              <button type="button" class="btn cf-done" data-i18n="chat.filter.done">Done</button>
+            </div>
+          </div>
+        </div>
         <div id="chat-log"></div>
         <div id="chat-send-bar">
           <div id="chat-seg" class="hb-seg">

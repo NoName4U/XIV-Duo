@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.14.0
+
+- **Chat filter.** A filter button at the end of the chat tab row lets you choose what the current tab shows: switch off any kind of message (Say, Shout & Yell, Tells, Party, Alliance, Free Company, Linkshells, Cross-world Linkshells, Novice Network, Emotes, PvP Team, Battle, NPC dialogue, Loot, System & other). For example, switch off Novice Network in General and NN messages only show in the NN tab. Each tab keeps its own filter, the app remembers it, and the button lights up when the tab has something switched off. "Show all" undoes it.
+- **Fewer dots.** The new-message dot now only shows on the **Tells** and **Party** tabs.
+
 ## v0.13.0
 
 - **Answer tells from the Tells tab.** On the Tells tab, the Say / Party / LS1 / NN selector is replaced by who your message goes to: by default **"Reply to <name>"**, the last player who sent you a tell. Type and press Send to answer them.

@@ -62,6 +62,44 @@
     { id: "battle", key: "chat.tab.battle", has: isBattle },
     { id: "sys", key: "chat.tab.system", has: (ch) => !isPlayer(ch) && !isBattle(ch) },
   ];
+  // Kinds of message a tab can be filtered by (the filter button): a tab shows a message when
+  // its channel belongs to the tab and its kind isn't switched off for that tab.
+  const CHAT_KINDS = [
+    { id: "say", has: (ch) => ch === 10 },
+    { id: "shout", has: (ch) => ch === 11 || ch === 30 },
+    { id: "tell", has: (ch) => ch === 12 || ch === 13 },
+    { id: "party", has: (ch) => ch === 14 || ch === 32 },
+    { id: "alliance", has: (ch) => ch === 15 },
+    { id: "fc", has: (ch) => ch === 24 },
+    { id: "ls", has: (ch) => ch >= 16 && ch <= 23 },
+    { id: "cwls", has: (ch) => ch === 37 || (ch >= 101 && ch <= 107) },
+    { id: "nn", has: (ch) => ch === 27 },
+    { id: "emote", has: (ch) => ch === 28 || ch === 29 },
+    { id: "pvp", has: (ch) => ch === 36 },
+    { id: "battle", has: isBattle },
+    { id: "npc", has: (ch) => ch === 61 || ch === 68 },
+    { id: "loot", has: (ch) => ch === 62 || ch === 69 },
+    { id: "system", has: () => true },     // everything else
+  ];
+  const kindOf = (ch) => CHAT_KINDS.find((k) => k.has(ch)).id;
+  const FILTER_KEY = "chat.filters.v1";
+  let chatOff = (() => { try { return JSON.parse(localStorage.getItem(FILTER_KEY) || "{}") || {}; } catch (e) { return {}; } })();
+  const offList = (tabId) => (Array.isArray(chatOff[tabId]) ? chatOff[tabId] : []);
+  // does tab `tabId` show a message on channel `ch`?
+  const tabShows = (tabId, ch) => tabDef(tabId).has(ch) && offList(tabId).indexOf(kindOf(ch)) < 0;
+  // kinds a tab can contain (all channels that map to the kind are tried: 0-127 and CWLS 101-107)
+  const kindsOfTab = (tabId) => {
+    const out = [];
+    for (let ch = 0; ch < 128; ch++) {
+      if (!tabDef(tabId).has(ch)) continue;
+      const k = kindOf(ch);
+      if (out.indexOf(k) < 0) out.push(k);
+    }
+    return CHAT_KINDS.map((k) => k.id).filter((k) => out.indexOf(k) >= 0);
+  };
+  // the unread dot is only for the tabs you'd want to notice (like a notification)
+  const DOT_TABS = ["party", "tell"];
+
   const CHAT_KEEP = 400;
   const TAB_KEY = "chat.tab.v1";
   let chatTab = (() => { try { return localStorage.getItem(TAB_KEY) || "all"; } catch (e) { return "all"; } })();
@@ -92,7 +130,7 @@
       added = true;
       if (live) {
         const ch = chOf(m);
-        for (const t of CHAT_TABS) if (t.id !== chatTab && t.id !== "all" && t.has(ch)) unread[t.id] = true;
+        for (const id of DOT_TABS) if (id !== chatTab && tabShows(id, ch)) unread[id] = true;
       }
     }
     if (!added) return;
@@ -199,6 +237,49 @@
     }
   }
 
+  // ---- filter: which kinds of message the current tab shows ----
+  function paintFilterBtn() {
+    const b = $("chat-filter-btn");
+    if (b) b.classList.toggle("on", offList(chatTab).length > 0);
+  }
+  function openChatFilter() {
+    const sheet = $("chat-filter");
+    const list = sheet.querySelector(".cf-list");
+    sheet.querySelector(".cf-title").textContent = T("chat.filter.title", { tab: T(tabDef(chatTab).key) });
+    list.textContent = "";
+    for (const k of kindsOfTab(chatTab)) {
+      const row = document.createElement("label");
+      row.className = "cf-row";
+      const name = document.createElement("span");
+      name.textContent = T("chat.kind." + k);
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "cf-switch";
+      cb.checked = offList(chatTab).indexOf(k) < 0;
+      cb.onchange = () => {
+        const off = offList(chatTab).filter((x) => x !== k);
+        if (!cb.checked) off.push(k);
+        if (off.length) chatOff[chatTab] = off; else delete chatOff[chatTab];
+        try { localStorage.setItem(FILTER_KEY, JSON.stringify(chatOff)); } catch (e) { /* noop */ }
+        haptic(6);
+        chatDirty = true;
+        paintChat();
+      };
+      row.append(name, cb);
+      list.appendChild(row);
+    }
+    sheet.classList.remove("hidden");
+  }
+  function closeChatFilter() { $("chat-filter").classList.add("hidden"); }
+  $("chat-filter-btn").onclick = () => { haptic(8); openChatFilter(); };
+  $("chat-filter").querySelector(".cf-done").onclick = closeChatFilter;
+  $("chat-filter").addEventListener("click", (e) => { if (e.target.id === "chat-filter") closeChatFilter(); });
+  $("chat-filter").querySelector(".cf-reset").onclick = () => {
+    delete chatOff[chatTab];
+    try { localStorage.setItem(FILTER_KEY, JSON.stringify(chatOff)); } catch (e) { /* noop */ }
+    chatDirty = true; paintChat(); openChatFilter();
+  };
+
   function selectChatTab(id) {
     if (id === chatTab) return;
     chatTab = id;
@@ -221,8 +302,8 @@
     const box = $("chat-log");
     const nearBottom = toBottom || box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     const info = window.channelInfo;
-    const has = tabDef(chatTab).has;
-    const shown = chatMsgs.filter((m) => has(chOf(m)));
+    const shown = chatMsgs.filter((m) => tabShows(chatTab, chOf(m)));
+    paintFilterBtn();
     chatShown = shown;
     box.innerHTML = shown.length ? shown.map((m, i) => {
       const c = chOf(m);
@@ -250,7 +331,7 @@
   window.haptic = haptic; // usado tambem por hotbar.js (tooltips de long-press)
 
   function chatEcho(channelId, text, to) {
-    if (!tabDef(chatTab).has(channelId)) return; // the current tab doesn't show that channel
+    if (!tabShows(chatTab, channelId)) return; // the current tab doesn't show that channel
     const box = $("chat-log");
     const ch = window.channelInfo(channelId);
     const cls = ch.cls || "";

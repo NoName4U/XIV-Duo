@@ -695,9 +695,10 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 }
 
 /* chat tabs, like the game's chat log tabs: one row, scrolls sideways when it doesn't fit */
+#chat-tabbar { display: flex; align-items: center; flex-shrink: 0; border-bottom: 1px solid var(--border-inner); }
 #chat-tabs {
-  display: flex; gap: 6px; padding: 8px 12px 6px; overflow-x: auto; flex-shrink: 0;
-  justify-content: safe center; scrollbar-width: none; border-bottom: 1px solid var(--border-inner);
+  flex: 1; min-width: 0; display: flex; gap: 6px; padding: 8px 12px 6px; overflow-x: auto;
+  justify-content: safe center; scrollbar-width: none;
 }
 #chat-tabs::-webkit-scrollbar { display: none; }
 .chat-tab {
@@ -717,8 +718,8 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
   .chat-tab { min-height: 28px; padding: 0 11px; font-size: 12px; }
 }
 @media (max-width: 480px) {
-  #chat-tabs { padding: 8px 6px 6px; gap: 3px; }
-  .chat-tab { padding: 0 6px; font-size: 12.5px; }
+  #chat-tabs { padding: 8px 2px 6px 4px; gap: 3px; }
+  .chat-tab { padding: 0 5px; font-size: 12px; }
   .chat-tab-dot { top: 4px; right: 3px; }
 }
 .chat-tab-dot { top: 2px; right: 2px; width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--panel-solid); }
@@ -741,3 +742,55 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 #chat-log .tell-line { cursor: pointer; border-radius: 6px; margin: 0 -6px; padding: 2px 6px; }
 #chat-log .tell-line:active { background: var(--accent-tint); }
 #chat-status { text-align: center; }
+
+/* chat filter: button at the end of the tab row, and a sheet of switches for the current tab */
+#chat-wrap { position: relative; }
+#chat-filter-btn {
+  position: relative; flex: none; width: 32px; height: 32px; margin: 2px 8px 0 2px; padding: 0; border: none;
+  border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--border-inner); -webkit-tap-highlight-color: transparent;
+}
+#chat-filter-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 2.2; stroke-linecap: round; }
+#chat-filter-btn.on { background: var(--accent-tint); }
+#chat-filter-btn.on svg { stroke: var(--accent-bright); }
+#chat-filter-btn.on::after {
+  content: ""; position: absolute; top: 1px; right: 1px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--panel-solid);
+}
+#chat-filter {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: var(--backdrop);
+}
+#chat-filter.hidden { display: none; }
+.cf-sheet {
+  width: 100%; max-width: 360px; max-height: 100%; display: flex; flex-direction: column;
+  background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border-inner), var(--raise);
+  padding: 14px 14px 12px;
+}
+.cf-title { text-align: center; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.cf-list { overflow-y: auto; min-height: 0; }
+.cf-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 4px;
+  border-bottom: 1px solid var(--border-inner); font-size: 14px; cursor: pointer; color: var(--text);
+}
+.cf-row:last-child { border-bottom: none; }
+.cf-switch {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 42px; height: 24px; margin: 0;
+  border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer;
+  transition: background 0.15s ease;
+}
+.cf-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--text-muted); transition: transform 0.15s ease, background 0.15s ease;
+}
+.cf-switch:checked { background: var(--accent-deep); box-shadow: none; }
+.cf-switch:checked::after { transform: translateX(18px); background: #fff; }
+.cf-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.cf-actions .btn { min-width: 110px; min-height: 38px; border-radius: var(--pill); font-weight: 600; }
+.cf-done { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); color: var(--panel-solid); border: none; }
+@media (max-height: 560px) {
+  #chat-filter-btn { width: 28px; height: 28px; }
+  .cf-row { padding: 6px 4px; }
+}
+/* wide screens: an invisible twin of the filter button on the left keeps the tabs centred on screen */
+@media (min-width: 481px) { #chat-tabbar::before { content: ""; flex: none; width: 42px; } }
