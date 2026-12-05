@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.11.1
+
+- **Start menu now opens from the controller.** v0.11.0 waited for the game's menu window to appear and didn't notice it, so the touch menu never showed up. The plugin now watches the controller itself: **Start** opens the touch menu (and closes it again, like in game), and **B / Circle** closes it.
+- **Start menu is centred.** The title, each group's heading and each group's buttons are centred on the screen, including rows that aren't full, and long names such as "Achievements" no longer break in the middle of a word.
+
 ## v0.11.0
 
 - **Start menu on the second screen.** Press Start in game and the companion shows the game's main menu as big touch buttons, grouped like the game groups them (Character, Duty, Logs, Travel, Party, Social, System, ...), with the game's own names and icons. Tap one to open that window in game. Entries you haven't unlocked yet are greyed out. The game's own menu still opens on the top screen as usual; the touch menu closes when you close the game's menu, pick an entry, or tap ✕.

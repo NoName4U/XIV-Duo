@@ -30,6 +30,7 @@
   let gameOpen = false;   // last "startMenu" seen in a snapshot
   let menu = null;        // last entry list
   let loading = null;
+  let pad = null;         // last controller press counters from the plugin {start, back}
 
   function iconUrl(icon) {
     const n = String(icon).padStart(6, "0");
@@ -41,7 +42,7 @@
     el.id = "start-menu";
     el.className = "hidden";
     el.innerHTML =
-      '<div class="sm-head"><span class="sm-title"></span>' +
+      '<div class="sm-head"><span class="sm-side"></span><span class="sm-title"></span>' +
       '<button type="button" class="sm-close btn" aria-label="Close">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
       '<div class="sm-body"></div>';
@@ -100,14 +101,21 @@
     }
   }
 
-  function load() {
+  function load(tries) {
     if (window.__txDemo) { menu = DEMO; render(); return; }
     if (loading) return;
+    tries = tries || 0;
+    let got = false;
     loading = window.apiFetch("/api/mainmenu")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d && Array.isArray(d.cats) && d.cats.length) menu = d; })
+      .then((d) => { if (d && Array.isArray(d.cats) && d.cats.length) { menu = d; got = true; } })
       .catch(() => { /* keep the last list */ })
-      .then(() => { loading = null; render(); });
+      .then(() => {
+        loading = null;
+        // the plugin builds the list on the game's next tick: ask again shortly
+        if (!got && open && tries < 6) { setTimeout(() => load(tries + 1), 300); if (!menu) return; }
+        render();
+      });
     render();
   }
 
@@ -138,8 +146,19 @@
   window.StartMenu = {
     // called with every snapshot: open when the game's menu opens, close when it closes
     update(s) {
-      const now = !!(s && s.loggedIn && s.startMenu);
-      if (now && !gameOpen) show();
+      if (!s || !s.loggedIn) { if (open) hide(); pad = null; gameOpen = false; return; }
+      // controller: Start opens / closes the menu (like in game), B closes it
+      const p = s.pad;
+      if (p && typeof p.start === "number") {
+        if (pad) {
+          if (p.start !== pad.start) { if (open) hide(); else show(); }
+          else if (p.back !== pad.back && open) hide();
+        }
+        pad = { start: p.start, back: p.back };
+      }
+      // and the game's menu window, where the plugin can see it
+      const now = !!s.startMenu;
+      if (now && !gameOpen && !open) show();
       else if (!now && gameOpen && open) hide();
       gameOpen = now;
     },
