@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.5.2
+
+- **A better-looking Start menu on a computer.** When the game's main menu opens, the desktop now shows a launcher card over the dimmed, blurred dashboard instead of a full-screen grid: the categories sit side by side in columns, each entry a row with its icon and name, with a hover highlight. Type to search (Enter opens the first match), and Esc or a click outside closes it. Phones and handhelds keep the big touch buttons.
+
 ## v1.5.1
 
 - **Currencies have their own place.** They moved out of the Party panel into a new **Currency** tab on phones and handhelds. On a computer, the new coin button next to Settings opens them in a card over the dashboard (close it with ×, Esc, or a click outside).

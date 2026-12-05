@@ -701,6 +701,9 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
   background: var(--surface-2); border: none; box-shadow: inset 0 0 0 1px var(--border-inner);
 }
 .sm-close svg { width: 18px; height: 18px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; }
+/* the card wrapper only matters on a computer; on a phone it's transparent to the layout */
+.sm-card { display: contents; }
+.sm-search { display: none; }
 .sm-body { flex: 1; overflow-y: auto; padding: 0 12px 14px; -webkit-overflow-scrolling: touch; }
 .sm-note { padding: 24px 6px; text-align: center; }
 .sm-cat { max-width: 640px; margin: 0 auto; }
@@ -903,7 +906,6 @@ html.wide #tab-settings.active #settings-content {
   background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border), var(--raise);
 }
 /* the start menu covers the dashboard */
-html.wide #start-menu { border-radius: 0; }
 /* dashboard chat: tighter tabs, and the channel picker on the same row as the message box */
 html.wide #chat-tabs { padding: 8px 6px 6px 10px; gap: 4px; }
 html.wide .chat-tab { padding: 0 10px; font-size: 12.5px; min-height: 30px; }
@@ -1227,3 +1229,65 @@ html.wide[data-dash-map="left"] #coords { left: auto; right: 14px; }
 /* a wide party card: members side by side */
 html.wide #pty-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 html.wide .pty-note { grid-column: 1 / -1; }
+
+/* ======================= desktop Start menu: a launcher card =======================
+   The dashboard dims and blurs behind a centred card; categories sit side by side as columns
+   of icon + name rows, with a search box (Enter opens the first match). */
+html.wide #start-menu {
+  position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 40px;
+  background: color-mix(in srgb, var(--panel-solid) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+  animation: sm-fade 0.16s ease-out;
+}
+@keyframes sm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sm-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+html.wide .sm-card {
+  display: flex; flex-direction: column; width: min(1080px, 100%); max-height: min(760px, 100%);
+  border-radius: 22px; overflow: hidden; background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border), 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: sm-rise 0.2s cubic-bezier(.2, .8, .2, 1);
+}
+html[data-theme="oled"].wide .sm-card { background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.6); }
+html.wide .sm-head {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px 16px 26px;
+  border-bottom: 1px solid var(--border-inner);
+}
+html.wide .sm-side { display: none; }
+html.wide .sm-title { text-align: left; font-size: 20px; flex: none; }
+html.wide .sm-search {
+  display: flex; align-items: center; gap: 8px; flex: 1; max-width: 360px; margin-left: auto; height: 40px; padding: 0 14px;
+  border-radius: var(--pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); cursor: text;
+}
+html.wide .sm-search:focus-within { box-shadow: inset 0 0 0 1px var(--accent), var(--focus-glow); }
+html.wide .sm-search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
+html.wide .sm-search input {
+  flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 14px;
+  -webkit-appearance: none; appearance: none;
+}
+html.wide .sm-close { width: 40px; height: 40px; cursor: pointer; }
+html.wide .sm-close:hover { background: var(--surface-1, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--border); }
+html.wide .sm-body {
+  padding: 18px 20px 22px; columns: 4 220px; column-gap: 14px;
+}
+html.wide .sm-cat {
+  max-width: none; margin: 0 0 14px; break-inside: avoid; padding: 6px 6px 8px; border-radius: 14px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+html[data-theme="oled"].wide .sm-cat { background: #0b0b0c; }
+html.wide .sm-cat h3 { text-align: left; margin: 6px 10px 6px; font-size: 11px; }
+html.wide .sm-grid { display: flex; flex-direction: column; gap: 2px; }
+html.wide .sm-item {
+  width: auto; min-height: 0; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 6px 10px 6px 6px;
+  border-radius: 10px; background: none; box-shadow: none; text-align: left;
+}
+html.wide .sm-item:hover:not(.locked) { background: var(--accent-tint); }
+html.wide .sm-item:hover:not(.locked) .sm-name { color: var(--accent-bright); }
+html.wide .sm-item:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+html.wide .sm-item:active, html.wide .sm-item.pressed { transform: scale(0.98); }
+html.wide .sm-item img, html.wide .sm-fallback { width: 34px; height: 34px; border-radius: 8px; }
+html.wide .sm-name { font-size: 13.5px; line-height: 1.25; text-align: left; letter-spacing: 0; -webkit-line-clamp: 1; }
+html.wide .sm-note { column-span: all; }
+/* anchored near the top, so the header doesn't jump while the search narrows the list */
+html.wide #start-menu { align-items: center; justify-content: flex-start; padding-top: max(40px, 9vh); }
+html.wide .sm-card { max-height: calc(100% - 20px); }
+html.wide .sm-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

@@ -60,6 +60,8 @@
       "chat.empty": "No messages here yet.",
       "menu.title": "Main Menu",
       "menu.close": "Close",
+      "menu.search": "Search the menu",
+      "menu.none": "Nothing matches.",
       "menu.loading": "Loading…",
       "menu.empty": "Couldn't load the menu. Update the plugin with /xlplugins.",
 
@@ -266,6 +268,8 @@
       "chat.empty": "Aún no hay mensajes aquí.",
       "menu.title": "Menú principal",
       "menu.close": "Cerrar",
+      "menu.search": "Buscar en el menú",
+      "menu.none": "No hay coincidencias.",
       "menu.loading": "Cargando…",
       "menu.empty": "No se pudo cargar el menú. Actualiza el plugin con /xlplugins.",
 
@@ -472,6 +476,8 @@
       "chat.empty": "Nenhuma mensagem aqui ainda.",
       "menu.title": "Menu principal",
       "menu.close": "Fechar",
+      "menu.search": "Buscar no menu",
+      "menu.none": "Nada encontrado.",
       "menu.loading": "Carregando…",
       "menu.empty": "Não foi possível carregar o menu. Atualize o plugin com /xlplugins.",
 
