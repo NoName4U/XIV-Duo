@@ -2,6 +2,15 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.4.0
+
+- **Status effects with timers.** Your buffs and debuffs now show under your HP / MP bars, with the time left under each icon, like the game's status row. Your target shows **your own** effects on it (your DoTs and debuffs), so you can see when to refresh them; the time turns gold in the last 5 seconds. Turn them off in Settings → Status effects.
+- **Place your map flag from the companion.** Long-press the map (or right-click it on a computer) and the flag goes there in game, just like right-clicking the in-game map. A ring pulses where it lands, and the flag shows on the companion's map too.
+- **FATEs on the map.** Each FATE shows its area as a soft gold circle, its icon with a progress ring around it, and its level, progress and time left. Zoom in to see its name.
+- **Sleeker desktop layout.** On a computer screen the panels are proper cards, the map fills its card edge to edge with its zoom buttons and coordinates floating over it, and the header keeps you and your target on one tidy line with your status icons beside your name. Works in all three themes.
+- On the map, a tap or a long-press no longer switches off "follow"; only dragging or zooming does.
+- The plugin now answers "bad request" to malformed button presses instead of dropping the connection, and its last few error messages are in English.
+
 ## v1.3.0
 
 - **`/openduo`.** Type it in chat to open the companion in your web browser on the PC you play on, already paired, with no link to copy. `/xivduo` mentions it too.

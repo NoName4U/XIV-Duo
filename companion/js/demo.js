@@ -80,12 +80,21 @@
         mapCoords: { x: cx, y: cy },
         rot: Math.atan2(-Math.sin(t / 3), Math.cos(t / 3)), // facing along the circle
         cam: Math.atan2(-Math.sin(t / 3), Math.cos(t / 3)) + Math.PI * 0.75 * Math.sin(t / 4), // camera swings around
+        statuses: demoStatuses(t),
       },
       live: [
         { x: 24.5, y: 18.2, icon: 71221, name: "Quest" },
-        { x: 30.1, y: 26.4, icon: 60561, name: "" },
+        // the map flag: long-press / right-click the demo map to move it
+        Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}, { icon: 60561, name: "" }),
+        // the game also lists FATEs here; the map draws them from "fates" instead
+        { x: 14.2, y: 12.6, icon: 60501, name: "" },
       ],
-      target: { name: "Nael Ghangha", job: "", hp: Math.max(0, Math.floor((400000 - (t % 20) * 20000))), maxHp: 400000, dead: false },
+      fates: [
+        { id: 1, n: "Pirates of the Upper Decks", x: 14.2, y: 12.6, r: 1.6, p: Math.floor((t * 2) % 100), t: 900 - Math.floor(t % 900), lv: 50, ic: 60501, st: "Running" },
+        { id: 2, n: "Crab Season", x: 28.5, y: 31.2, r: 1.1, p: 0, t: 600 - Math.floor(t % 600), lv: 48, ic: 60502, st: "Preparation" },
+      ],
+      target: { name: "Nael Ghangha", job: "", hp: Math.max(0, Math.floor((400000 - (t % 20) * 20000))), maxHp: 400000, dead: false,
+        statuses: [{ id: 3871, ic: 212661, n: "High Thunder", t: 30 - (t % 30), s: 0, d: 1 }] },
       party: NAMES.map((n, i) => {
         const p = 0.55 + 0.4 * Math.abs(Math.sin(t / (2 + i * 0.3)));
         return {
@@ -111,6 +120,22 @@
     state.gauge = demoGauge(t);
     return state;
   };
+
+  // Buffs on you: food, Ley Lines / Circle of Power on a loop, Triplecast counting down its stacks
+  function demoStatuses(t) {
+    const list = [
+      { id: 48, ic: 216202, n: "Well Fed", t: 1800 - (t % 1800), s: 0, d: 0 },
+      { id: 50, ic: 210101, n: "Sprint", t: 0, s: 0, d: 0 },
+    ];
+    if (t % 40 < 20) {
+      list.push({ id: 737, ic: 212653, n: "Ley Lines", t: 20 - (t % 40), s: 0, d: 0 });
+      list.push({ id: 738, ic: 212654, n: "Circle of Power", t: 0, s: 0, d: 0 });
+    }
+    const tc = 3 - Math.floor((t % 15) / 5); // 3, 2, 1 stacks
+    list.push({ id: 1211, ic: 219621 + tc - 1, n: "Triplecast", t: 15 - (t % 15), s: tc, d: 0 });
+    list.push({ id: 3870, ic: 212660, n: "Thunderhead", t: 30 - (t % 30), s: 0, d: 0 });
+    return list;
+  }
 
   // A Black Mage gauge that cycles Astral Fire <-> Umbral Ice ("?demo&gauge=pld" shows Paladin's)
   function demoGauge(t) {

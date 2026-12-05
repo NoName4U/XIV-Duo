@@ -38,6 +38,7 @@
     $("self-level").textContent = T("ui.lv", { n: p.level });
     setBar("self-hp-fill", "self-hp-txt", p.hp, p.maxHp);
     setBar("self-mp-fill", "self-mp-txt", p.mp, p.maxMp);
+    renderStatuses("self-sts", p.statuses);
 
     if (p.mapCoords) {
       $("coords").textContent = p.mapCoords.x.toFixed(1) + ", " + p.mapCoords.y.toFixed(1);
@@ -51,8 +52,39 @@
     }
   }
 
+  // ---- status effects: icon + time left, like the game's status rows ----
+  const stsOn = () => localStorage.getItem("statuses") !== "off";
+  function fmtLeft(t) {
+    if (!(t > 0)) return "";
+    if (t >= 3600) return Math.floor(t / 3600) + "h";
+    if (t >= 60) return Math.floor(t / 60) + "m";
+    return String(Math.ceil(t));
+  }
+  function renderStatuses(id, list) {
+    const el = $(id);
+    if (!el) return;
+    if (!stsOn() || !Array.isArray(list)) list = [];
+    const key = list.map((s) => s.id + ":" + s.ic).join(",");
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.innerHTML = list.map((s) =>
+        `<span class="st${s.d ? " debuff" : ""}" title="${escapeHtml(s.n || "")}">` +
+        `<img src="${window.TxIcon.url(s.ic)}" alt="" draggable="false" onerror="TxIcon.retry(this)||(this.parentNode.style.display='none')">` +
+        "<em></em></span>").join("");
+    }
+    const ems = el.getElementsByTagName("em");
+    list.forEach((s, i) => {
+      const em = ems[i];
+      if (!em) return;
+      const v = fmtLeft(s.t);
+      if (em.textContent !== v) em.textContent = v;
+      em.classList.toggle("low", s.t > 0 && s.t <= 5); // about to wear off
+    });
+  }
+  window.TxStatuses = { refresh() { renderStatuses("self-sts", []); renderStatuses("target-sts", []); } };
+
   function renderTarget(t) {
-    if (!t) { $("target").classList.add("hidden"); return; }
+    if (!t) { $("target").classList.add("hidden"); renderStatuses("target-sts", []); return; }
     $("target").classList.remove("hidden");
     $("target-name").textContent = t.name + (t.job ? " (" + t.job + ")" : "");
     $("target-job").textContent = "T";
@@ -60,6 +92,7 @@
     fill.style.width = pct(t.hp, t.maxHp) + "%";
     if (t.dead) $("target-hp-txt").textContent = T("ui.dead");
     else barText($("target-hp-txt"), t.hp, t.maxHp);
+    renderStatuses("target-sts", t.statuses);
   }
 
 
@@ -428,6 +461,7 @@
         minimap.setPois(s.pois.map((q) => (q.name === zn ? Object.assign({}, q, { name: "" }) : q)));
       } // in game: pois from the state; none => xivapi fallback
       minimap.setLive(s.live);
+      minimap.setFates(s.fates);
       minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
       $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");

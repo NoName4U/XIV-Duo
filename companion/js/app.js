@@ -165,6 +165,11 @@
         ${window.TxTheme.maps.map((v) =>
           `<option value="${v}"${v === window.TxTheme.getMap() ? " selected" : ""}>${T("set.map." + v)}</option>`).join("")}
       </select>
+      <label for="set-sts" style="margin-top:14px">${T("set.sts")}</label>
+      <select id="set-sts">
+        ${["on", "off"].map((v) =>
+          `<option value="${v}"${v === (localStorage.getItem("statuses") === "off" ? "off" : "on") ? " selected" : ""}>${T("set.sts." + v)}</option>`).join("")}
+      </select>
       <button id="set-save">${T("set.save")}</button>
       <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
     $("set-lang").addEventListener("change", () => {
@@ -173,6 +178,10 @@
     });
     $("set-theme").addEventListener("change", () => { window.TxTheme.set($("set-theme").value); });
     $("set-map").addEventListener("change", () => { window.TxTheme.setMap($("set-map").value); });
+    $("set-sts").addEventListener("change", () => {
+      localStorage.setItem("statuses", $("set-sts").value);
+      if (window.TxStatuses) window.TxStatuses.refresh();
+    });
     $("set-save").addEventListener("click", () => {
       window.TxAuth.key = $("set-key").value;
       settings.wsUrl = $("set-ws").value.trim();

@@ -16,6 +16,7 @@
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
       you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), shade: g("--map-cone-shade"), shadeEnd: g("--map-cone-shade-end"), mask: g("--map-mask"), maskClear: g("--map-mask-clear"), youShadow: g("--map-you-shadow"),
+      fate: g("--map-fate"), fateTrack: g("--map-fate-track"), fateArea: g("--map-fate-area"), fateEdge: g("--map-fate-edge"), flag: g("--map-flag"),
     };
   }
   readColors();
@@ -115,6 +116,8 @@
       this.rot = null;         // player facing (radians, 0 = south)
       this.dispRot = null;
       this.live = [];          // quest / flag / gathering markers (state.live)
+      this.fates = [];         // FATEs in the zone (state.fates): position, radius, progress, time left
+      this.flagPulse = null;   // {x, y, t0}: feedback where a flag was just placed
       this.party = [];         // party members with mapCoords
       this.dirty = true;
       this.vw = 0; this.vh = 0; this.dpr = 1;
@@ -128,6 +131,7 @@
     }
 
     setLive(list) { this.live = Array.isArray(list) ? list : []; this.dirty = true; }
+    setFates(list) { this.fates = Array.isArray(list) ? list : []; this.dirty = true; }
     setParty(list) { this.party = Array.isArray(list) ? list.filter((m) => m && m.mapCoords) : []; this.dirty = true; }
     setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
     setCamera(r) { this.cam = typeof r === "number" ? r : null; this.dirty = true; }
@@ -219,13 +223,17 @@
     fitCanvas() {
       const c = this.canvas, box = this.stack.parentElement;
       if (!box) return false;
-      const side = Math.floor(Math.min(box.clientWidth, box.clientHeight));
-      if (side <= 0) return false;
+      // a square on phones; on the desktop dashboard the map fills its whole card
+      const fill = document.documentElement.classList.contains("wide");
+      let w = Math.floor(box.clientWidth), h = Math.floor(box.clientHeight);
+      if (!fill) w = h = Math.min(w, h);
+      if (w <= 0 || h <= 0) return false;
       const dpr = Math.min(3, window.devicePixelRatio || 1);
-      if (side !== this.vw || dpr !== this.dpr) {
-        this.vw = this.vh = side; this.dpr = dpr;
-        this.stack.style.width = side + "px"; this.stack.style.height = side + "px";
-        c.width = Math.round(side * dpr); c.height = Math.round(side * dpr);
+      if (w !== this.vw || h !== this.vh || dpr !== this.dpr) {
+        this.vw = w; this.vh = h; this.dpr = dpr;
+        this.stack.style.width = w + "px"; this.stack.style.height = h + "px";
+        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+        this.clamp();
         this.dirty = true;
       }
       return true;
@@ -781,7 +789,11 @@
       }
       if (this.img) {
         if (this.pois) for (const p of this.pois) drawMarker(p, false);
-        for (const p of this.live) drawMarker(p, true);
+        for (const f of this.fates) this.drawFate(ctx, f, proj, s_eff, W, H, redraw);
+        // the game also lists FATEs among its live markers: drawn above already, with progress
+        const nearFate = (p) => this.fates.some((f) => Math.abs(f.x - p.x) < 0.8 && Math.abs(f.y - p.y) < 0.8);
+        for (const p of this.live) if (!this.fates.length || !nearFate(p)) drawMarker(p, true);
+        this.drawFlagPulse(ctx, proj, W, H);
       }
 
       // party members: small blue dots, like the in-game minimap
@@ -858,6 +870,120 @@
       }
     }
 
+    // A FATE: its area as a soft gold circle, the game's icon, a progress ring around the icon,
+    // and "Lv 50 · 45% · 12:30" under it (the name too once zoomed in).
+    drawFate(ctx, f, proj, s_eff, W, H, redraw) {
+      if (typeof f.x !== "number" || typeof f.y !== "number") return;
+      const [sx, sy] = proj(f.x, f.y);
+      const rad = Math.max(0, (this.xImg(f.x + (f.r || 0)) - this.xImg(f.x)) * s_eff);
+      if (sx < -rad - 60 || sx > W + rad + 60 || sy < -rad - 60 || sy > H + rad + 60) return;
+      ctx.save();
+      if (rad > 12) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = C.fateArea;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = C.fateEdge;
+        ctx.stroke();
+      }
+      const size = Math.max(20, Math.min(34, 24 * (0.9 + 0.2 * (this.scale - 1))));
+      const r = size / 2;
+      // progress ring
+      const pr = r + 4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, pr, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = C.fateTrack;
+      ctx.stroke();
+      const p = Math.max(0, Math.min(100, f.p | 0));
+      if (p > 0) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, pr, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * p) / 100);
+        ctx.strokeStyle = C.fate;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+      const img = markerIcon(f.ic, redraw);
+      if (img) ctx.drawImage(img, sx - r, sy - r, size, size);
+      else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = C.fate;
+        ctx.fill();
+      }
+      // label
+      const t = Math.max(0, f.t | 0);
+      const time = t > 0 ? Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0") : "";
+      const parts = [f.lv ? T("ui.lv", { n: f.lv }) : "", p + "%", time].filter(Boolean);
+      const lines = [parts.join(" · ")];
+      if (this.scale >= 1.8 && f.n) lines.unshift(f.n);
+      ctx.font = "700 " + Math.round(10.5 + 2 * Math.min(1.5, this.scale - 1)) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      let y = sy + pr + 4;
+      for (const ln of lines) {
+        ctx.strokeStyle = C.halo;
+        ctx.strokeText(ln, sx, y);
+        ctx.fillStyle = C.ink;
+        ctx.fillText(ln, sx, y);
+        y += 14;
+      }
+      ctx.restore();
+    }
+
+    // Expanding rings where a flag was just placed (about a second).
+    drawFlagPulse(ctx, proj, W, H) {
+      const fp = this.flagPulse;
+      if (!fp) return;
+      const k = (performance.now() - fp.t0) / 900;
+      if (k >= 1) { this.flagPulse = null; return; }
+      const [sx, sy] = proj(fp.x, fp.y);
+      ctx.save();
+      for (const d of [0, 0.35]) {
+        const kk = k - d;
+        if (kk <= 0) continue;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6 + 30 * kk, 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.flag;
+        ctx.globalAlpha = 1 - kk;
+        ctx.stroke();
+      }
+      ctx.restore();
+      this.dirty = true; // keep animating
+    }
+
+    // Screen point (CSS px in the canvas) -> map coordinates, or null without a map picture.
+    screenToCoord(px, py) {
+      if (!this.img) return null;
+      const c = this.canvas;
+      const W = this.vw || c.width, H = this.vh || c.height;
+      const fit = Math.min(W / this.imgW, H / this.imgH);
+      const s_eff = this.scale * fit;
+      const ix = this.xImg(this.cx) + (px - W / 2) / s_eff;
+      const iy = this.yImg(this.cy) + (py - H / 2) / s_eff;
+      if (ix < 0 || iy < 0 || ix > this.imgW || iy > this.imgH) return null;
+      return { x: this.imgXToCoord(ix), y: this.imgYToCoord(iy) };
+    }
+
+    // Long-press (touch) or right-click (mouse): put the game's map flag there.
+    placeFlag(px, py) {
+      const at = this.screenToCoord(px, py);
+      if (!at) return;
+      const x = Math.round(at.x * 10) / 10, y = Math.round(at.y * 10) / 10;
+      this.flagPulse = { x, y, t0: performance.now() };
+      this.dirty = true;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* noop */ }
+      if (window.__txDemo) { window.__demoFlag = { x, y }; return; }
+      window.apiFetch("/api/command", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "flag", x, y }),
+      }).catch(() => { /* offline: nothing to do */ });
+    }
+
     drawBadge(ctx, W, H, text) {
       ctx.fillStyle = C.offline;
       ctx.font = "16px sans-serif";
@@ -891,7 +1017,19 @@
       let pinchMx = 0;
       let pinchMy = 0;
 
+      // Leaving "follow" only once the map is really dragged or pinched: a tap or a long-press
+      // (which places a flag) keeps it.
+      const goExplore = () => {
+        if (this.mode === "explore" && !this.follow) return;
+        this.follow = false; this.autoFrame = false; this.mode = "explore";
+        this.manualAnchor = this.lastCoords ? { x: this.lastCoords.x, y: this.lastCoords.y } : null;
+        if (this.syncFollowBtn) this.syncFollowBtn();
+      };
+      let press = null; // pending long-press: {timer, x, y}
+      const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+
       c.addEventListener("touchstart", (e) => {
+        cancelPress();
         if (e.touches.length === 2) {
           pinch = true;
           pinchD0 = dist(e.touches[0], e.touches[1]);
@@ -899,11 +1037,14 @@
           const rc = c.getBoundingClientRect();
           pinchMx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rc.left;
           pinchMy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rc.top;
+          goExplore();
         } else {
           panX = e.touches[0].clientX;
           panY = e.touches[0].clientY;
+          const rc = c.getBoundingClientRect();
+          const px = panX - rc.left, py = panY - rc.top;
+          press = { x: panX, y: panY, timer: setTimeout(() => { press = null; panX = null; this.placeFlag(px, py); }, 550) };
         }
-        this.follow = false; this.autoFrame = false; this.mode = "explore"; this.manualAnchor = this.lastCoords ? { x: this.lastCoords.x, y: this.lastCoords.y } : null; this.autoFrame = false;
         e.preventDefault();
       }, { passive: false });
 
@@ -913,6 +1054,9 @@
           this.setScale(pinchScale * (d / pinchD0), pinchMx, pinchMy);
         } else if (panX != null) {
           const t = e.touches[0];
+          if (press && Math.hypot(t.clientX - press.x, t.clientY - press.y) < 10) { e.preventDefault(); return; }
+          cancelPress();
+          goExplore();
           this.pan(t.clientX - panX, t.clientY - panY);
           panX = t.clientX;
           panY = t.clientY;
@@ -920,18 +1064,24 @@
         e.preventDefault();
       }, { passive: false });
 
-      const endTouch = () => { pinch = false; panX = null; };
+      const endTouch = () => { cancelPress(); pinch = false; panX = null; };
       c.addEventListener("touchend", endTouch);
       c.addEventListener("touchcancel", endTouch);
+
+      // right-click: flag, like the in-game map
+      c.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        this.placeFlag(e.offsetX, e.offsetY);
+      });
 
       c.addEventListener("mousedown", (e) => {
         if (e.button !== 0) return;
         panX = e.clientX;
         panY = e.clientY;
-        this.follow = false; this.autoFrame = false; this.mode = "explore"; this.manualAnchor = this.lastCoords ? { x: this.lastCoords.x, y: this.lastCoords.y } : null; this.autoFrame = false;
       });
       c.addEventListener("mousemove", (e) => {
         if (panX == null) return;
+        if (e.clientX !== panX || e.clientY !== panY) goExplore();
         this.pan(e.clientX - panX, e.clientY - panY);
         panX = e.clientX;
         panY = e.clientY;

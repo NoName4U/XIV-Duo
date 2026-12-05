@@ -44,7 +44,7 @@ public static class CommandsApi
                     if (root.TryGetProperty("lines", out var arr) && arr.ValueKind == JsonValueKind.Array)
                         foreach (var el in arr.EnumerateArray())
                             if (el.ValueKind == JsonValueKind.String) lines.Add(el.GetString() ?? "");
-                    var delay = root.TryGetProperty("delayMs", out var dm) && dm.TryGetInt32(out var dv) ? dv : 0;
+                    var delay = Int(root, "delayMs", 0);
                     var filtered = lines.FindAll(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("//"));
                     if (filtered.Count == 0 || filtered.Count > 16) return Task.FromResult((400, "{\"ok\":false,\"error\":\"lines must have 1 to 16 entries\"}"));
                     foreach (var l in filtered)
@@ -56,7 +56,7 @@ public static class CommandsApi
                     if (!root.TryGetProperty("actionId", out var aidEl)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"missing actionId\"}"));
                     var aid = aidEl.ValueKind == JsonValueKind.String
                         ? int.TryParse(aidEl.GetString(), out var ps) ? ps : -1
-                        : aidEl.TryGetInt32(out var n) ? n : -1;
+                        : aidEl.ValueKind == JsonValueKind.Number && aidEl.TryGetInt32(out var n) ? n : -1;
                     if (aid <= 0 || aid > 65535) return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid actionId\"}"));
                     var tgt = GetStr(root, "target") ?? "auto";
                     if (tgt != "auto" && tgt != "self" && tgt != "target" &&
@@ -67,8 +67,8 @@ public static class CommandsApi
                 }
                 case "slot": {
                     // Cross hotbars only (ids 10-17), 16 slots each: one tap = one press.
-                    var bar = root.TryGetProperty("bar", out var be) && be.TryGetInt32(out var bv) ? bv : -1;
-                    var slot = root.TryGetProperty("slot", out var se) && se.TryGetInt32(out var sv) ? sv : -1;
+                    var bar = Int(root, "bar", -1);
+                    var slot = Int(root, "slot", -1);
                     if (bar < 10 || bar > 17 || slot < 0 || slot > 15)
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid hotbar slot\"}"));
                     queue.EnqueueSlot(bar, slot);
@@ -76,7 +76,7 @@ public static class CommandsApi
                 }
                 case "maincommand": {
                     // An entry of the game's main menu (MainCommand row id).
-                    var id = root.TryGetProperty("id", out var ie) && ie.TryGetInt32(out var iv) ? iv : -1;
+                    var id = Int(root, "id", -1);
                     if (id <= 0 || id > 1000)
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid menu entry\"}"));
                     queue.EnqueueMainCommand((uint)id);
@@ -84,8 +84,9 @@ public static class CommandsApi
                 }
                 case "flag": {
                     // The map flag, at map coordinates of the current zone (what the map shows, 1-42).
-                    var x = root.TryGetProperty("x", out var xe) && xe.TryGetDouble(out var xv) ? xv : double.NaN;
-                    var y = root.TryGetProperty("y", out var ye) && ye.TryGetDouble(out var yv) ? yv : double.NaN;
+                    // TryGetDouble throws on a non-number, so check the kind first
+                    var x = root.TryGetProperty("x", out var xe) && xe.ValueKind == JsonValueKind.Number && xe.TryGetDouble(out var xv) ? xv : double.NaN;
+                    var y = root.TryGetProperty("y", out var ye) && ye.ValueKind == JsonValueKind.Number && ye.TryGetDouble(out var yv) ? yv : double.NaN;
                     if (!(x >= 1 && x <= 50 && y >= 1 && y <= 50))
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid map position\"}"));
                     queue.EnqueueFlag((float)x, (float)y);
@@ -96,6 +97,11 @@ public static class CommandsApi
             }
         }
     }
+
+    // A whole number property, or def when it's missing or not a number (TryGetInt32 throws on
+    // other kinds, which would drop the connection instead of answering 400).
+    private static int Int(JsonElement root, string name, int def) =>
+        root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : def;
 
     private static string? GetStr(JsonElement root, string name) =>
         root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

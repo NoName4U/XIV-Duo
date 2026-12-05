@@ -55,6 +55,16 @@ body {
 #status-bar .bar.hp i { background: linear-gradient(180deg, #b9dd66 0%, #9dc648 28%, #81ac3a 64%, #6a942c 100%); }
 #status-bar .bar.mp i { background: linear-gradient(180deg, #ee97c1 0%, #e077a9 28%, #cc5f93 64%, #b44b7b 100%); }
 #status-bar .bar.tg i { background: linear-gradient(90deg, var(--tg-2), var(--tg)); }
+/* status effects under the bars: game status icons (3:4) with the time left below, one row */
+#status-bar .sts { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; margin-top: 6px; }
+#status-bar .sts:empty { display: none; }
+.st { flex: none; display: flex; flex-direction: column; align-items: center; width: 21px; }
+.st img { display: block; width: 21px; height: 28px; object-fit: contain; }
+.st em {
+  font-style: normal; font-size: 10px; line-height: 12px; height: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--text); text-shadow: var(--text-shadow); font-variant-numeric: tabular-nums;
+}
+.st em.low { color: var(--gold-bright); }
 #status-bar .bar b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-shadow: var(--text-shadow); white-space: nowrap; overflow: hidden; color: var(--bar-text); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 
 /* ---- content area (one tab at a time) ---- */
@@ -665,6 +675,15 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
   #status-bar .self-head { margin: 0; }
   #status-bar #self-level, #status-bar #self-name { display: none; }
   #status-bar .bar { margin-top: 0; }
+  /* short screens: smaller icons, time on the icon, still one row */
+  #status-bar .sts { grid-column: 1 / -1; margin-top: 4px; gap: 7px; padding-bottom: 2px; }
+  .st { position: relative; width: 16px; }
+  .st img { width: 16px; height: 21px; }
+  .st em {
+    position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 0 2px; border-radius: 3px;
+    background: rgba(0, 0, 0, 0.72); font-size: 8.5px; line-height: 10px; height: 10px; letter-spacing: -0.02em;
+  }
+  .st em:empty { display: none; }
 }
 
 /* start menu: the game's main menu as touch buttons, over the current tab while Start is open */
@@ -947,3 +966,48 @@ html[data-theme="light"] .jg-flag.on { color: #111; }
 html.wide #job-gauge, html.wide #hb-gauge { padding-top: 6px; gap: 8px 22px; }
 html.wide .jg-pip { width: 15px; height: 15px; }
 html.wide .jg-bar { width: 130px; height: 10px; }
+
+/* ======================= desktop dashboard polish =======================
+   Cards with a soft raised surface, the map filling its card with its controls floating over
+   it, and the status icons beside the names in the header so the header stays one band. */
+html.wide body { background: var(--dash-bg); }
+html.wide #panels { gap: 16px; padding: 2px 20px 20px; }
+html.wide #panels > .tab:not(#tab-settings),
+html.wide #panels > .tab.active:not(#tab-settings) {
+  background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
+}
+
+/* map: edge to edge in its card, buttons and coordinates over it like the game's HUD */
+html.wide #tab-mapa { padding: 0; }
+html.wide #tab-mapa .map-fit { inset: 0; }
+html.wide #map-stack { border-radius: 18px; }
+html.wide #map-stack::after { display: none; }
+html.wide .map-hud { left: auto; right: 14px; bottom: 14px; transform: none; flex-direction: column; gap: 6px; }
+html.wide #map-hud .btn {
+  width: 38px; height: 38px; min-width: 38px; min-height: 38px; font-size: 18px; border-radius: 12px;
+  background: var(--bar-glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px var(--border), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+html.wide #coords { top: 14px; right: auto; left: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* header: you and your target, each as name + status icons over the bars */
+html.wide #topbar { padding: 16px 24px 14px; }
+html.wide #status-bar .panel.strip {
+  width: 340px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 10px;
+  grid-template-areas: "head sts" "hp hp" "mp mp";
+}
+html.wide #status-bar #target.panel.strip { grid-template-areas: "head sts" "tg tg"; }
+html.wide #status-bar .panel.strip.hidden { display: none; }
+html.wide #status-bar .self-head { grid-area: head; margin-bottom: 5px; white-space: nowrap; }
+html.wide #status-bar .bar.hp { grid-area: hp; }
+html.wide #status-bar .bar.mp { grid-area: mp; }
+html.wide #status-bar .bar.tg { grid-area: tg; }
+html.wide #status-bar .sts { grid-area: sts; justify-content: flex-end; margin: 0 0 1px; padding-bottom: 4px; gap: 5px; min-width: 0; }
+html.wide .st { position: relative; width: 18px; }
+html.wide .st img { width: 18px; height: 24px; }
+html.wide .st em {
+  position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); padding: 0 2px; border-radius: 3px;
+  background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 9px; line-height: 10px; height: 10px;
+}
+html.wide .st em.low { color: var(--gold-bright); }
+html.wide .st em:empty { display: none; }

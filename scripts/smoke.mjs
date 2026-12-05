@@ -108,7 +108,7 @@ if (!Array.isArray(mm.cats) || !mm.cats.length || !mm.cats[0].items.length) fail
 const menuCmd = async (id) => (await fetch(base + "/api/command", { method: "POST",
   headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ type: "maincommand", id }) }));
 if (!(await (await menuCmd(2)).json()).ok) fail("main menu entry refused");
-for (const id of [0, -3, 5000]) if ((await menuCmd(id)).status !== 400) fail(`menu entry ${id} should be refused`);
+for (const id of [0, -3, 5000, "2", null]) if ((await menuCmd(id)).status !== 400) fail(`menu entry ${id} should be refused`);
 console.log("ok: main menu (entries, open entry)");
 
 // 9) chat history for the app's chat tabs
@@ -116,7 +116,15 @@ const cl = await (await fetch(base + "/api/chatlog", { headers: H })).json();
 if (!Array.isArray(cl) || !cl.length || typeof cl[0].id !== "number") fail("/api/chatlog invalid");
 console.log("ok: chat history");
 
-// 10) game icons as PNG, no key needed; cached by the browser; bad or missing ids are 404
+// 10) map flag: map coordinates of the current zone, refused outside the map
+const flagCmd = async (body) => (await fetch(base + "/api/command", { method: "POST",
+  headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ type: "flag", ...body }) }));
+if (!(await (await flagCmd({ x: 11.2, y: 9.8 })).json()).ok) fail("map flag refused");
+for (const bad of [{ x: 0, y: 5 }, { x: 5, y: 60 }, { x: "a", y: 5 }, {}])
+  if ((await flagCmd(bad)).status !== 400) fail("bad flag " + JSON.stringify(bad) + " should be refused");
+console.log("ok: map flag (placed, bad positions refused)");
+
+// 11) game icons as PNG, no key needed; cached by the browser; bad or missing ids are 404
 const ico = await fetch(base + "/icon/062101.png");
 const icoBytes = new Uint8Array(await ico.arrayBuffer());
 if (ico.status !== 200 || ico.headers.get("content-type") !== "image/png") fail("/icon/062101.png should be a PNG");

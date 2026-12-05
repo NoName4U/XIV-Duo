@@ -90,6 +90,11 @@
   --map-mask-clear: rgba(0, 0, 0, 0);
   --map-you-shadow: rgba(0, 30, 45, 0.55);
   --map-pin-stroke: #1c1c1c;
+  --map-fate: #f2b544;                       /* FATE progress ring, like the game's FATE gold */
+  --map-fate-track: rgba(20, 16, 8, 0.55);
+  --map-fate-area: rgba(242, 181, 68, 0.13);
+  --map-fate-edge: rgba(242, 181, 68, 0.55);
+  --map-flag: #ff5a4a;                       /* pulse when you place a flag */
   --map-empty: rgba(216, 227, 243, 0.35);
   --map-offline: rgba(110, 198, 245, 0.45);
 
@@ -175,4 +180,21 @@ html[data-map="dark"] {
   --map-dark-filter: brightness(0.6) contrast(1.1) saturate(1.05); /* the same map, dimmed */
   --map-label-ink: #efe6cf;               /* light text on the dark map */
   --map-label-halo: rgba(18, 16, 12, 0.88);
+}
+
+/* ==== Desktop dashboard (html.wide): page background and the cards the panels sit on ==== */
+:root {
+  --dash-bg: radial-gradient(1200px 700px at 15% -10%, rgba(70, 140, 210, 0.12), rgba(70, 140, 210, 0) 60%), #070b12;
+  --dash-card: linear-gradient(180deg, rgba(22, 31, 45, 0.92), rgba(13, 19, 29, 0.92));
+  --dash-card-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="oled"] {
+  --dash-bg: #000000;
+  --dash-card: linear-gradient(180deg, #101113, #09090a);
+  --dash-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+html[data-theme="light"] {
+  --dash-bg: radial-gradient(1200px 700px at 15% -10%, rgba(47, 134, 198, 0.10), rgba(47, 134, 198, 0) 60%), #eef1f6;
+  --dash-card: #ffffff;
+  --dash-card-shadow: inset 0 0 0 1px var(--border), 0 10px 28px rgba(22, 34, 56, 0.09);
 }
