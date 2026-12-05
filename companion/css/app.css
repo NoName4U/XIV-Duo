@@ -875,11 +875,13 @@ html.wide #chat-status { flex-basis: 100%; min-height: 0; text-align: center; }
 html.wide #chat-status:empty { display: none; }
 
 /* job gauge above the game hotbar: one centred row of small parts (stacks, gauges, timers) */
-#job-gauge {
+#job-gauge, #hb-gauge {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 16px;
   padding: 2px 8px 0; flex: none;
 }
-#job-gauge.hidden { display: none; }
+#job-gauge.hidden, #hb-gauge.hidden { display: none; }
+/* custom bar: the gauge sits below the corner buttons */
+#hotbar-wrap:has(> #hb-gauge:not(.hidden)) { padding-top: 60px; }
 .jg-part { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
 .jg-label {
   font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
@@ -914,13 +916,13 @@ html.wide #chat-status:empty { display: none; }
 .jg-flag.on { color: #111; background: var(--g); box-shadow: 0 0 8px color-mix(in srgb, var(--g) 60%, transparent); }
 html[data-theme="light"] .jg-flag.on { color: #111; }
 @media (max-height: 560px) {
-  #job-gauge { gap: 4px 12px; padding-top: 0; }
+  #job-gauge, #hb-gauge { gap: 4px 12px; padding-top: 0; }
   .jg-label { font-size: 9px; line-height: 10px; }
   .jg-row { height: 14px; }
   .jg-pip { width: 11px; height: 11px; }
   .jg-bar { width: 84px; height: 8px; }
   .jg-flag { height: 20px; padding: 0 8px; }
 }
-html.wide #job-gauge { padding-top: 6px; gap: 8px 22px; }
+html.wide #job-gauge, html.wide #hb-gauge { padding-top: 6px; gap: 8px 22px; }
 html.wide .jg-pip { width: 15px; height: 15px; }
 html.wide .jg-bar { width: 130px; height: 10px; }

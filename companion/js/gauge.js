@@ -19,7 +19,9 @@
   };
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let lastSig = "", lastEl = null;
+  // drawn in two places: above the game hotbar (#job-gauge) and above the custom bar (#hb-gauge)
+  const SPOTS = ["job-gauge", "hb-gauge"];
+  const last = new WeakMap(); // element -> html it shows
 
   const enabled = () => localStorage.getItem(KEY) !== "off";
 
@@ -44,21 +46,25 @@
     return '<div class="jg-part jg-k-' + p.k + '" style="--g:' + c + '">' + head + '<span class="jg-row">' + body + "</span></div>";
   }
 
-  // draw (or clear) the gauge in #job-gauge; true if its size may have changed
+  // draw (or clear) the gauge in each spot that exists
   function paint() {
-    const el = document.getElementById("job-gauge");
-    if (!el) return;
     const s = window.__txState;
     const g = enabled() && s && s.loggedIn && s.gauge && Array.isArray(s.gauge.parts) && s.gauge.parts.length ? s.gauge : null;
     const html = g ? g.parts.map(part).join("") : "";
-    if (el === lastEl && html === lastSig) return;
-    const shapeBefore = el === lastEl ? shape(lastSig) : null;
-    lastEl = el; lastSig = html;
-    el.innerHTML = html;
-    el.classList.toggle("hidden", !g);
+    let reshaped = false;
+    SPOTS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = last.get(el);
+      if (prev === html) return;
+      if (prev !== undefined && shape(prev) !== shape(html)) reshaped = true;
+      last.set(el, html);
+      el.innerHTML = html;
+      el.classList.toggle("hidden", !g);
+    });
     // the hotbar below measures the space it has: tell it when the gauge appears, goes or
     // changes what it shows (not on every value change)
-    if (shapeBefore !== null && shapeBefore !== shape(html)) window.dispatchEvent(new Event("resize"));
+    if (reshaped) window.dispatchEvent(new Event("resize"));
   }
   // what the gauge looks like, without the values
   const shape = (html) => html.replace(/style="width:[^"]*"|<span class="jg-num">[^<]*<\/span>|jg-pip on|jg-flag on|<span class="jg-text">[^<]*<\/span>/g, "");
@@ -66,7 +72,7 @@
   window.JobGauge = {
     paint,
     get enabled() { return enabled(); },
-    set(on) { localStorage.setItem(KEY, on ? "on" : "off"); lastSig = "~"; paint(); window.dispatchEvent(new Event("resize")); },
+    set(on) { localStorage.setItem(KEY, on ? "on" : "off"); paint(); window.dispatchEvent(new Event("resize")); },
   };
   setInterval(paint, 100);
 })();

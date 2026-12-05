@@ -156,6 +156,7 @@
 
   function build() {
     wrap.innerHTML = `
+      <div id="hb-gauge" class="hidden"></div>
       <div id="hotbar-grid"></div>
       <button id="hb-gear" type="button" aria-label="${T("hb.tools.aria")}">⚙️</button>
       <button id="hb-split" type="button" aria-label="${T("hb.split.aria")}">◫</button>
@@ -171,6 +172,7 @@
       </div>`;
     grid = $("hotbar-grid");
     renderGrid();
+    if (window.JobGauge) window.JobGauge.paint();
     $("hb-gear").onclick = openTools;
     $("hb-split").onclick = toggleSplit;
 
@@ -637,11 +639,18 @@
       <p class="hb-pop-hint dim">${T("hb.tools.grid")}</p>
       <div class="hb-presets" id="hb-pop-presets"></div>
       <div class="divider"></div>
+      <button id="hb-pop-gauge" class="btn hb-pop-btn"></button>
       <button id="hb-pop-export" class="btn hb-pop-btn">${T("hb.tools.export")}</button>
       <button id="hb-pop-import" class="btn hb-pop-btn">${T("hb.tools.import")}</button>`;
     el.classList.remove("hidden");
     $("hb-pop-close").onclick = closeTools;
     $("hb-pop-edit").onclick = () => { editMode = !editMode; $("hb-pop-edit").textContent = editMode ? "✅ " + T("hb.tools.done") : "✏️ " + T("hb.tools.edit"); closeEditor(); renderGrid(); };
+    // job gauge above the bar: the same on/off setting as on the game hotbar
+    const gaugeBtn = $("hb-pop-gauge");
+    const gaugeLabel = () => { gaugeBtn.textContent = T("xhb.gauge") + ": " + T(window.JobGauge && window.JobGauge.enabled ? "xhb.wx.on" : "xhb.wx.off"); };
+    gaugeLabel();
+    gaugeBtn.onclick = () => { if (window.JobGauge) window.JobGauge.set(!window.JobGauge.enabled); gaugeLabel(); };
+    if (!window.JobGauge) gaugeBtn.classList.add("hidden");
     const cont = $("hb-pop-presets");
     Object.keys(PRESETS).forEach((k) => {
       const pr = PRESETS[k];

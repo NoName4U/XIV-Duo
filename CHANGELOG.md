@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.3
+
+- **Job gauge on the custom bar too.** Your job's gauge now also shows above the custom bar, at every grid size, updating live just like on the controller hotbar. Turn it on or off from the custom bar's ⚙️ menu ("Job gauge: On / Off"); it's the same setting as the one in the controller hotbar's ⋯ menu.
+
 ## v0.16.2
 
 - **The 32-slot custom bar is now a plain grid** like the other sizes, with each button's name shown: 8 across and 4 down on a wide screen, 4 across and 8 down on a tall one. Pick **8×4** under Grid in the ⚙️ menu. If you already chose the 32-slot size, your buttons carry over. The ⚙️ / ◫ / 🎮 buttons no longer cover the top row at this size.
