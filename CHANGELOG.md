@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.10
+
+- **Camera cone redrawn from scratch.** The old cone went flat and then faded in a straight line, and the eye picked out the point where the fade began as an "inner cone". The new cone is one light worked out pixel by pixel with smooth curves at every edge, so there are no inner lines: just a soft beam that fades at its sides and with distance.
+
 ## v0.10.9
 
 - **Really just one camera cone now.** Removed the darker shading band that was drawn along the cone's sides; on the map it looked like a second, straight-edged cone behind the soft one. The cone is now a single soft light that fades out at its sides and with distance.

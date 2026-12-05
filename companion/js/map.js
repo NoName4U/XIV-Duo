@@ -140,57 +140,36 @@
       const len = 150, dpr = this.dpr, key = C.cone + "|" + dpr;
       if (this._cone && this._cone.key === key) return this._cone;
       const n = Math.ceil(len * 2 * dpr);
-      const D = Math.PI / 180;
-      // One layer: radial fade (from..to colour) kept only where the angular profile says.
-      // profile: [degrees from "up" (negative = left), alpha 0..1], ascending.
-      const layer = (from, to, radial, profile) => {
-        const cv = document.createElement("canvas");
-        cv.width = cv.height = n;
-        const g = cv.getContext("2d");
-        g.scale(dpr, dpr); g.translate(len, len);
-        const rad = g.createRadialGradient(0, 0, 0, 0, 0, len);
-        for (const [pos, col] of radial(from, to)) rad.addColorStop(pos, col);
-        g.fillStyle = rad;
-        g.beginPath(); g.arc(0, 0, len, 0, Math.PI * 2); g.fill();
-        // Angular fade without conic gradients (not every Android WebView has them): a mask
-        // computed per pixel, as opaque as the profile says at that pixel's angle.
-        const alphaAt = (deg) => {
-          if (deg <= profile[0][0] || deg >= profile[profile.length - 1][0]) return 0;
-          for (let i = 1; i < profile.length; i++) {
-            const [d1, a1] = profile[i];
-            const [d0, a0] = profile[i - 1];
-            if (deg <= d1) return a0 + (a1 - a0) * (deg - d0) / (d1 - d0);
-          }
-          return 0;
-        };
-        const m = document.createElement("canvas");
-        m.width = m.height = n;
-        const mg = m.getContext("2d");
-        const img = mg.createImageData(n, n), px = img.data, c = n / 2;
-        for (let y = 0; y < n; y++) {
-          const dy = y + 0.5 - c;
-          for (let x = 0; x < n; x++) {
-            const dx = x + 0.5 - c;
-            // degrees from "up", negative to the left
-            const al = alphaAt(Math.atan2(dx, -dy) / D);
-            if (al > 0) px[(y * n + x) * 4 + 3] = Math.round(al * 255);
-          }
-        }
-        mg.putImageData(img, 0, 0);
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalCompositeOperation = "destination-in";
-        g.drawImage(m, 0, 0);
-        return cv;
-      };
-      // a single soft cone: brightest just past your marker, fading smoothly with distance,
-      // ~90 degrees wide with sides that fade out gradually (no hard edge, no outline)
-      const light = layer(C.cone, C.coneEnd,
-        (a, z) => [[0, z], [0.06, z], [0.16, a], [0.4, a], [1, z]],
-        [[-52, 0], [-30, 1], [30, 1], [52, 0]]);
       const cv = document.createElement("canvas");
       cv.width = cv.height = n;
       const g = cv.getContext("2d");
-      g.drawImage(light, 0, 0);
+      // the theme's cone colour, as plain numbers
+      g.fillStyle = C.cone; g.fillRect(0, 0, 1, 1);
+      const [cr, cg, cb, ca] = g.getImageData(0, 0, 1, 1).data;
+      g.clearRect(0, 0, 1, 1);
+      // One smooth light, worked out per pixel. Every fade is a "smootherstep" curve, which
+      // starts and ends with no visible corner, so the eye sees no inner cone or rim lines.
+      const ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
+      const HALF = 50, FADE = 34;                 // degrees: total half-width, soft part of it
+      const img = g.createImageData(n, n), px = img.data, c = n / 2, R = n / 2;
+      for (let y = 0; y < n; y++) {
+        const dy = y + 0.5 - c;
+        for (let x = 0; x < n; x++) {
+          const dx = x + 0.5 - c;
+          const r = Math.hypot(dx, dy) / R;
+          if (r >= 1) continue;
+          const deg = Math.abs(Math.atan2(dx, -dy)) * 180 / Math.PI;   // from "up"
+          if (deg >= HALF) continue;
+          const ang = ss((HALF - deg) / FADE);
+          // starts just past your marker (so its hole stays clear), fades out with distance
+          const rad = ss((r - 0.06) / 0.12) * (1 - ss((r - 0.2) / 0.8));
+          const al = ang * rad;
+          if (al <= 0) continue;
+          const i = (y * n + x) * 4;
+          px[i] = cr; px[i + 1] = cg; px[i + 2] = cb; px[i + 3] = Math.round(al * ca);
+        }
+      }
+      g.putImageData(img, 0, 0);
       this._cone = { canvas: cv, len, key };
       return this._cone;
     }
