@@ -29,6 +29,7 @@
     if (p.mapCoords) {
       $("coords").textContent = p.mapCoords.x.toFixed(1) + ", " + p.mapCoords.y.toFixed(1);
       minimap.loadImage(state ? state.zone && state.zone.id : null);
+      minimap.setRotation(p.rot);
       minimap.render(p.mapCoords);
     } else {
       $("coords").textContent = "--.--, --.--";
@@ -131,6 +132,8 @@
         const zn = state && state.zone ? state.zone.name : "";
         minimap.setPois(s.pois.map((q) => (q.name === zn ? Object.assign({}, q, { name: "" }) : q)));
       } // jogo: pois do estado; ausente => fallback xivapi
+      minimap.setLive(s.live);
+      minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
       $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");
       $("map-name").textContent = s.map ? s.map.name : "";

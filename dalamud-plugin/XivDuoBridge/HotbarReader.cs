@@ -148,10 +148,15 @@ public sealed unsafe class HotbarReader
         AppendWxhb(sb, "_ActionDoubleCrossR");
         sb.Append(']');
 
-        // Which trigger is held right now (LT / RT / both), so the app can light up that side.
-        var flags = module->CrossHotbarFlags;
-        var held = (flags & CrossHotbarFlags.LeftSideFocus) != 0 ? "L"
-                 : (flags & CrossHotbarFlags.RightSideFocus) != 0 ? "R" : "";
+        // Which bar the controller is using right now, so the app can light up that part:
+        // "WL"/"WR" = WXHB (double-tap and hold LT / RT), "L"/"R" = LT / RT held.
+        // Raw bits (CrossHotbarFlags): 1<<10 WXHBLeftFocus, 1<<14 WXHBRightFocus, 1<<2|1<<4 left
+        // toggle/hold focus, 1<<3|1<<5 right. WXHB is checked first: it can come with a side flag.
+        var flags = (int)module->CrossHotbarFlags;
+        var held = (flags & (1 << 10)) != 0 ? "WL"
+                 : (flags & (1 << 14)) != 0 ? "WR"
+                 : (flags & ((1 << 2) | (1 << 4))) != 0 ? "L"
+                 : (flags & ((1 << 3) | (1 << 5))) != 0 ? "R" : "";
         if (held.Length > 0) sb.Append(",\"held\":\"").Append(held).Append('"');
 
         sb.Append(",\"cd\":{");

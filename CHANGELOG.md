@@ -2,6 +2,20 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.0
+
+**Hotbar**
+- **The top row (WXHB) now lights up** when you double-tap and hold LT or RT, just like the LT / RT sections do when you hold a trigger. The app now reads the game's WXHB state, not only the normal trigger hold.
+
+**Map: smooth and closer to the in-game minimap**
+- **Smooth movement.** The map is now drawn every frame (60 per second) instead of only when the game sends an update (5 per second); your marker glides between updates instead of jumping. Dragging and pinch-zooming respond instantly.
+- **Sharp on high-resolution screens** (phones, the Retroid Duo): the map is drawn at the screen's full pixel density.
+- **The game's own map icons** for aetherytes, shops, gates and other points, instead of plain shapes.
+- **Live markers** that update as you play: quest and FATE markers, your map flag, gathering points and treasure-map markers.
+- **Party members** appear as blue dots.
+- **Your marker is an arrow** that points the way your character is facing.
+- Map colours follow the chosen theme.
+
 ## v0.9.0
 
 **Themes.** Pick one in **Settings → Theme**; it switches right away and is remembered on that device.

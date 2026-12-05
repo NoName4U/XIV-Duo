@@ -5,23 +5,37 @@
   "use strict";
 
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
-  const ROOT = getComputedStyle(document.documentElement);
-  const gv = (name) => ROOT.getPropertyValue(name).trim();
-  const MAP_BG = gv("--map-bg");
-  const MAP_GRID = gv("--map-grid");
-  const MAP_GRID_SUB = gv("--map-grid-sub");
-  const MAP_LABEL = gv("--map-label");
-  const MAP_PIN = gv("--map-pin");
-  const MAP_PIN_STROKE = gv("--map-pin-stroke");
-  const MAP_EMPTY = gv("--map-empty");
-  const MAP_OFFLINE = gv("--map-offline");
+  // Colours come from css/tokens.css; re-read when the theme (html[data-theme]) changes.
+  let C = {};
+  function readColors() {
+    const r = getComputedStyle(document.documentElement);
+    const g = (n) => r.getPropertyValue(n).trim();
+    C = {
+      bg: g("--map-bg"), grid: g("--map-grid"), label: g("--map-label"), pin: g("--map-pin"),
+      pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
+      commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
+      halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
+    };
+  }
+  readColors();
+  new MutationObserver(() => { readColors(); if (window.__txMap) window.__txMap.dirty = true; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  // tokens de ponto de interesse (css/tokens.css)
-  const POI_AETHERYTE = gv("--poi-aetheryte");
-  const POI_COMMERCE = gv("--poi-commerce");
-  const POI_DEFAULT = gv("--poi-default");
-  const MAP_LABEL_INK = gv("--map-label-ink");
-  const MAP_LABEL_HALO = gv("--map-label-halo");
+  // Game marker icons (same icon server as the hotbar). Cached per icon id; null while loading.
+  const ICONS = new Map();
+  function markerIcon(id, onReady) {
+    id = id | 0;
+    if (id <= 0) return null;
+    if (ICONS.has(id)) { const v = ICONS.get(id); return v && v.ok ? v.img : null; }
+    const n = String(id).padStart(6, "0");
+    const img = new Image();
+    const v = { img, ok: false };
+    ICONS.set(id, v);
+    img.onload = () => { v.ok = true; onReady(); };
+    img.onerror = () => { ICONS.set(id, { ok: false }); };
+    img.src = "https://xivapi.com/i/" + n.slice(0, 3) + "000/" + n + ".png";
+    return null;
+  }
 
   const POI_TIMEOUT_MS = 8000;
   const POI_LIMIT = 100;
@@ -80,8 +94,107 @@
       this.pois = null; // marcadores da zona atual (null = ainda não carregados; [] = nenhum)
       this.poiSource = null; // "game" | "api" | null — fonte dos this.pois (jogo ou fallback xivapi)
 
+      // smooth drawing: the game sends ~5 updates/s; the map is drawn every animation frame
+      // and the player glides between updates.
+      this.target = null;      // newest player coords from the game
+      this.disp = null;        // drawn player coords (eases toward target)
+      this.rot = null;         // player facing (radians, 0 = south)
+      this.dispRot = null;
+      this.live = [];          // quest / flag / gathering markers (state.live)
+      this.party = [];         // party members with mapCoords
+      this.dirty = true;
+      this.vw = 0; this.vh = 0; this.dpr = 1;
+      this.lastFrame = 0;
+      window.__txMap = this;
+
       this.bindHUD();
       this.bindInput();
+      const loop = (t) => { this.frame(t); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }
+
+    setLive(list) { this.live = Array.isArray(list) ? list : []; this.dirty = true; }
+    setParty(list) { this.party = Array.isArray(list) ? list.filter((m) => m && m.mapCoords) : []; this.dirty = true; }
+    setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
+
+    // Size the canvas to its box at the screen's pixel density (sharp on phones / the Duo).
+    fitCanvas() {
+      const c = this.canvas, box = c.parentElement;
+      if (!box) return false;
+      const side = Math.floor(Math.min(box.clientWidth, box.clientHeight));
+      if (side <= 0) return false;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      if (side !== this.vw || dpr !== this.dpr) {
+        this.vw = this.vh = side; this.dpr = dpr;
+        c.style.width = side + "px"; c.style.height = side + "px";
+        c.width = Math.round(side * dpr); c.height = Math.round(side * dpr);
+        this.dirty = true;
+      }
+      return true;
+    }
+
+    frame(t) {
+      const c = this.canvas;
+      if (document.hidden || !c.offsetParent) { this.lastFrame = t; return; } // tab not shown: no work
+      if (!this.fitCanvas()) return;
+      const dt = Math.min(0.1, this.lastFrame ? (t - this.lastFrame) / 1000 : 0.016);
+      this.lastFrame = t;
+      const moving = this.step(dt);
+      if (!moving && !this.dirty) return;
+      this.dirty = false;
+      try { this.renderInner(); } catch (e) {
+        this.errCount = (this.errCount || 0) + 1;
+        if (this.errCount <= 5) this.jserr("render #" + this.errCount + ": " + (e && e.stack ? e.stack : e));
+      }
+    }
+
+    // Advance the player marker and the camera by dt seconds; true while still moving.
+    step(dt) {
+      let moving = false;
+      const ease = (rate) => 1 - Math.exp(-dt * rate);
+      if (this.target) {
+        if (!this.disp) this.disp = { x: this.target.x, y: this.target.y };
+        const k = ease(9);
+        const dx = this.target.x - this.disp.x, dy = this.target.y - this.disp.y;
+        if (Math.abs(dx) + Math.abs(dy) > 0.002) { this.disp.x += dx * k; this.disp.y += dy * k; moving = true; }
+        else { this.disp.x = this.target.x; this.disp.y = this.target.y; }
+      } else this.disp = null;
+      if (this.rot != null) {
+        if (this.dispRot == null) this.dispRot = this.rot;
+        let d = this.rot - this.dispRot;
+        d = Math.atan2(Math.sin(d), Math.cos(d)); // shortest way round
+        if (Math.abs(d) > 0.002) { this.dispRot += d * ease(14); moving = true; } else this.dispRot = this.rot;
+      }
+
+      const p = this.disp;
+      if (p) {
+        if (this.autoFrame && this.buf.length >= 4) {
+          let mx = 0, my = 0;
+          for (const b of this.buf) { mx += b.x; my += b.y; }
+          mx /= this.buf.length; my /= this.buf.length;
+          let dev = 0;
+          for (const b of this.buf) dev = Math.max(dev, Math.abs(b.x - mx) * (this.SF.x / 2), Math.abs(b.y - my) * (this.SF.y / 2));
+          const target = Math.min(2.5, Math.max(ZOOM_MIN, 600 / Math.max(dev, 60)));
+          const k = ease(0.65);
+          const ds = (target - this.scale) * k, dx = (mx - this.cx) * ease(0.8), dy = (my - this.cy) * ease(0.8);
+          this.scale += ds; this.cx += dx; this.cy += dy;
+          if (Math.abs(ds) > 0.0005 || Math.abs(dx) + Math.abs(dy) > 0.001) moving = true;
+        } else if (this.follow) {
+          if (this.cx !== p.x || this.cy !== p.y) moving = true;
+          this.cx = p.x; this.cy = p.y;
+        } else if (this.manualAnchor) {
+          // explore mode: the view moves with the player, keeping the same spot on screen
+          this.cx += p.x - this.manualAnchor.x;
+          this.cy += p.y - this.manualAnchor.y;
+        }
+        this.manualAnchor = { x: p.x, y: p.y };
+        this.lastCoords = p;
+      } else {
+        this.manualAnchor = null;
+        this.lastCoords = null;
+      }
+      this.clamp();
+      return moving;
     }
 
     // Carrega (de forma assíncrona) o mapa da zona informada. Fire-and-forget: o render
@@ -218,6 +331,7 @@
         this.imgH = img.naturalHeight || 100;
         this.SF = (resolved && resolved.sf) ? resolved.sf : { x: 100, y: 100 };
         this.buf = []; this.manualAnchor = null; if (this.autoFrame) { this.scale = ZOOM_MIN; }
+        this.dirty = true;
       }
     }
 
@@ -302,7 +416,7 @@
 
     clamp() {
       const c = this.canvas;
-      const W = c.width, H = c.height;
+      const W = this.vw || c.width, H = this.vh || c.height;
       const iw = this.imgW, ih = this.imgH;
       const fit = Math.min(W / iw, H / ih);
       const s_eff = this.scale * fit;
@@ -322,9 +436,10 @@
     // Muda o zoom, opcionalmente fixando o ponto da tela (aboutX, aboutY) sobre o
     // mesmo ponto do mapa (zoom em torno do cursor/dedo).
     setScale(next, aboutX, aboutY) {
+      this.dirty = true;
       next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
       const c = this.canvas;
-      const W = c.width, H = c.height;
+      const W = this.vw || c.width, H = this.vh || c.height;
       const iw = this.imgW, ih = this.imgH;
       const fit = this.img ? Math.min(W / iw, H / ih) : Math.min(W / iw, H / ih);
       if (aboutX == null) {
@@ -350,17 +465,18 @@
     // (autoFrame ligado; se desligado antes, mantém-se a ancora manual que anda com o player)
     zoomIn() {
       if (!this.autoFrame && !this.follow) this.mode = "explore";
-      this.setScale(this.scale * ZOOM_STEP, this.canvas.width / 2, this.canvas.height / 2);
+      this.setScale(this.scale * ZOOM_STEP, this.vw / 2, this.vh / 2);
     }
 
     zoomOut() {
       if (!this.autoFrame && !this.follow) this.mode = "explore";
-      this.setScale(this.scale / ZOOM_STEP, this.canvas.width / 2, this.canvas.height / 2);
+      this.setScale(this.scale / ZOOM_STEP, this.vw / 2, this.vh / 2);
     }
 
     // ◎ ciclo de modos: AUTO (enquadra onde você anda) -> SEGUIR (jogador centrado) -> EXPLORAR.
     // pan/zoom ± também caem em EXPLORAR.
     toggleFollow() {
+      this.dirty = true;
       if (this.autoFrame) {
         this.autoFrame = false; this.follow = true; this.mode = "follow";
       } else if (this.follow) {
@@ -383,10 +499,11 @@
 
     // Arrasta o viewport (dx,dy em px de tela). Desliga o follow: o usuário assumiu o centro.
     pan(dx, dy) {
+      this.dirty = true;
       this.follow = false; this.autoFrame = false; this.mode = "explore";
       const c = this.canvas;
       const iw = this.imgW, ih = this.imgH;
-      const fit = this.img ? Math.min(c.width / iw, c.height / ih) : Math.min(c.width / iw, c.height / ih);
+      const fit = Math.min(this.vw / iw, this.vh / ih);
       const s_eff = this.scale * fit;
       this.cx -= dx * (2 / this.SF.x) * (2048 / iw) / s_eff;
       // Y_FLIP: coord cresce para o sul (baixo da tela). Arrastar o dedo p/ baixo (dy>0)
@@ -397,13 +514,19 @@
       this.syncFollowBtn();
     }
 
+    // Called for every game update: remember where the player is; frame() draws.
     render(mapCoords) {
-      try {
-        this.renderInner(mapCoords);
-      } catch (e) {
-        this.errCount = (this.errCount || 0) + 1;
-        if (this.errCount <= 5) this.jserr("render #" + this.errCount + ": " + (e && e.stack ? e.stack : e));
+      this.dirty = true;
+      if (!mapCoords) { this.target = null; return; }
+      const pt = { x: mapCoords.x, y: mapCoords.y };
+      if (this.lastPos && Math.abs(pt.x - this.lastPos.x) + Math.abs(pt.y - this.lastPos.y) > 25) {
+        // teleport: jump instead of gliding across the map
+        this.buf = []; this.cx = pt.x; this.cy = pt.y; this.disp = { x: pt.x, y: pt.y };
       }
+      this.lastPos = pt;
+      this.target = pt;
+      this.buf.push(pt);
+      if (this.buf.length > 90) this.buf.shift();
     }
 
     jserr(m) {
@@ -411,64 +534,34 @@
       if (window.console && console.warn) console.warn("MAP " + m);
     }
 
-    renderInner(mapCoords) {
-      const c = this.canvas, ctx = this.ctx, W = c.width, H = c.height;
-      ctx.clearRect(0, 0, W, H);
+    renderInner() {
+      const c = this.canvas, ctx = this.ctx, W = this.vw, H = this.vh, dpr = this.dpr;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels
 
       const iw = this.imgW, ih = this.imgH;
-      const fit = this.img ? Math.min(W / iw, H / ih) : Math.min(W / iw, H / ih);
+      const fit = Math.min(W / iw, H / ih);
       const s_eff = this.scale * fit;
-
-      if (mapCoords) {
-        const pt = { x: mapCoords.x, y: mapCoords.y };
-        if (this.lastPos && Math.abs(pt.x - this.lastPos.x) + Math.abs(pt.y - this.lastPos.y) > 25) { this.buf = []; this.cx = pt.x; this.cy = pt.y; } // teleporte re-ancora
-        this.lastPos = pt;
-        this.buf.push(pt);
-        if (this.buf.length > 90) this.buf.shift();
-        if (this.autoFrame && this.buf.length >= 4) {
-          let mx = 0, my = 0;
-          for (const b of this.buf) { mx += b.x; my += b.y; }
-          mx /= this.buf.length; my /= this.buf.length;
-          let dev = 0;
-          for (const b of this.buf) dev = Math.max(dev, Math.abs(b.x - mx) * (this.SF.x / 2), Math.abs(b.y - my) * (this.SF.y / 2)); // spread em px
-          // alvo: ver ~600px de textura do andar de 90s; clampado a um zoom local baixo por pedido do dono
-          const target = Math.min(2.5, Math.max(ZOOM_MIN, 600 / Math.max(dev, 60)));
-          this.scale += (target - this.scale) * 0.12;
-          this.cx += (mx - this.cx) * 0.15;
-          this.cy += (my - this.cy) * 0.15;
-        } else if (this.follow) {
-          this.cx = mapCoords.x;
-          this.cy = mapCoords.y;
-        } else if (this.manualAnchor) {
-          // modo manual: o centro anda com o player mantendo a posição relativa na tela (pino nunca sai/para)
-          this.cx += mapCoords.x - this.manualAnchor.x;
-          this.cy += mapCoords.y - this.manualAnchor.y;
-        }
-        this.manualAnchor = { x: mapCoords.x, y: mapCoords.y };
-        this.lastCoords = pt;
-      } else {
-        this.manualAnchor = null;
-        this.lastCoords = null; // sem dados: sem pino (evita fantasma congelado no logout)
-      }
-      this.clamp();
 
       const cx_img = this.xImg(this.cx);
       const cy_img = this.yImg(this.cy);
 
       ctx.save();
-      ctx.setTransform(s_eff, 0, 0, s_eff, W / 2 - s_eff * cx_img, H / 2 - s_eff * cy_img);
+      ctx.setTransform(dpr * s_eff, 0, 0, dpr * s_eff, dpr * (W / 2 - s_eff * cx_img), dpr * (H / 2 - s_eff * cy_img));
+      ctx.imageSmoothingQuality = "high";
 
       if (this.img) {
         ctx.globalAlpha = 0.9;
         ctx.drawImage(this.img, 0, 0, iw, ih);
         ctx.globalAlpha = 1;
       } else {
-        ctx.fillStyle = MAP_BG;
+        ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, iw, ih);
       }
 
       // grade: linha a cada 10 unidades de coord de mapa, recortada pelos limites do canvas
-      ctx.strokeStyle = MAP_GRID;
+      ctx.strokeStyle = C.grid;
       ctx.lineWidth = 1 / s_eff;
       const gridMax = Math.ceil(Math.max(this.imgXToCoord(iw), 100) / GRID_STEP) * GRID_STEP;
       for (let m = 0; m <= gridMax; m += GRID_STEP) {
@@ -480,7 +573,7 @@
       ctx.restore();
 
       // rótulos 0/10/.../100 nas linhas maiores, tamanho fixo na tela, só o que couber no recorte
-      ctx.fillStyle = MAP_LABEL;
+      ctx.fillStyle = C.label;
       ctx.font = "12px sans-serif";
       ctx.textBaseline = "middle";
       for (let m = 0; m <= gridMax; m += GRID_STEP) {
@@ -497,94 +590,102 @@
       }
       ctx.textAlign = "start";
 
-      // pontos de interesse: mesma projeção do pino do player (xImg/yImg),
-      // desenhados antes dele; v1 puramente visual, sem hit-testing/toque
-      if (this.pois && this.img) {
-        for (const p of this.pois) {
-          // Docs XIVAPI: px do doc = topo-esquerda igual ao nosso (eixo Y medido: marcador X=804 a ~8px do
-          // player em modo direto). Y do doc (FishingSpot-style) é origem INFERIOR -> yImg trata o norte;
-          // mantemos cy direto como no X e o Y_FLIP do pipeline cuida da tela.
-          // p.x/p.y are GAME COORDINATES in every source now (plugin converts with SizeFactor +
-          // AgentMap offsets; the xivapi fallback is converted at load time with the row's offset).
-          const cx = p.x, cy = p.y;
-          const px = this.xImg(cx);
-          const py = this.yImg(cy);
-          const sx = W / 2 + (px - cx_img) * s_eff;
-          const sy = H / 2 + (py - cy_img) * s_eff;
-          const kind = POI_AETHERYTE_ICONS.has(p.icon) ? "aetheryte"
-            : POI_AETHERNET_ICONS.has(p.icon) ? "aethernet"
-            : POI_DISTRICT_ICONS.has(p.icon) ? "district" : "default";
-          // tamanho dinâmico: no zoom 1 o POI é quase o pino do jogador (10px) e cresce com o zoom
-          const base = kind === "aetheryte" ? 9 : (kind === "aethernet" ? 8 : 7);
-          const r = Math.min(28, base * (0.95 + 0.45 * (this.scale - 1)));
-          if (sx < -r - 8 || sx > W + r + 8 || sy < -r - 8 || sy > H + r + 8) continue;
-          const col = kind === "aetheryte" ? POI_AETHERYTE
-            : (kind === "default" ? POI_DEFAULT : POI_COMMERCE);
+      // Markers: the zone's fixed points (pois) and the ones that change while you play (live:
+      // quests, flag, gathering). Drawn with the game's own icon; a simple shape until it loads.
+      const proj = (x, y) => [W / 2 + (this.xImg(x) - cx_img) * s_eff, H / 2 + (this.yImg(y) - cy_img) * s_eff];
+      const redraw = () => { this.dirty = true; };
+      const drawMarker = (p, isLive) => {
+        const [sx, sy] = proj(p.x, p.y);
+        const kind = POI_AETHERYTE_ICONS.has(p.icon) ? "aetheryte"
+          : POI_AETHERNET_ICONS.has(p.icon) ? "aethernet"
+          : POI_DISTRICT_ICONS.has(p.icon) ? "district" : "default";
+        // icon size grows a little with zoom, like the in-game map
+        const size = Math.max(16, Math.min(36, (isLive ? 24 : 20) * (0.9 + 0.22 * (this.scale - 1))));
+        const r = size / 2;
+        if (sx < -size || sx > W + size || sy < -size || sy > H + size) return;
+        const img = markerIcon(p.icon, redraw);
+        if (img) {
+          ctx.drawImage(img, sx - r, sy - r, size, size);
+        } else {
+          const rr = r * 0.6;
           ctx.beginPath();
           if (kind === "aetheryte") {
-            // losango (cristal)
-            ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r, sy);
-            ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r, sy); ctx.closePath();
+            ctx.moveTo(sx, sy - rr); ctx.lineTo(sx + rr, sy); ctx.lineTo(sx, sy + rr); ctx.lineTo(sx - rr, sy); ctx.closePath();
           } else if (kind === "district") {
-            // triângulo (marcador de alvo/NPC como no jogo)
-            ctx.moveTo(sx, sy + r); ctx.lineTo(sx - r, sy - r); ctx.lineTo(sx + r, sy - r); ctx.closePath();
-          } else if (kind === "aethernet") {
-            // estrela de 4 pontas (nó de aethernet)
-            ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.38, sy - r * 0.38); ctx.lineTo(sx + r, sy);
-            ctx.lineTo(sx + r * 0.38, sy + r * 0.38); ctx.lineTo(sx, sy + r);
-            ctx.lineTo(sx - r * 0.38, sy + r * 0.38); ctx.lineTo(sx - r, sy);
-            ctx.lineTo(sx - r * 0.38, sy - r * 0.38); ctx.closePath();
+            ctx.moveTo(sx, sy + rr); ctx.lineTo(sx - rr, sy - rr); ctx.lineTo(sx + rr, sy - rr); ctx.closePath();
           } else {
-            ctx.arc(sx, sy, r * 0.8, 0, Math.PI * 2);
+            ctx.arc(sx, sy, rr * 0.8, 0, Math.PI * 2);
           }
-          ctx.fillStyle = col;
+          ctx.fillStyle = kind === "aetheryte" ? C.aetheryte : (kind === "default" ? C.def : C.commerce);
           ctx.fill();
-          ctx.lineWidth = kind === "default" ? 1 : 1.5;
-          ctx.strokeStyle = MAP_PIN_STROKE;
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = C.pinStroke;
           ctx.stroke();
-          // label embaixo do marcador: fade progressivo com o zoom (invisível no zoom-out,
-          // legível conforme aproxima) — não polui a vista geral
-          const nm = p.label || p.name ||
-            (kind === "aetheryte" ? T("map.label.aetheryte") : kind === "aethernet" ? T("map.label.aethernet") : "");
-          if (nm) {
-            const a = 0.38 + 0.62 * Math.min(1, Math.max(0, (this.scale - 1) / 1.4));
-            if (a > 0.04) {
-              ctx.save();
-              ctx.globalAlpha = a;
-              ctx.font = Math.round(9 + 3 * (this.scale - 1)) + "px sans-serif";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "top";
-              const lx = sx, ly = sy + r + 3;
-              ctx.lineWidth = 3;
-              ctx.strokeStyle = MAP_LABEL_HALO;
-              ctx.strokeText(nm, lx, ly);
-              ctx.fillStyle = MAP_LABEL_INK;
-              ctx.fillText(nm, lx, ly);
-              ctx.restore();
-            }
-          }
         }
+        // name under the marker, fading in as you zoom (keeps the overview clean)
+        const nm = p.label || p.name ||
+          (kind === "aetheryte" ? T("map.label.aetheryte") : kind === "aethernet" ? T("map.label.aethernet") : "");
+        if (nm && !isLive) {
+          const a = 0.38 + 0.62 * Math.min(1, Math.max(0, (this.scale - 1) / 1.4));
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.font = "600 " + Math.round(10 + 2.5 * (this.scale - 1)) + "px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.lineWidth = 3;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = C.halo;
+          ctx.strokeText(nm, sx, sy + r + 2);
+          ctx.fillStyle = C.ink;
+          ctx.fillText(nm, sx, sy + r + 2);
+          ctx.restore();
+        }
+      };
+      if (this.img) {
+        if (this.pois) for (const p of this.pois) drawMarker(p, false);
+        for (const p of this.live) drawMarker(p, true);
       }
 
-      // pino do player: projeta SEMPRE que houver coords (mesmo com auto/follow desligados)
-      if (this.lastCoords) {
-        const px = this.xImg(this.lastCoords.x);
-        const py = this.yImg(this.lastCoords.y);
-        const sx = W / 2 + (px - cx_img) * s_eff;
-        const sy = H / 2 + (py - cy_img) * s_eff;
+      // party members: small blue dots, like the in-game minimap
+      for (const m of this.party) {
+        const [sx, sy] = proj(m.mapCoords.x, m.mapCoords.y);
+        if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
         ctx.beginPath();
-        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
-        ctx.fillStyle = MAP_PIN;
+        ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = C.party;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = MAP_PIN_STROKE;
+        ctx.strokeStyle = C.pinStroke;
         ctx.stroke();
+      }
+
+      // you: an arrow pointing where your character faces (a dot when facing is unknown)
+      if (this.lastCoords) {
+        const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.lineWidth = 2;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = C.pinStroke;
+        ctx.fillStyle = C.pin;
+        if (this.dispRot != null) {
+          // game: 0 = facing south (+Z, down on the map); canvas arrow is drawn pointing up
+          ctx.rotate(Math.PI - this.dispRot);
+          ctx.beginPath();
+          ctx.moveTo(0, -13); ctx.lineTo(9, 9); ctx.lineTo(0, 4); ctx.lineTo(-9, 9); ctx.closePath();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
 
       // status do mapa online (badge discreto em um canto, definido uma única vez por zona)
       if (this.poiSource === "api") {
         // fallback do xivapi (fora do jogo): aviso discreto, acima do badge de status
-        ctx.fillStyle = MAP_OFFLINE;
+        ctx.fillStyle = C.offline;
         ctx.font = "12px sans-serif";
         ctx.textAlign = "end";
         ctx.textBaseline = "bottom";
@@ -600,7 +701,7 @@
     }
 
     drawBadge(ctx, W, H, text) {
-      ctx.fillStyle = MAP_OFFLINE;
+      ctx.fillStyle = C.offline;
       ctx.font = "16px sans-serif";
       ctx.textAlign = "end";
       ctx.textBaseline = "bottom";
@@ -637,8 +738,9 @@
           pinch = true;
           pinchD0 = dist(e.touches[0], e.touches[1]);
           pinchScale = this.scale;
-          pinchMx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-          pinchMy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const rc = c.getBoundingClientRect();
+          pinchMx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rc.left;
+          pinchMy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rc.top;
         } else {
           panX = e.touches[0].clientX;
           panY = e.touches[0].clientY;

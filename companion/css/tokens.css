@@ -77,6 +77,7 @@
   --map-grid-sub: rgba(255, 255, 255, 0.08);
   --map-label: rgba(216, 227, 243, 0.5);
   --map-pin: #ffcc44;
+  --map-party: #5fb4ff;
   --map-pin-stroke: #1c1c1c;
   --map-empty: rgba(216, 227, 243, 0.35);
   --map-offline: rgba(110, 198, 245, 0.45);

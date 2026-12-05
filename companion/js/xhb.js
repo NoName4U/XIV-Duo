@@ -291,7 +291,9 @@
     });
     const held = x && x.held ? x.held : "";
     wrap.querySelectorAll(".xhb-half").forEach((h) => {
-      h.classList.toggle("held", (held === "L" && h.dataset.key === "lt") || (held === "R" && h.dataset.key === "rt"));
+      const k = h.dataset.key;
+      h.classList.toggle("held", (held === "L" && k === "lt") || (held === "R" && k === "rt") ||
+        (held === "WL" && k === "wxl") || (held === "WR" && k === "wxr"));
     });
   }
 

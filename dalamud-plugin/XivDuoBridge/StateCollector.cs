@@ -70,7 +70,7 @@ public sealed class StateCollector
             AppendZoneAndMap(sb, player);
             AppendPlayer(sb, player);
             AppendTarget(sb, player);
-            AppendParty(sb);
+            AppendParty(sb, player);
             AppendCooldowns(sb);
             if (_chat != null) sb.Append(",\"chat\":").Append(_chat.SnapshotJson());
         }
@@ -85,8 +85,100 @@ public sealed class StateCollector
         }
 
         sb.Append(",\"pois\":").Append(BuildPoisJson());
+        sb.Append(",\"live\":").Append(BuildLiveMarkersJson());
         sb.Append('}');
         return sb.ToString();
+    }
+
+    private string _liveJson = "[]";
+    private long _liveAt;
+
+    /// <summary>
+    /// Markers that come and go while you play, refreshed twice a second: quest / FATE / event
+    /// markers, the flag you placed, gathering points and temporary markers (e.g. treasure maps).
+    /// Same format as pois: {x, y, icon, name} in map coordinates.
+    /// </summary>
+    private unsafe string BuildLiveMarkersJson()
+    {
+        if (!_clientState.IsLoggedIn) return "[]";
+        var now = Environment.TickCount64;
+        if (now - _liveAt < 500) return _liveJson;
+        _liveAt = now;
+        try
+        {
+            var agentPtr = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+            if (agentPtr == null) return _liveJson = "[]";
+            var sb = new System.Text.StringBuilder(4096);
+            sb.Append('[');
+            int n = 0;
+            var seen = new System.Collections.Generic.HashSet<string>();
+            float sf = agentPtr->CurrentMapSizeFactor == 0 ? 100f : agentPtr->CurrentMapSizeFactor;
+            float offX = agentPtr->CurrentOffsetX, offY = agentPtr->CurrentOffsetY;
+            var mapId = agentPtr->CurrentMapId;
+
+            // quests, FATEs, levequests... (the game's event marker list)
+            try
+            {
+                ref var evs = ref agentPtr->EventMarkers;
+                int ec = (int)evs.Count;
+                for (int i = 0; i < ec && n < 200; i++)
+                {
+                    var m = evs[i];
+                    if (m.MapId != mapId || m.IconId == 0) continue;
+                    if (m.Position.X == 0f && m.Position.Z == 0f) continue;
+                    float cx = 0.02f * offX + 2048f / sf + 0.02f * m.Position.X + 1f;
+                    float cy = 0.02f * offY + 2048f / sf + 0.02f * m.Position.Z + 1f;
+                    if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) continue;
+                    string label = "";
+                    try { if (m.TooltipString != null && m.TooltipString->StringLength > 0) label = m.TooltipString->ToString(); } catch { }
+                    AddPoi(sb, ref n, seen, cx, cy, m.IconId, label);
+                }
+            }
+            catch { }
+
+            // map flag (<flag>)
+            try
+            {
+                if (agentPtr->FlagMarkerCount > 0)
+                {
+                    var f = agentPtr->FlagMapMarkers[0];
+                    if (f.MapId == mapId)
+                    {
+                        var mapRow = _dataManager.GetExcelSheet<Map>().GetRowOrDefault(mapId);
+                        if (mapRow != null)
+                        {
+                            var mc = Dalamud.Utility.MapUtil.WorldToMap(new Vector2(f.XFloat, f.YFloat), mapRow.Value);
+                            AddPoi(sb, ref n, seen, mc.X, mc.Y, f.MapMarker.IconId != 0 ? f.MapMarker.IconId : 60561u, "");
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // gathering points shown on the minimap, and temporary markers
+            try
+            {
+                foreach (ref var g in agentPtr->MiniMapGatheringMarkers)
+                {
+                    if (g.ShouldRender == 0) continue;
+                    var b = g.MapMarker;
+                    EmitBaseMarker(sb, ref b, sf, offX, offY, ref n, seen);
+                }
+                for (int i = 0; i < agentPtr->TempMapMarkerCount && i < agentPtr->TempMapMarkers.Length; i++)
+                {
+                    var b = agentPtr->TempMapMarkers[i].MapMarker;
+                    EmitBaseMarker(sb, ref b, sf, offX, offY, ref n, seen);
+                }
+            }
+            catch { }
+
+            sb.Append(']');
+            return _liveJson = sb.ToString();
+        }
+        catch
+        {
+            return _liveJson = "[]";
+        }
     }
 
     private void AppendZoneAndMap(System.Text.StringBuilder sb, IPlayerCharacter player)
@@ -139,6 +231,8 @@ public sealed class StateCollector
           .Append(",\"z\":").Append(Fmt(pos.Z)).Append("},");
 
         sb.Append("\"mapCoords\":").Append(MapCoords(pos));
+        // facing in radians (0 = south / +Z, pi = north), for the arrow on the map
+        sb.Append(",\"rot\":").Append(Fmt(player.Rotation));
         sb.Append("},");
     }
 
@@ -178,7 +272,7 @@ public sealed class StateCollector
         }
     }
 
-    private void AppendParty(System.Text.StringBuilder sb)
+    private void AppendParty(System.Text.StringBuilder sb, IPlayerCharacter self)
     {
         sb.Append("\"party\":[");
         var first = true;
@@ -196,6 +290,10 @@ public sealed class StateCollector
                 sb.Append("\"hp\":").Append(member.CurrentHP).Append(",\"maxHp\":").Append(member.MaxHP).Append(',');
                 sb.Append("\"mp\":").Append(member.CurrentMP).Append(",\"maxMp\":").Append(member.MaxMP).Append(',');
                 sb.Append("\"online\":").Append(member.MaxHP > 0 ? "true" : "false");
+                // where they are on the map (only when they are in this zone and loaded nearby)
+                var go = member.GameObject;
+                if (go != null && go.GameObjectId != self.GameObjectId)
+                    sb.Append(",\"mapCoords\":").Append(MapCoords(go.Position));
                 sb.Append('}');
             }
         }
@@ -359,32 +457,7 @@ public sealed class StateCollector
         // (aetheryte crystals, shops, gates) — independent of UI state.
         AppendPoisFromSheet(sb, agent, sf, offX, offY, ref n, seen);
 
-        try
-        {
-            ref var evs = ref agent.EventMarkers;
-            int ec = (int)evs.Count;
-            for (int i = 0; i < ec && n < 600; i++)
-            {
-                var m = evs[i];
-                if (m.MapId == 0) continue;
-                if (m.Position.X == 0f && m.Position.Z == 0f) continue;
-                // MapUtil semantics: Excel offsets == -CurrentOffset* (see Dalamud GetMapCoordinates)
-                float cx = 0.02f * offX + 2048f / sf + 0.02f * m.Position.X + 1f;
-                float cy = 0.02f * offY + 2048f / sf + 0.02f * m.Position.Z + 1f;
-                if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) continue;
-                string label = "";
-                try
-                {
-                    if (m.PlaceNameId != 0)
-                        label = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.PlaceName>().GetRowOrDefault(m.PlaceNameId)?.Name.ToString() ?? "";
-                    if (string.IsNullOrEmpty(label) && m.TooltipString != null && m.TooltipString->StringLength > 0)
-                        label = m.TooltipString->ToString();
-                }
-                catch { /* label opcional */ }
-                AddPoi(sb, ref n, seen, cx, cy, m.IconId, label);
-            }
-        }
-        catch { /* event markers indisponiveis: fontes 1-2 ainda validas */ }
+        // Quest / event markers change while you play: they are sent in "live" (BuildLiveMarkersJson).
 
         sb.Append(']');
         return sb.ToString();
