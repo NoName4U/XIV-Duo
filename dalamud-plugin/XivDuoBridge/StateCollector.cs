@@ -233,7 +233,35 @@ public sealed class StateCollector
         sb.Append("\"mapCoords\":").Append(MapCoords(pos));
         // facing in radians (0 = south / +Z, pi = north), for the arrow on the map
         sb.Append(",\"rot\":").Append(Fmt(player.Rotation));
+        // where the camera looks, same convention as rot (for the view cone on the map)
+        var cam = CameraYaw();
+        if (cam.HasValue) sb.Append(",\"cam\":").Append(Fmt(cam.Value));
         sb.Append("},");
+    }
+
+    /// <summary>
+    /// Horizontal direction the game camera looks, in radians like Character.Rotation
+    /// (0 = south / +Z). From the scene camera: look-at point minus camera position.
+    /// Raw offsets (FFXIVClientStructs): Game.Camera -> CameraBase.SceneCamera at 0x10;
+    /// Scene.Object.Position at +0x50, Scene.Camera.LookAtVector at +0x80.
+    /// </summary>
+    private static unsafe float? CameraYaw()
+    {
+        try
+        {
+            var mgr = FFXIVClientStructs.FFXIV.Client.Game.Control.CameraManager.Instance();
+            if (mgr == null || mgr->Camera == null) return null;
+            var scene = (byte*)mgr->Camera + 0x10;
+            var pos = (float*)(scene + 0x50);
+            var look = (float*)(scene + 0x80);
+            float dx = look[0] - pos[0], dz = look[2] - pos[2];
+            if (float.IsNaN(dx) || float.IsNaN(dz) || dx * dx + dz * dz < 1e-6f) return null;
+            return MathF.Atan2(dx, dz);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private string MapCoords(Vector3 world)

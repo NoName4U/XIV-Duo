@@ -80,7 +80,9 @@
   --map-party: #5fb4ff;
   --map-you: #46d3ea;        /* your marker: the game's cyan teardrop */
   --map-you-deep: #1489a3;
-  --map-you-rim: #ffffff;
+  --map-you-dot: #e9fbff;
+  --map-cone: rgba(255, 252, 240, 0.55);   /* camera view cone */
+  --map-cone-end: rgba(255, 252, 240, 0);
   --map-you-shadow: rgba(0, 30, 45, 0.55);
   --map-pin-stroke: #1c1c1c;
   --map-empty: rgba(216, 227, 243, 0.35);

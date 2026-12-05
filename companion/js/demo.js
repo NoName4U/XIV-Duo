@@ -77,6 +77,7 @@
         world: { x: cx * 10, y: 12, z: cy * 10 },
         mapCoords: { x: cx, y: cy },
         rot: Math.atan2(-Math.sin(t / 3), Math.cos(t / 3)), // facing along the circle
+        cam: Math.atan2(-Math.sin(t / 3), Math.cos(t / 3)) + Math.PI * 0.75 * Math.sin(t / 4), // camera swings around
       },
       live: [
         { x: 24.5, y: 18.2, icon: 71221, name: "Quest" },

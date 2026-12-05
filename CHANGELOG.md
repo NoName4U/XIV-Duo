@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.2
+
+- **Camera view cone on the map**, like the in-game minimap: a soft light fan that shows where your **camera** is looking. It turns separately from your marker, so when you look back at your character the marker and the cone point different ways, just like in game.
+- **No more white rim** around your marker, to match the game.
+
 ## v0.10.1
 
 - **Your map marker now looks like the game's**: a cyan teardrop with a white rim and a white dot in the middle, whose point shows the way your character is facing.

@@ -30,6 +30,7 @@
       $("coords").textContent = p.mapCoords.x.toFixed(1) + ", " + p.mapCoords.y.toFixed(1);
       minimap.loadImage(state ? state.zone && state.zone.id : null);
       minimap.setRotation(p.rot);
+      minimap.setCamera(p.cam);
       minimap.render(p.mapCoords);
     } else {
       $("coords").textContent = "--.--, --.--";

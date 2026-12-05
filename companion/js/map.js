@@ -15,7 +15,7 @@
       pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
-      you: g("--map-you"), youDeep: g("--map-you-deep"), youRim: g("--map-you-rim"), youShadow: g("--map-you-shadow"),
+      you: g("--map-you"), youDeep: g("--map-you-deep"), youDot: g("--map-you-dot"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), youShadow: g("--map-you-shadow"),
     };
   }
   readColors();
@@ -117,6 +117,7 @@
     setLive(list) { this.live = Array.isArray(list) ? list : []; this.dirty = true; }
     setParty(list) { this.party = Array.isArray(list) ? list.filter((m) => m && m.mapCoords) : []; this.dirty = true; }
     setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
+    setCamera(r) { this.cam = typeof r === "number" ? r : null; this.dirty = true; }
 
     // Size the canvas to its box at the screen's pixel density (sharp on phones / the Duo).
     fitCanvas() {
@@ -166,6 +167,13 @@
         d = Math.atan2(Math.sin(d), Math.cos(d)); // shortest way round
         if (Math.abs(d) > 0.002) { this.dispRot += d * ease(14); moving = true; } else this.dispRot = this.rot;
       }
+
+      if (this.cam != null) {
+        if (this.dispCam == null) this.dispCam = this.cam;
+        let d = this.cam - this.dispCam;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        if (Math.abs(d) > 0.002) { this.dispCam += d * ease(14); moving = true; } else this.dispCam = this.cam;
+      } else this.dispCam = null;
 
       const p = this.disp;
       if (p) {
@@ -660,38 +668,47 @@
         ctx.stroke();
       }
 
-      // you: the game's marker, a cyan teardrop whose point shows where your character faces
+      // you: the game's marker, a cyan teardrop whose point shows where your character faces,
+      // with the camera's view cone behind it (the cone follows the camera, not the character)
       if (this.lastCoords) {
         const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
+        if (this.dispCam != null) {
+          const len = 70, half = Math.PI / 4; // ~90 degree fan like the in-game minimap
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(Math.PI - this.dispCam);
+          const g = ctx.createRadialGradient(0, 0, 4, 0, 0, len);
+          g.addColorStop(0, C.cone); g.addColorStop(1, C.coneEnd);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, len, -Math.PI / 2 - half, -Math.PI / 2 + half);
+          ctx.closePath();
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.restore();
+        }
         const R = 9, TIP = 17;               // round part radius, distance of the point
         const beta = Math.acos(R / TIP);     // where the sides meet the circle
         ctx.save();
         ctx.translate(sx, sy);
         if (this.dispRot != null) ctx.rotate(Math.PI - this.dispRot); // game 0 = south; drawn pointing up
-        const shape = () => {
-          ctx.beginPath();
-          if (this.dispRot != null) {
-            ctx.moveTo(0, -TIP);
-            ctx.arc(0, 0, R, -Math.PI / 2 + beta, -Math.PI / 2 - beta + Math.PI * 2);
-            ctx.closePath();
-          } else {
-            ctx.arc(0, 0, R, 0, Math.PI * 2);
-          }
-        };
+        ctx.beginPath();
+        if (this.dispRot != null) {
+          ctx.moveTo(0, -TIP);
+          ctx.arc(0, 0, R, -Math.PI / 2 + beta, -Math.PI / 2 - beta + Math.PI * 2);
+          ctx.closePath();
+        } else {
+          ctx.arc(0, 0, R, 0, Math.PI * 2);
+        }
         ctx.shadowColor = C.youShadow; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-        shape();
         const grad = ctx.createLinearGradient(0, -TIP, 0, R);
         grad.addColorStop(0, C.you); grad.addColorStop(1, C.youDeep);
         ctx.fillStyle = grad;
         ctx.fill();
         ctx.shadowColor = "transparent";
-        ctx.lineWidth = 2;
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = C.youRim;
-        ctx.stroke();
-        // centre: dark ring with a white dot
+        // centre: darker ring with a light dot
         ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, Math.PI * 2); ctx.fillStyle = C.youDeep; ctx.fill();
-        ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = C.youRim; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = C.youDot; ctx.fill();
         ctx.restore();
       }
 
