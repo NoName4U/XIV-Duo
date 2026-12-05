@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.5.4
+
+- **The desktop Start menu fits on one screen.** Instead of leaving empty space and scrolling, the menu now works out how many columns your window has room for and lays the categories out across them in the game's order, keeping each category together where it can. On a typical 1080p screen the whole menu shows at once with nothing to scroll. On smaller windows the rows get a little tighter and a long category can carry on at the top of the next column (its heading marked with ›); only very small windows still scroll. It re-arranges itself when you resize the window or search.
+- Demo mode now shows the game's full main menu.
+
 ## v1.5.3
 
 - **Fixed: the desktop Start menu was missing categories.** With the game's full menu, the last categories (Social, System and others) were pushed off the right edge of the card where you couldn't see them. Now every category shows, the card scrolls when the list is taller than the screen, and the rows are a little more compact so more fits at once.

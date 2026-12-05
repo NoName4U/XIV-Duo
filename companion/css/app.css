@@ -1267,7 +1267,8 @@ html.wide .sm-search input {
 html.wide .sm-close { width: 40px; height: 40px; cursor: pointer; }
 html.wide .sm-close:hover { background: var(--surface-1, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--border); }
 html.wide .sm-body { padding: 18px 20px 22px; }
-html.wide .sm-cols { columns: 4 220px; column-gap: 14px; }
+html.wide .sm-cols { display: flex; gap: 14px; align-items: flex-start; }
+html.wide .sm-col { flex: none; width: 226px; display: flex; flex-direction: column; gap: 12px; }
 html.wide .sm-cat {
   max-width: none; margin: 0 0 14px; break-inside: avoid; padding: 6px 6px 8px; border-radius: 14px;
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
@@ -1294,3 +1295,21 @@ html.wide .sm-search input::-webkit-search-cancel-button { -webkit-appearance: n
 html.wide .sm-item { padding: 4px 10px 4px 5px; gap: 11px; }
 html.wide .sm-item img, html.wide .sm-fallback { width: 30px; height: 30px; border-radius: 7px; }
 html.wide .sm-name { font-size: 13px; }
+
+/* desktop Start menu: the card is as wide as its columns (startmenu.js picks how many), and the
+   rows have fixed heights so the column planner's sums are exact */
+html.wide .sm-card { width: auto; max-width: calc(100vw - 80px); }
+html.wide #start-menu { padding-top: max(20px, 4vh); }
+html.wide .sm-cat { margin: 0; padding: 6px 6px 8px; }
+html.wide .sm-cat h3 { height: 16px; line-height: 16px; margin: 6px 10px 6px; }
+html.wide .sm-item { height: 36px; box-sizing: border-box; }
+html.wide .sm-head { min-width: 560px; }
+html.wide .sm-head { padding: 14px 18px 14px 24px; }
+/* short windows: tighter rows so the whole menu still fits without scrolling */
+html.wide #start-menu.dense .sm-grid { gap: 1px; }
+html.wide #start-menu.dense .sm-item { height: 30px; padding-top: 2px; padding-bottom: 2px; }
+html.wide #start-menu.dense .sm-item img, html.wide #start-menu.dense .sm-fallback { width: 24px; height: 24px; border-radius: 6px; }
+html.wide #start-menu.dense .sm-name { font-size: 12.5px; }
+/* the rest of a category carried over from the previous column: a quieter heading */
+html.wide .sm-cat.cont h3 { opacity: .55; }
+html.wide .sm-cat.cont h3::after { content: " ›"; }
