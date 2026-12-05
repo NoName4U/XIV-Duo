@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.4
+
+- **HP / MP / target numbers fit on small screens.** When a bar is too narrow for the full numbers (a small bottom screen, or a larger Android display size), they shorten to "362K / 432K" instead of wrapping onto two lines and getting cut off. Full numbers still show whenever they fit.
+
 ## v0.16.3
 
 - **Job gauge on the custom bar too.** Your job's gauge now also shows above the custom bar, at every grid size, updating live just like on the controller hotbar. Turn it on or off from the custom bar's ⚙️ menu ("Job gauge: On / Off"); it's the same setting as the one in the controller hotbar's ⋯ menu.

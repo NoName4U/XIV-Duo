@@ -14,7 +14,21 @@
 
   function setBar(fillId, txtId, cur, max) {
     $(fillId).style.width = pct(cur, max) + "%";
-    $(txtId).textContent = cur.toLocaleString() + " / " + max.toLocaleString();
+    barText($(txtId), cur, max);
+  }
+
+  // "332,104 / 432,100", or "332K / 432K" (then just "332K") when the bar is too narrow for it
+  function short(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M";
+    if (n >= 1e4) return Math.round(n / 1e3) + "K";
+    return n.toLocaleString();
+  }
+  function barText(el, cur, max) {
+    const tries = [cur.toLocaleString() + " / " + max.toLocaleString(), short(cur) + " / " + short(max), short(cur)];
+    for (const t of tries) {
+      if (el.textContent !== t) el.textContent = t;
+      if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+    }
   }
 
   function renderPlayer(p) {
@@ -44,7 +58,8 @@
     $("target-job").textContent = "T";
     const fill = $("target-hp-fill");
     fill.style.width = pct(t.hp, t.maxHp) + "%";
-    $("target-hp-txt").textContent = (t.dead ? T("ui.dead") : t.hp.toLocaleString() + " / " + t.maxHp.toLocaleString());
+    if (t.dead) $("target-hp-txt").textContent = T("ui.dead");
+    else barText($("target-hp-txt"), t.hp, t.maxHp);
   }
 
 

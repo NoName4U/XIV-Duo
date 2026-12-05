@@ -514,7 +514,7 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 .bar.hp i, #status-bar .bar.hp i { background: linear-gradient(90deg, var(--hp-2), var(--hp)); }
 .bar.mp i, #status-bar .bar.mp i { background: linear-gradient(90deg, var(--mp-2), var(--mp)); }
 .bar.tg i, #status-bar .bar.tg i { background: linear-gradient(90deg, var(--tg-2), var(--tg)); }
-.bar b, #status-bar .bar b { color: var(--bar-text); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.bar b, #status-bar .bar b { white-space: nowrap; overflow: hidden; color: var(--bar-text); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 
 /* tab bar: icons + labels, glassy, a small accent bar marks the open tab */
 #tabs { height: 58px; background: var(--bar-glass); border-top: 1px solid var(--border); padding: 0 6px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
