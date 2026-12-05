@@ -24,6 +24,10 @@
       "tab.map": "Map",
       "tab.chat": "Chat",
       "tab.settings": "Settings",
+      "menu.title": "Main Menu",
+      "menu.close": "Close",
+      "menu.loading": "Loading…",
+      "menu.empty": "Couldn't load the menu. Update the plugin with /xlplugins.",
 
       "xhb.set": "Cross hotbar set {n}",
       "xhb.follow": "Back to the set that's active in game",
@@ -154,6 +158,10 @@
       "tab.map": "Mapa",
       "tab.chat": "Chat",
       "tab.settings": "Ajustes",
+      "menu.title": "Menú principal",
+      "menu.close": "Cerrar",
+      "menu.loading": "Cargando…",
+      "menu.empty": "No se pudo cargar el menú. Actualiza el plugin con /xlplugins.",
 
       "xhb.set": "Barra cruzada {n}",
       "xhb.follow": "Volver a la barra activa en el juego",
@@ -284,6 +292,10 @@
       "tab.map": "Mapa",
       "tab.chat": "Chat",
       "tab.settings": "Ajustes",
+      "menu.title": "Menu principal",
+      "menu.close": "Fechar",
+      "menu.loading": "Carregando…",
+      "menu.empty": "Não foi possível carregar o menu. Atualize o plugin com /xlplugins.",
 
       "xhb.set": "Barra cruzada {n}",
       "xhb.follow": "Voltar para a barra ativa no jogo",

@@ -14,7 +14,7 @@ namespace XivDuoBridge;
 /// </summary>
 public sealed class CommandQueue
 {
-    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1);
+    private readonly record struct Item(string? Cmd, long DueMs, uint ActionId = 0, string? Target = null, int Bar = -1, int Slot = -1, uint MainCmd = 0);
 
     private readonly object _lock = new();
     private readonly Queue<Item> _pending = new();
@@ -47,6 +47,12 @@ public sealed class CommandQueue
         lock (_lock) _pending.Enqueue(new Item(null, 0, 0, null, bar, slot));
     }
 
+    /// <summary>Run a main menu entry (MainCommand row), like picking it in the game's menu.</summary>
+    public void EnqueueMainCommand(uint id)
+    {
+        lock (_lock) _pending.Enqueue(new Item(null, 0, MainCmd: id));
+    }
+
     public void EnqueueSequence(IReadOnlyList<string> lines, int delayMs)
     {
         var step = Math.Clamp(delayMs <= 0 ? _config.SequenceDelayMs : delayMs, 50, 2000);
@@ -75,7 +81,8 @@ public sealed class CommandQueue
                 if (_pending.Peek().DueMs > Environment.TickCount64) return;
                 item = _pending.Dequeue();
             }
-            if (item.Bar >= 0) ExecuteSlot(item.Bar, item.Slot);
+            if (item.MainCmd != 0) ExecuteMainCommand(item.MainCmd);
+            else if (item.Bar >= 0) ExecuteSlot(item.Bar, item.Slot);
             else if (item.ActionId != 0) ExecuteSkill(item.ActionId, item.Target);
             else Execute(item.Cmd!);
         }
@@ -92,6 +99,20 @@ public sealed class CommandQueue
         catch (Exception ex)
         {
             _log($"slot {bar}:{slot} failed: {ex.GetType().Name}");
+        }
+    }
+
+    private unsafe void ExecuteMainCommand(uint id)
+    {
+        try
+        {
+            var ui = FFXIVClientStructs.FFXIV.Client.UI.UIModule.Instance();
+            if (ui == null || !ui->IsMainCommandUnlocked(id)) return;
+            ui->ExecuteMainCommand(id);
+        }
+        catch (Exception ex)
+        {
+            _log($"main command {id} failed: {ex.GetType().Name}");
         }
     }
 

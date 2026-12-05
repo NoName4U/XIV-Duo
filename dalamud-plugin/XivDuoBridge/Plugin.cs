@@ -48,6 +48,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CommandQueue _queue;
     private readonly ActionCatalog _catalog;
     private readonly HotbarReader _hotbars;
+    private readonly MainMenuReader _mainMenu;
     private long _lastHotbarRefresh;
     private CancellationTokenSource? _broadcastCts;
     private Task? _broadcastTask;
@@ -73,6 +74,7 @@ public sealed class Plugin : IDalamudPlugin
         _catalog = new ActionCatalog(DataManager, ObjectTable, PartyList);
         _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
         _hotbars = new HotbarReader(GameGui);
+        _mainMenu = new MainMenuReader(DataManager, GameGui);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _server = new BridgeServer(GetCachedSnapshot, _config,
@@ -80,7 +82,8 @@ public sealed class Plugin : IDalamudPlugin
         {
             MacrosProvider = () => Volatile.Read(ref _macrosJson),
             ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
-            HotbarsProvider = () => _hotbars.LayoutJson
+            HotbarsProvider = () => _hotbars.LayoutJson,
+            MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; }
         };
 
         try
@@ -152,6 +155,18 @@ public sealed class Plugin : IDalamudPlugin
                 }
                 var sb = new System.Text.StringBuilder(json, 0, json.Length - 1, json.Length + 2048);
                 try { _hotbars.AppendLive(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: hotbar state: {ex.Message}"); }
+                // the game's main menu (Start): the app shows its touch menu while it is open
+                try
+                {
+                    var menuOpen = _mainMenu.IsOpen();
+                    if (menuOpen || _mainMenu.Requested)
+                    {
+                        _mainMenu.Requested = false;
+                        _mainMenu.Refresh();
+                    }
+                    sb.Append(",\"startMenu\":").Append(menuOpen ? "true" : "false");
+                }
+                catch (Exception ex) { Log.Verbose($"XivDuoBridge: main menu: {ex.Message}"); }
                 json = sb.Append('}').ToString();
             }
             Interlocked.Exchange(ref _cachedJson, json);

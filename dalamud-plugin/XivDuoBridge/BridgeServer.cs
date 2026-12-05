@@ -25,6 +25,9 @@ public sealed class BridgeServer : IDisposable
     /// <summary>Optional provider of the game's cross hotbar layout (GET /api/hotbars).</summary>
     public Func<string>? HotbarsProvider { get; set; }
 
+    /// <summary>Optional provider of the game's main menu entries (GET /api/mainmenu).</summary>
+    public Func<string>? MainMenuProvider { get; set; }
+
     /// <summary>Provider opcional do catálogo de ações da classe atual.</summary>
     public Func<string>? ActionsProvider { get; set; }
     private readonly BridgeConfig _config;
@@ -243,6 +246,14 @@ public sealed class BridgeServer : IDisposable
             if (HotbarsProvider == null) { await WriteResponseAsync(stream, 503, "Unavailable", ct); return; }
             await WriteResponseAsync(stream, 200, "OK", ct, "application/json; charset=utf-8",
                 Encoding.UTF8.GetBytes(HotbarsProvider()));
+            return;
+        }
+
+        if (path == "/api/mainmenu")
+        {
+            if (MainMenuProvider == null) { await WriteResponseAsync(stream, 503, "Unavailable", ct); return; }
+            await WriteResponseAsync(stream, 200, "OK", ct, "application/json; charset=utf-8",
+                Encoding.UTF8.GetBytes(MainMenuProvider()));
             return;
         }
 

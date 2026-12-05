@@ -34,7 +34,7 @@ console.log("ok: assets estáticos");
 
 // 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
 for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
-  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars"]) {
+  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars", "/api/mainmenu"]) {
     const r = await fetch(base + p, opts);
     if (r.status !== 401) fail(`${p} with ${label} -> ${r.status} (expected 401)`);
   }
@@ -101,5 +101,14 @@ if (!(await (await slotCmd(10, 3)).json()).ok) fail("slot press refused");
 for (const [bar, slot] of [[9, 0], [18, 0], [10, 16], [10, -1]])
   if ((await slotCmd(bar, slot)).status !== 400) fail(`slot ${bar}:${slot} should be refused`);
 console.log("ok: game hotbars (layout, live state, slot presses)");
+
+// 8) main menu (Start): entry list and opening an entry
+const mm = await (await fetch(base + "/api/mainmenu", { headers: H })).json();
+if (!Array.isArray(mm.cats) || !mm.cats.length || !mm.cats[0].items.length) fail("/api/mainmenu invalid");
+const menuCmd = async (id) => (await fetch(base + "/api/command", { method: "POST",
+  headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ type: "maincommand", id }) }));
+if (!(await (await menuCmd(2)).json()).ok) fail("main menu entry refused");
+for (const id of [0, -3, 5000]) if ((await menuCmd(id)).status !== 400) fail(`menu entry ${id} should be refused`);
+console.log("ok: main menu (entries, open entry)");
 
 console.log("\nSMOKE PASSOU ✔");

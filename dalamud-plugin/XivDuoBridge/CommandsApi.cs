@@ -11,6 +11,7 @@ namespace XivDuoBridge;
 ///  {"type":"sequence","lines":[...],"delayMs":200}   -> nativo (macro multi-linha manual)
 ///  {"type":"skill","actionId":29,"target":"target"}   -> nativo (UseAction)
 ///  {"type":"slot","bar":10,"slot":3}                 -> presses a cross hotbar slot (ExecuteSlotById)
+///  {"type":"maincommand","id":2}                     -> opens a main menu entry (ExecuteMainCommand)
 /// Telesto foi removido: não há mais forwarding de nenhum tipo.
 /// Allow-list rígida de tipos; sem loop/reatividade a eventos do jogo.
 /// </summary>
@@ -72,6 +73,14 @@ public static class CommandsApi
                         return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid hotbar slot\"}"));
                     queue.EnqueueSlot(bar, slot);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"hotbar-slot\"}"));
+                }
+                case "maincommand": {
+                    // An entry of the game's main menu (MainCommand row id).
+                    var id = root.TryGetProperty("id", out var ie) && ie.TryGetInt32(out var iv) ? iv : -1;
+                    if (id <= 0 || id > 1000)
+                        return Task.FromResult((400, "{\"ok\":false,\"error\":\"invalid menu entry\"}"));
+                    queue.EnqueueMainCommand((uint)id);
+                    return Task.FromResult((200, "{\"ok\":true,\"via\":\"main-command\"}"));
                 }
                 default:
                     return Task.FromResult((403, "{\"ok\":false,\"error\":\"tipo nao permitido\"}"));

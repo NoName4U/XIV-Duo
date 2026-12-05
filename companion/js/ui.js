@@ -141,6 +141,7 @@
       renderPlayer(s.player);
       renderTarget(s.loggedIn ? s.target : null);
       renderChat(s.chat);
+      if (window.StartMenu) window.StartMenu.update(s);
     },
     setMode(mode) {
       const dot = $("conn-dot");

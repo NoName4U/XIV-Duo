@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.11.0
+
+- **Start menu on the second screen.** Press Start in game and the companion shows the game's main menu as big touch buttons, grouped like the game groups them (Character, Duty, Logs, Travel, Party, Social, System, ...), with the game's own names and icons. Tap one to open that window in game. Entries you haven't unlocked yet are greyed out. The game's own menu still opens on the top screen as usual; the touch menu closes when you close the game's menu, pick an entry, or tap ✕.
+
 ## v0.10.10
 
 - **Camera cone redrawn from scratch.** The old cone went flat and then faded in a straight line, and the eye picked out the point where the fade began as an "inner cone". The new cone is one light worked out pixel by pixel with smooth curves at every edge, so there are no inner lines: just a soft beam that fades at its sides and with distance.

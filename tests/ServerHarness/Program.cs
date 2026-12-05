@@ -18,6 +18,7 @@ var server = new BridgeServer(() =>
 }, cfg, json => CommandsApi.HandleAsync(json, cfg, new CommandQueue(cfg, m => Console.WriteLine("QUEUE: " + m))));
 
 server.HotbarsProvider = () => SampleJson.Hotbars;
+server.MainMenuProvider = () => "{\"cats\":[{\"id\":1,\"name\":\"Character\",\"items\":[{\"id\":2,\"name\":\"Character\",\"icon\":60402}]}]}";
 server.Start();
 Console.WriteLine("harness: " + server.Url + " | static: " + cfg.StaticRoot);
 
