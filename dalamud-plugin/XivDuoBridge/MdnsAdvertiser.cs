@@ -8,9 +8,9 @@ using Makaretu.Dns;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Anuncia o bridge via mDNS (_xivduo._tcp.local) para descoberta automática pelo APK do Thor.
-/// Implementação própria sobre MulticastService (a lib não traz advertiser).
-/// Se o firewall bloquear UDP 5353, o scan /24 do app ainda funciona — isto é um plus.
+/// Announces the bridge over mDNS (_xivduo._tcp.local) so the Android app finds it on its own.
+/// Written on top of MulticastService (the library has no advertiser).
+/// If a firewall blocks UDP 5353, the app's /24 scan still finds the PC: this is a bonus.
 /// </summary>
 public sealed class MdnsAdvertiser : IDisposable
 {
@@ -57,7 +57,7 @@ public sealed class MdnsAdvertiser : IDisposable
             msg.AdditionalRecords.Add(a);
 
         try { _service.SendAnswer(msg, e, false); }
-        catch { /* multicast pode falhar em algumas NICs; scan /24 cobre */ }
+        catch { /* multicast can fail on some network adapters; the app's /24 scan covers it */ }
     }
 
     private void Announce()
@@ -141,7 +141,7 @@ public sealed class MdnsAdvertiser : IDisposable
                 list.Add(rec);
             }
         }
-        catch { /* sem IPs */ }
+        catch { /* no addresses */ }
         return list;
     }
 

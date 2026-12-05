@@ -117,7 +117,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            Log.Info($"XivDuoBridge: mDNS indisponivel ({ex.Message}) - o app do Thor ainda pode achar via scan /24.");
+            Log.Info($"XivDuoBridge: mDNS not available ({ex.Message}); the Android app can still find the PC by scanning the network.");
             _mdns.Dispose();
             _mdns = null;
         }
@@ -227,7 +227,7 @@ public sealed class Plugin : IDalamudPlugin
             }
             catch
             {
-                // reconexões futuras; ignora erros de write individuais
+                // that client will reconnect; ignore a failed write
             }
         }
     }
@@ -236,7 +236,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (args.Trim().Equals("reload", StringComparison.OrdinalIgnoreCase))
         {
-            // recarrega apenas valores simples sem reiniciar o servidor
+            // reload the simple settings without restarting the server
             var fresh = ConfigLoader.LoadBest(_pluginDirectory);
             _config.BroadcastMs = fresh.BroadcastMs;
             _config.PollMs = fresh.PollMs;

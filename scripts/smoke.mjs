@@ -1,7 +1,7 @@
-// Smoke test do protocolo do bridge: static, /api/state e WebSocket.
+// Smoke test of the bridge: static files, the API and the WebSocket.
 // Usage: node scripts/smoke.mjs [port] [pwa-dir] [pairing-key] — needs ServerHarness running
 // (the harness uses the key "testkey" unless given a third argument).
-// Inclui check-dom.mjs (sanidade de ids: duplicados, referências e capturas top-level).
+// Also runs check-dom.mjs (DOM id checks).
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ const key = process.argv[4] || "testkey";
 const base = `http://127.0.0.1:${port}`;
 const H = { "X-Companion-Key": key };
 
-// 0) sanidade de DOM (estático)
+// 0) DOM checks (static)
 const dom = spawnSync("node", [join(here, "check-dom.mjs"), pwaDir], { encoding: "utf8" });
 (dom.stdout || "").trim().split("\n").filter(Boolean).forEach((l) => console.log(l));
 if (dom.status !== 0) process.exit(1);
@@ -22,15 +22,15 @@ const fail = (msg) => { console.error("FAIL:", msg); process.exit(1); };
 
 // 1) static index
 const html = await (await fetch(base + "/")).text();
-if (!html.includes("XIV Duo Companion")) fail("index.html não servido corretamente");
-console.log("ok: / serve o companion");
+if (!html.includes("XIV Duo Companion")) fail("index.html not served");
+console.log("ok: / serves the companion");
 
 // 2) manifest + js
 for (const p of ["/manifest.webmanifest", "/js/app.js", "/css/app.css", "/js/demo.js"]) {
   const r = await fetch(base + p);
   if (r.status !== 200) fail(p + " -> " + r.status);
 }
-console.log("ok: assets estáticos");
+console.log("ok: static files");
 
 // 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
 for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
@@ -59,27 +59,27 @@ console.log("ok: pairing key enforced (API, command, WebSocket); no CORS");
 // 3b) api/state with the key (header and ?key=)
 const state = await (await fetch(base + "/api/state", { headers: H })).json();
 if ((await fetch(base + "/api/state?key=" + key)).status !== 200) fail("?key= not accepted");
-if (state.type !== "state" || !state.player?.mapCoords) fail("payload /api/state inválido");
+if (state.type !== "state" || !state.player?.mapCoords) fail("/api/state payload invalid");
 console.log("ok: /api/state ->", state.zone.name, state.player.mapCoords.x);
 
 // 4) websocket
 const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?key=${key}`);
 const msg = await new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error("timeout 3s sem frame WS")), 3000);
+  const t = setTimeout(() => rej(new Error("no WebSocket frame within 3 s")), 3000);
   ws.onmessage = (e) => { clearTimeout(t); res(e.data); };
   ws.onerror = () => clearTimeout(t);
 });
 const s = JSON.parse(msg);
-if (s.type !== "state") fail("primeiro frame WS não é snapshot");
-console.log("ok: WS handshake + frame #1 -> party", s.party.length, "membros");
+if (s.type !== "state") fail("first WebSocket frame isn't a snapshot");
+console.log("ok: WS handshake + frame #1 -> party", s.party.length, "members");
 
-// 5) frames sucessivos (broadcast 200ms)
+// 5) more frames follow (broadcast every 200 ms)
 const msg2 = await new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error("segundo frame não chegou")), 3000);
+  const t = setTimeout(() => rej(new Error("no second frame")), 3000);
   ws.onmessage = (e) => { clearTimeout(t); res(e.data); };
 });
-if (JSON.parse(msg2).type !== "state") fail("segundo frame inválido");
-console.log("ok: broadcast contínuo");
+if (JSON.parse(msg2).type !== "state") fail("second frame invalid");
+console.log("ok: continuous broadcast");
 
 ws.close();
 
@@ -116,4 +116,4 @@ const cl = await (await fetch(base + "/api/chatlog", { headers: H })).json();
 if (!Array.isArray(cl) || !cl.length || typeof cl[0].id !== "number") fail("/api/chatlog invalid");
 console.log("ok: chat history");
 
-console.log("\nSMOKE PASSOU ✔");
+console.log("\nSMOKE PASSED ✔");

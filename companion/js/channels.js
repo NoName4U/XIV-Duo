@@ -1,4 +1,4 @@
-// Mapeamento XivChatType -> rótulo/classe de exibição (subset útil).
+// XivChatType -> label / display class (the useful subset).
 window.CHANNELS = {
   10: { name: "Say", cls: "" },
   11: { name: "Shout", cls: "" },

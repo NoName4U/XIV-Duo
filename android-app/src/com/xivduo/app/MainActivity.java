@@ -21,7 +21,7 @@ import android.widget.Toast;
 /**
  * FFXIV companion for the second (lower) screen of a dual-screen Android handheld.
  * 1) Moves its own window to the second screen (presentation display, else any non-main display).
- * 2) Se houver bridge salvo e vivo, abre a PWA direto; senão mostra a tela de descoberta.
+ * 2) If a saved PC answers, opens the companion right away; otherwise shows the connect screen.
  */
 public class MainActivity extends Activity {
 
@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         if (getIntent().hasExtra("on-secondary")) sSecondaryResumed = true;
-        if (!relocateToSecondScreen()) return; // atividade reiniciada na tela de baixo
+        if (!relocateToSecondScreen()) return; // restarted on the lower screen
 
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         discovery = new Discovery(this);
@@ -75,8 +75,8 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                // Janela nasce SEM foco (picker também): foco só via requestTextFocus ao tocar campo.
-                // Window focusable no launch rouba o foreground do jogo no Cocoon (empurra p/ background).
+                // The window starts without input focus (the connect screen too); it only takes focus when a
+                // text field is tapped (requestTextFocus). A focusable window would push the game to the background.
                 setInputFocusable(false);
             }
         });
@@ -112,29 +112,29 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Tenta mover para a segunda tela SEM se matar antes: só finish() quando a nova instância
-     * confirmou resume (handshake estático). startActivity com launchDisplayId pode ser negado
-     * silenciosamente pelo vendor (0.4.16/17 "pisca"): nesse caso seguimos rodando aqui.
-     * Retorna false apenas quando há certeza de que outra instância assumiu (finish agendado).
+     * Tries to move to the second screen without closing itself first: finish() only once the new
+     * instance has resumed (a static handshake). Some vendors silently refuse startActivity with a
+     * launchDisplayId (the 0.4.16/17 "flicker"); then we keep running here.
+     * Returns false only when another instance has surely taken over (finish scheduled).
      */
     private boolean relocateToSecondScreen() {
         final int target = findSecondScreen();
         if (target < 0) return true; // no second screen: run where we are
         final long id = target;
         if (getDisplay().getDisplayId() == id) return true; // already on the second screen
-        if (getIntent().hasExtra("on-secondary")) return true; // extra não respeitado: roda onde está
+        if (getIntent().hasExtra("on-secondary")) return true; // the extra was ignored: run where we are
         sSecondaryResumed = false;
         try {
             android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
             opts.setLaunchDisplayId((int) id);
             startActivity(getIntent().putExtra("on-secondary", true), opts.toBundle());
         } catch (Exception e) {
-            return true; // permissão negada: fallback, roda nesta tela
+            return true; // not allowed: run on this screen
         }
         main.postDelayed(new Runnable() {
             @Override public void run() {
-                if (sSecondaryResumed) finish(); // a instância da tela de baixo assumiu
-                // senão: launch abortado pelo vendor — continuamos aqui (fallback)
+                if (sSecondaryResumed) finish(); // the instance on the lower screen took over
+                // otherwise the vendor refused the launch: keep running here
             }
         }, 1200);
         return true;
@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
         activeUrl = url;
         prefs.edit().putString(KEY_LAST, url).apply();
         web.loadUrl(url);
-        setInputFocusable(false); // companheiro não rouba foco do jogo (tela de cima)
+        setInputFocusable(false); // the companion doesn't take focus from the game (top screen)
         startProbing();
     }
 
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 } catch (java.util.concurrent.RejectedExecutionException e) {
-                    probing = false; // discovery já encerrada nesta instância
+                    probing = false; // discovery already finished in this instance
                 }
             }
         }, 4000);
@@ -212,16 +212,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        main.removeCallbacksAndMessages(null); // matar runnables pendentes (probe/relocate)
+        main.removeCallbacksAndMessages(null); // drop pending runnables (probe/relocate)
         probing = false;
-        if (discovery != null) discovery.stop(); // relocate() termina a atividade antes de iniciar
+        if (discovery != null) discovery.stop(); // relocate() can finish the activity before it starts
         super.onDestroy();
     }
 
     /**
-     * Janela da tela de baixo com ou sem foco de input.
-     * true (picker/chat): recebe foco para abrir o IME. false (companheiro): a janela não rouba
-     * foco do jogo na tela de cima; gamepad/teclado seguem para o FFXIV. Touch continua funcionando.
+     * Gives the lower-screen window input focus or not.
+     * true (connect screen / typing): takes focus so the keyboard can open. false (companion): the window
+     * doesn't take focus from the game on the top screen, so controller and keyboard go to FFXIV. Touch still works.
      */
     private void setInputFocusable(final boolean on) {
         runOnUiThread(new Runnable() { @Override public void run() {
@@ -237,9 +237,9 @@ public class MainActivity extends Activity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int source = event.getSource();
-        // SOURCE_KEYBOARD=0x1, SOURCE_JOYSTICK=0x10, SOURCE_GAMEPAD=0x20 (ausentes deste android.jar)
+        // SOURCE_KEYBOARD=0x1, SOURCE_JOYSTICK=0x10, SOURCE_GAMEPAD=0x20 (missing from this android.jar)
         boolean fromController = (source & (0x1 | 0x10 | 0x20)) != 0;
-        // KEYCODE_BUTTON_A..Z existem neste jar (BUTTON_T não); gaps entre elas nunca ocorrem de fato
+        // KEYCODE_BUTTON_A..Z exist in this jar (BUTTON_T doesn't); the gaps between them never occur
         boolean isGamepadKey = (keyCode >= KeyEvent.KEYCODE_BUTTON_A && keyCode <= KeyEvent.KEYCODE_BUTTON_Z)
                 || keyCode == KeyEvent.KEYCODE_DPAD_CENTER;
         boolean isCompanion = activeUrl != null && !PICKER.equals(activeUrl) && onSecondScreen();
@@ -248,12 +248,12 @@ public class MainActivity extends Activity {
                 && keyCode != KeyEvent.KEYCODE_VOLUME_UP
                 && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN
                 && isCompanion) {
-            return true; // consome a tecla: o jogo de cima fica com o controle; UI do Thor opera por touch
+            return true; // swallow the key: the game on the top screen keeps the controller; this screen is touch only
         }
         return super.onKeyDown(keyCode, event);
     }
 
-    /** Objetos expostos ao picker.html. */
+    /** Objects exposed to picker.html. */
     private class NativeApi {
 
         @android.webkit.JavascriptInterface
@@ -278,7 +278,7 @@ public class MainActivity extends Activity {
             main.post(new Runnable() { @Override public void run() {
                 activeUrl = "demo";
                 web.loadUrl("file:///android_asset/companion/index.html?demo=1");
-                setInputFocusable(false); // fallback demo também é companheiro
+                setInputFocusable(false); // demo mode is a companion screen too
             }});
         }
 
@@ -299,7 +299,7 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public void releaseTextFocus() {
             runOnUiThread(new Runnable() { @Override public void run() {
-                // esconde o IME antes de soltar o foco da janela
+                // hide the keyboard before the window gives up focus
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 imm.hideSoftInputFromWindow(web.getWindowToken(), 0);
                 setInputFocusable(false);

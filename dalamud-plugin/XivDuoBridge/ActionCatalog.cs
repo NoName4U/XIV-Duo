@@ -11,8 +11,8 @@ using Lumina.Excel.Sheets;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Catálogo das ações (skills) da classe atual, lido das planilhas do jogo, e resolução de
-/// alvos nomeados para o UseAction. Cacheado por jobId.
+/// The current job's actions, read from the game's sheets, and named targets resolved for
+/// UseAction. Cached per jobId.
 /// </summary>
 public sealed class ActionCatalog
 {
@@ -32,14 +32,14 @@ public sealed class ActionCatalog
         _partyList = partyList;
     }
 
-    /// <summary>Thread do jogo. Reconstrói apenas quando o job mudou.</summary>
+    /// <summary>Game thread. Rebuilds only when the job changed.</summary>
     public string GetJson()
     {
         EnsureBuilt();
         return _cachedJson;
     }
 
-    /// <summary>IDs das actions (skills) do job atual — mesmo catálogo de /api/actions.</summary>
+    /// <summary>Action IDs of the current job: the same list as /api/actions.</summary>
     public uint[] GetActionIds()
     {
         EnsureBuilt();
@@ -86,7 +86,7 @@ public sealed class ActionCatalog
                             var d = tr?.Description.ToString();
                             if (!string.IsNullOrWhiteSpace(d)) desc = d;
                         }
-                        catch { /* transient faltando: desc fica vazio */ }
+                        catch { /* no transient row: no description */ }
                         sb.Append("{\"id\":").Append(row.RowId)
                           .Append(",\"name\":").Append(JsonSerializer.Serialize(name))
                           .Append(",\"desc\":").Append(JsonSerializer.Serialize(desc))
@@ -96,7 +96,7 @@ public sealed class ActionCatalog
                     }
                     catch
                     {
-                        // linha problemática: segue o baile
+                        // a bad row: skip it
                     }
                 }
             }
@@ -117,13 +117,13 @@ public sealed class ActionCatalog
         var set = new HashSet<uint>();
         try
         {
-            // ClassJobCategory é uma matriz de flags: uma coluna por abreviação de job (PLD, WAR...).
-            // Descobre a abreviação do job atual e marca as categorias onde a coluna é != 0.
+            // ClassJobCategory is a table of flags with one column per job abbreviation (PLD, WAR...).
+            // Find the current job's column and keep the categories where it is != 0.
             var cjRow = _dataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(jobId);
             var abbrev = cjRow?.Abbreviation.ToString() ?? "";
             if (string.IsNullOrEmpty(abbrev)) return set;
             var col = typeof(ClassJobCategory).GetProperty(abbrev);
-            if (col == null) { _lastError = "coluna nao achada: " + abbrev; return set; }
+            if (col == null) { _lastError = "column not found: " + abbrev; return set; }
 
             foreach (var cat in _dataManager.GetExcelSheet<ClassJobCategory>())
             {
@@ -134,7 +134,7 @@ public sealed class ActionCatalog
                 }
                 catch
                 {
-                    // linha inesperada: ignora
+                    // unexpected row: skip it
                 }
             }
         }
@@ -158,7 +158,7 @@ public sealed class ActionCatalog
         _ => v.ToString() is string t && t != "0" && !t.Equals("False", StringComparison.OrdinalIgnoreCase),
     };
 
-    /// <summary>Resolve "auto|self|target|p1..p8" para o targetId do UseAction (thread do jogo).</summary>
+    /// <summary>Turns "auto|self|target|p1..p8" into a target id for UseAction (game thread).</summary>
     public ulong ResolveTarget(string? mode)
     {
         var me = _objectTable.LocalPlayer;

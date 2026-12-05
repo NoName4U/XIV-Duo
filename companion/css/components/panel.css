@@ -1,4 +1,4 @@
-/* @components/Panel — reaproveitar em todas as telas */
+/* @components/Panel: reuse on every screen */
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -6,7 +6,7 @@
   box-shadow: inset 0 0 0 1px var(--border-inner);
 }
 
-/* faixa interna da barra de status (sem borda/raio próprios) */
+/* inner strip of the status bar (no border or radius of its own) */
 .panel.strip {
   background: var(--clear);
   border: none;
@@ -15,8 +15,8 @@
   padding: 0;
 }
 
-/* título de janela: fonte de título, caixa alta pequena, dourado,
-   divisor fino dourado embaixo que esmaece nas pontas */
+/* window title: title font, small caps, accent colour,
+   with a thin rule below that fades at both ends */
 .panel-title {
   font-family: var(--font-title);
   text-transform: uppercase;
@@ -38,7 +38,7 @@
   background: linear-gradient(to right, var(--clear), var(--gold), var(--clear));
 }
 
-/* item de lista genérico (party, skills, presets etc.) */
+/* generic list item (party, skills, presets, etc.) */
 .list-item {
   background: var(--clear);
   color: var(--text);
@@ -55,7 +55,7 @@
   outline-offset: -2px;
 }
 
-/* divisor: 1px, gradiente que esmaece nas duas pontas */
+/* divider: 1px, fading at both ends */
 .divider {
   border: none;
   height: 1px;

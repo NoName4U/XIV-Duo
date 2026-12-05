@@ -9,8 +9,8 @@ using System.Threading.Tasks;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Um cliente WebSocket conectado. Implementação mínima:
-/// server envia frames de texto (snapshot JSON), aceita ping/pong/close do cliente.
+/// One connected WebSocket client. Minimal implementation: the server sends text frames
+/// (the JSON snapshot) and accepts ping/pong/close from the client.
 /// </summary>
 public sealed class WsClient : IDisposable
 {
@@ -32,7 +32,7 @@ public sealed class WsClient : IDisposable
         return Convert.ToBase64String(bytes);
     }
 
-    /// <summary>Loop que consome frames do cliente (ping/close) até desconectar.</summary>
+    /// <summary>Reads the client's frames (ping/close) until it disconnects.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
         var buffer = new byte[4096];
@@ -49,7 +49,7 @@ public sealed class WsClient : IDisposable
             }
             if (read == 0) break;
 
-            // Decodifica frames do cliente; ignora payload (só nos importa o tipo).
+            // Decode the client's frames; only the opcode matters, the payload is ignored.
             int pos = 0;
             while (pos + 2 <= read)
             {
@@ -59,7 +59,7 @@ public sealed class WsClient : IDisposable
                 pos += 2;
                 if (len == 126 || len == 127)
                 {
-                    // frames grandes do cliente não são esperados; trata como desconexão
+                    // large frames from the client aren't expected: treat them as a disconnect
                     if (len == 127) { pos = int.MaxValue; break; }
                     if (pos + 2 > read) break;
                     len = (buffer[pos] << 8) | buffer[pos + 1];
@@ -74,7 +74,7 @@ public sealed class WsClient : IDisposable
                     Close();
                     return;
                 }
-                // ping (0x9) / outros: respondemos no próximo broadcast; ignora
+                // ping (0x9) and others: the next broadcast answers them; ignore
             }
         }
 

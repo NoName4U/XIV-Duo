@@ -5,9 +5,8 @@ using System.Reflection;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Serve arquivos do companion: disco (StaticRoot) com fallback para recursos
-/// embutidos no assembly (necessário porque o Dalamud pode carregar o plugin em
-/// memória, deixando Assembly.Location vazio).
+/// Serves the companion's files: from disk (StaticRoot), falling back to the copy built into
+/// the DLL (needed because Dalamud can load the plugin from memory, leaving Assembly.Location empty).
 /// </summary>
 public static class Assets
 {
@@ -28,7 +27,7 @@ public static class Assets
             }
             catch
             {
-                // cai no embutido
+                // fall back to the built-in copy
             }
         }
 

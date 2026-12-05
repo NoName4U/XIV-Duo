@@ -8,15 +8,18 @@ FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser
 
 > **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork. The original git history is kept, so you can still pull in their updates (see [Keeping up with the original](#keeping-up-with-the-original)).
 
-Status: **beta**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
+Status: **1.0**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
 
 ## What it does
 
-- **Hotbar**: a touch hotbar for each job, with 2×2, 3×3 or 4×4 grids. Slots can be a `/command`, a multi-line sequence, or a skill from your class. You can drag and drop slots, long-press for tooltips, and import or export layouts as JSON. Each job keeps its own bar, and the bar switches when you change class.
+- **Custom hotbar**: a touch hotbar for each job, with 2×2, 3×3, 4×4 or 8×4 (32-slot) grids. Slots can be a `/command`, a multi-line sequence, or a skill from your class. You can drag and drop slots, long-press for tooltips, and import or export layouts as JSON. Each job keeps its own bar, and the bar switches when you change class.
 - **Game hotbar**: your controller (cross) hotbar mirrored on the screen: 32 slots laid out like the controller (LT and RT sides plus the two WXHB bars), with icons, MP costs, charges and live cooldowns. It follows the set that's active in game, tabs 1–8 show the other sets, and it updates by itself when you change a slot or switch job. A tap presses that slot in game.
+- **Job gauge**: your job's gauge (Beast Chakra, Kenki, Aetherflow and so on), shown on the game hotbar and, if you want, above your custom bar.
 - **Real cooldowns**: skill buttons show the live recast time and won't fire while charging.
 - **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game.
-- **Chat**: a colored channel log and a send bar for Say, Party and LS1.
+- **Chat**: a colored channel log with channel tabs, tells, and a send bar for Say, Party and LS1.
+- **Status**: HP/MP bars for you, your target and your party, plus the Eorzea clock.
+- **Fits the screen**: lays itself out for whatever screen it's on: the Duo's bottom screen, the AYN Thor's, a phone, a tablet or a desktop browser.
 - **Split view**: map on the left and hotbar on the right.
 - **Languages**: English, Español and Português (Brasil).
 - **Demo mode**: the full UI with fake data, so you can try it without the game.
@@ -57,7 +60,7 @@ No app? Any browser works too: open the link `/xivduo` shows.
 
 After that the app reconnects by itself whenever the game is running. **Try demo mode** on the first screen shows the app with fake data, no PC needed.
 
-### On the Retroid Pocket Duo
+### On the Retroid Pocket Duo or AYN Thor
 
 Stream the game to the top screen with **Moonlight** (and [Apollo](https://github.com/ClassicOldSong/Apollo) or [Sunshine](https://github.com/LizardByte/Sunshine) on the PC), and run XIV Duo on the bottom screen.
 
@@ -128,8 +131,8 @@ node scripts/smoke.mjs 11437 companion
 #   apt-get install openjdk-17-jdk android-sdk-build-tools dalvik-exchange python3-pil
 #   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
 J=$PWD/android-all-13-robolectric-9030017.jar
-ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=0.7.4 APK_VERSION_CODE=74 scripts/build-apk.sh
-# -> dist/xivduo-companion-0.6.0.apk. Keep scripts/debug.keystore: updates must be signed
+ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=1.0.0 APK_VERSION_CODE=100 scripts/build-apk.sh
+# -> dist/xivduo-companion-1.0.0.apk. Keep scripts/debug.keystore: updates must be signed
 #    with the same key, or Android makes you uninstall the old version first.
 ```
 

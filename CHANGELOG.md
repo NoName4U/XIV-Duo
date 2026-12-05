@@ -2,6 +2,16 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.0.0
+
+**XIV Duo Companion 1.0.** Everything from the 0.x releases (game hotbar, custom bars up to 32 slots, job gauge, map with game markers, chat tabs and tells, start menu, themes, and layouts for the Duo, AYN Thor, phones, tablets and desktop) is now considered stable. This release is a clean-up; nothing should look or behave differently.
+
+- **New app download (1.0.0).** The Android app's offline demo mode was still showing the 0.7.4 screens. It now has the current ones. If you already have the app, the new one installs over it as an update. Connected to the game, the app always uses the screens from the plugin, so you don't have to update it.
+- **Tidier styles.** About 60 duplicate style rules were folded together. Every screen was compared pixel by pixel before and after (3 themes, 5 screen sizes, and the edit, split-view and tooltip states) with no differences.
+- **English throughout the code.** The remaining Portuguese comments and a few plugin error messages are now in English.
+- **Old code removed.** The one-time move from the very first hotbar format (pre-0.5.15) is gone, along with other leftover notes.
+- **Docs refreshed.** The README lists every feature, and the roadmap shows what's shipped and what might come next.
+
 ## v0.16.6
 
 - **Chat tabs fit on phones.** When the chat tabs don't fit on one row (a narrower phone, or a larger Android font or display size), they now squeeze together a little and use slightly smaller text so every tab shows, instead of the last one being cut off under the filter button.

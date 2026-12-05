@@ -1,4 +1,4 @@
-// Renderização da UI a partir do snapshot do bridge.
+// Draws the UI from the bridge's snapshots.
 (function () {
   "use strict";
 
@@ -350,15 +350,15 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  // ---- envio de chat (T6) ----
+  // ---- sending chat ----
   const CHAT_MAX = 500;
-  // prefixo do comando -> XivChatType do eco local (Say=10, Party=14, LS1=16)
+  // command prefix -> XivChatType of the local echo (Say=10, Party=14, LS1=16)
   const CHAT_CHANNELS = { "/say ": 10, "/p ": 14, "/ls1 ": 16, "/beginner ": 27 };
   let chatPrefix = "/say ";
 
-  // unico helper de vibracao do app. Sem navegador/sem motor -> no-op silencioso.
+  // the app's one vibration helper. No browser support / no motor -> does nothing.
   function haptic(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
-  window.haptic = haptic; // usado tambem por hotbar.js (tooltips de long-press)
+  window.haptic = haptic; // also used by hotbar.js (long-press tooltips)
 
   function chatEcho(channelId, text, to) {
     if (!tabShows(chatTab, channelId)) return; // the current tab doesn't show that channel
@@ -420,13 +420,13 @@
     render(s) {
       state = s;
       window.__txState = s;
-      window.__txStateAt = Date.now(); // frescor do snapshot (cooldowns só valem se recente)
+      window.__txStateAt = Date.now(); // snapshot freshness (cooldowns only count when recent)
       const zoneId = s.zone ? s.zone.id : null;
       minimap.loadImage(zoneId);
       if (Array.isArray(s.pois)) {
         const zn = state && state.zone ? state.zone.name : "";
         minimap.setPois(s.pois.map((q) => (q.name === zn ? Object.assign({}, q, { name: "" }) : q)));
-      } // jogo: pois do estado; ausente => fallback xivapi
+      } // in game: pois from the state; none => xivapi fallback
       minimap.setLive(s.live);
       minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
@@ -453,7 +453,7 @@
 
   if (window.I18N) window.I18N.onChange(() => { chatDirty = true; if (state) window.UI.render(state); });
 
-  // wiring da barra de envio de chat (ids estaticos em index.html, seguros capturar aqui)
+  // wiring of the chat send bar (ids are static in index.html, safe to look up here)
   (function () {
     const seg = $("chat-seg");
     seg.querySelectorAll(".hb-seg-btn").forEach((bt) => {

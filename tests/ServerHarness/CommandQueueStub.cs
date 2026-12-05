@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace XivDuoBridge;
 
-// Stub só para o harness compilar sem referenciar FFXIVClientStructs.
+// Stub so the harness builds without FFXIVClientStructs.
 public sealed class CommandQueue
 {
     public CommandQueue(BridgeConfig config, Action<string> log) { }

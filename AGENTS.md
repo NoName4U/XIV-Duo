@@ -16,7 +16,7 @@ FFXIV companion for the **second screen of a dual-screen handheld** (originally 
 2. Plugin build (needs Dalamud refs): `dotnet build dalamud-plugin/XivDuoBridge -c Release` → 0 errors.
 3. Smoke, no game needed: `dotnet build tests/ServerHarness -c Release`, start the harness
    (`dotnet tests/ServerHarness/bin/Release/net10.0/ServerHarness.dll companion 11437`, pairing key `testkey`),
-   then `node scripts/smoke.mjs 11437 companion` → SMOKE PASS. It also runs `scripts/check-dom.mjs`
+   then `node scripts/smoke.mjs 11437 companion` → SMOKE PASSED ✔. It also runs `scripts/check-dom.mjs`
    (unique ids, valid references, no top-level capture of dynamically-created ids).
 4. Bump the csproj version (fix → patch, feature → minor).
 5. Rebuild the APK when `android-app/` changed: `APK_VERSION_NAME=<v> APK_VERSION_CODE=<n> scripts/build-apk.sh`.
@@ -46,7 +46,7 @@ FFXIV companion for the **second screen of a dual-screen handheld** (originally 
 
 - PWA: vanilla JS, no build step; element IDs are contracts across js modules — move DOM keeping ids.
 - Touch-first: targets ≥44px; long-press = tooltip; nothing depends on hover.
-- Hotbar state: `localStorage` — buckets per job in `hotbar.jobs.v2` (legacy read-only `hotbar.v1`), presets `2x2/3x3/4x4`, split state `split.v1`, caches `txmap.v1`/`txpoi.v1`. Export/import JSON covers all jobs.
+- Hotbar state: `localStorage` — buckets per job in `hotbar.jobs.v2`, presets `2x2/3x3/4x4/pad (8×4, flips to 4×8 on tall screens)`, split state `split.v1`, caches `txmap.v1`/`txpoi.v1`. Export/import JSON covers all jobs.
 - Security: no port-forwarding; bridge LAN-only; no reactive automation in game, ever.
 - i18n: every user-visible string goes through `window.I18N.t(key, vars)` (`companion/js/i18n.js`). Add the key to **all** locales (`en`, `es`, `pt`); static HTML uses `data-i18n`/`data-i18n-placeholder`/`data-i18n-title`. Never hardcode translated text in markup or JS. Language is persisted in `lang.v1`.
 

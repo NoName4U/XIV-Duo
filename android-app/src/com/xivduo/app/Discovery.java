@@ -17,9 +17,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Descoberta do bridge XivDuoBridge na LAN:
- *  - mDNS (NsdManager) browse _xivduo._tcp (quando o plugin anuncia);
- *  - varredura TCP /24 na porta configurada, em paralelo, com timeout curto.
+ * Finds the XivDuoBridge plugin on the local network:
+ *  - mDNS (NsdManager) browse for _xivduo._tcp (when the plugin announces itself);
+ *  - a parallel TCP scan of the /24 on the configured port, with a short timeout.
  */
 public class Discovery {
 
@@ -98,7 +98,7 @@ public class Discovery {
             };
             nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, nsdListener);
         } catch (Exception e) {
-            // sem mDNS: a varredura cobre
+            // no mDNS: the scan covers it
         }
     }
 
@@ -141,7 +141,7 @@ public class Discovery {
                     }
                 }
             }
-        } catch (Exception e) { /* vazio */ }
+        } catch (Exception e) { /* none */ }
         return out;
     }
 

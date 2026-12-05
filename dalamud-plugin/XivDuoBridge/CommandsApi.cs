@@ -6,14 +6,13 @@ using System.Threading.Tasks;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Handler do POST /api/command. Formatos aceitos (APENAS nativos):
-///  {"type":"command","cmd":"/ac ..."}                -> nativo (RaptureShellModule)
-///  {"type":"sequence","lines":[...],"delayMs":200}   -> nativo (macro multi-linha manual)
-///  {"type":"skill","actionId":29,"target":"target"}   -> nativo (UseAction)
+/// Handles POST /api/command. Accepted bodies (all run natively in the game):
+///  {"type":"command","cmd":"/ac ..."}                -> chat command (RaptureShellModule)
+///  {"type":"sequence","lines":[...],"delayMs":200}   -> several commands in a row, like a macro
+///  {"type":"skill","actionId":29,"target":"target"}   -> uses an action (UseAction)
 ///  {"type":"slot","bar":10,"slot":3}                 -> presses a cross hotbar slot (ExecuteSlotById)
 ///  {"type":"maincommand","id":2}                     -> opens a main menu entry (ExecuteMainCommand)
-/// Telesto foi removido: não há mais forwarding de nenhum tipo.
-/// Allow-list rígida de tipos; sem loop/reatividade a eventos do jogo.
+/// Only these types are allowed, and nothing runs on its own in response to game events.
 /// </summary>
 public static class CommandsApi
 {
@@ -46,7 +45,7 @@ public static class CommandsApi
                             if (el.ValueKind == JsonValueKind.String) lines.Add(el.GetString() ?? "");
                     var delay = root.TryGetProperty("delayMs", out var dm) && dm.TryGetInt32(out var dv) ? dv : 0;
                     var filtered = lines.FindAll(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("//"));
-                    if (filtered.Count == 0 || filtered.Count > 16) return Task.FromResult((400, "{\"ok\":false,\"error\":\"lines vazio ou >16\"}"));
+                    if (filtered.Count == 0 || filtered.Count > 16) return Task.FromResult((400, "{\"ok\":false,\"error\":\"lines must have 1 to 16 entries\"}"));
                     foreach (var l in filtered)
                         if (!Valid(l)) return Task.FromResult((400, "{\"ok\":false,\"error\":\"linha invalida\"}"));
                     queue.EnqueueSequence(filtered, delay);
@@ -83,7 +82,7 @@ public static class CommandsApi
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"main-command\"}"));
                 }
                 default:
-                    return Task.FromResult((403, "{\"ok\":false,\"error\":\"tipo nao permitido\"}"));
+                    return Task.FromResult((403, "{\"ok\":false,\"error\":\"type not allowed\"}"));
             }
         }
     }

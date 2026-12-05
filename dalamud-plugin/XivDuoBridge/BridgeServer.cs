@@ -11,15 +11,15 @@ using System.Threading.Tasks;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Servidor HTTP/WebSocket minimalista sobre TcpListener.
-/// Sem dependências externas e sem necessidade de URLACL (não usa HttpListener).
+/// A small HTTP/WebSocket server on TcpListener.
+/// No dependencies, and no URLACL needed (it doesn't use HttpListener).
 /// </summary>
 public sealed class BridgeServer : IDisposable
 {
     private readonly Func<string> _snapshotProvider;
     private readonly Func<string, Task<(int, string)>> _commandHandler;
 
-    /// <summary>Provider opcional do JSON de macros do jogador.</summary>
+    /// <summary>Optional provider of the player's macros as JSON.</summary>
     public Func<string>? MacrosProvider { get; set; }
 
     /// <summary>Optional provider of the game's cross hotbar layout (GET /api/hotbars).</summary>
@@ -31,7 +31,7 @@ public sealed class BridgeServer : IDisposable
     /// <summary>Optional provider of the game's main menu entries (GET /api/mainmenu).</summary>
     public Func<string>? MainMenuProvider { get; set; }
 
-    /// <summary>Provider opcional do catálogo de ações da classe atual.</summary>
+    /// <summary>Optional provider of the current job's actions.</summary>
     public Func<string>? ActionsProvider { get; set; }
     private readonly BridgeConfig _config;
     private TcpListener? _listener;
@@ -59,7 +59,7 @@ public sealed class BridgeServer : IDisposable
         }
         catch
         {
-            // ignora — fallback abaixo
+            // ignore: fall back below
         }
         return "0.0.0.0";
     }
@@ -290,7 +290,7 @@ public sealed class BridgeServer : IDisposable
             return;
         }
 
-        // Static files do companion (wwwroot) + mapas do usuário (maps/)
+        // The companion's static files, plus the user's own map images (maps/)
         var safePath = path == "/" ? "/index.html" : path;
         safePath = safePath.Replace('\\', '/').TrimStart('/');
         if (safePath.Contains("..")) { await WriteResponseAsync(stream, 400, "Bad Request", ct); return; }
@@ -385,7 +385,7 @@ public sealed class BridgeServer : IDisposable
             await stream.WriteAsync(body, ct);
     }
 
-    /// <summary>Broadcast do snapshot para todos os clientes WS conectados.</summary>
+    /// <summary>Sends the snapshot to every connected WebSocket client.</summary>
     public async Task BroadcastAsync(string json, CancellationToken ct)
     {
         foreach (var client in _clients.Snapshot())

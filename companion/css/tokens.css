@@ -1,5 +1,5 @@
 :root {
-  /* -- superfícies ------------------------------------------------------- */
+  /* -- surfaces ---------------------------------------------------------- */
   --panel-solid: #0a0e15;
   --panel: rgba(18, 25, 37, 0.72);
   --surface-2: #121a27;          /* raised: slots, chips, inputs */
@@ -9,7 +9,7 @@
   --bg-glow: radial-gradient(120% 55% at 50% -8%, rgba(70, 140, 210, 0.18), rgba(70, 140, 210, 0) 62%);
   --bar-glass: rgba(10, 14, 21, 0.86);
 
-  /* -- bordas: hairlines ----------------------------------------------- */
+  /* -- borders: hairlines ------------------------------------------------- */
   --border: rgba(148, 176, 214, 0.16);
   --border-inner: rgba(255, 255, 255, 0.06);
   --edge-light: rgba(255, 255, 255, 0.09);   /* top highlight on raised elements */
@@ -18,7 +18,7 @@
   --radius-lg: 14px;
   --pill: 999px;
 
-  /* -- tipografia -------------------------------------------------------- */
+  /* -- type --------------------------------------------------------------- */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
   --font-title: var(--font-ui);
 
@@ -37,7 +37,7 @@
   --cost-mp: #f2a7c7;
   --cost-cp: #e27aa8;
 
-  /* -- texto ------------------------------------------------------------- */
+  /* -- text --------------------------------------------------------------- */
   --text: #e6edf7;
   --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   --text-muted: #8392a8;
@@ -49,13 +49,13 @@
   --slot-shade: rgba(0, 0, 0, 0.62);   /* cooldown sweep over the icon, same in every theme */
   --slot-halo: 0 0 3px #000000, 0 0 3px #000000, 0 1px 2px #000000;
 
-  /* -- foco visível (navegação por gamepad) ------------------------------ */
+  /* -- visible focus (controller navigation) ------------------------------ */
   --focus-glow: 0 0 0 3px rgba(110, 198, 245, 0.45);
 
-  /* -- seleção de item de lista ------------------------------------------ */
+  /* -- selected list item ------------------------------------------------- */
   --select-gradient: linear-gradient(180deg, rgba(110, 198, 245, 0.16), rgba(110, 198, 245, 0.05));
 
-  /* -- estados de barra / status ----------------------------------------- */
+  /* -- bar / status colours ----------------------------------------------- */
   --dim: #8392a8;
   --hp: #4cd38a;
   --hp-2: #23a463;
@@ -66,12 +66,12 @@
   --err: #ff7a7a;
   --bar-track: rgba(255, 255, 255, 0.07);
 
-  /* -- sombras ------------------------------------------------------------ */
+  /* -- shadows ------------------------------------------------------------ */
   --shadow: rgba(0, 0, 0, 0.55);
   --raise: 0 2px 6px rgba(0, 0, 0, 0.35);
   --float: 0 12px 32px rgba(0, 0, 0, 0.5);
 
-  /* -- minimap (canvas; lidas via getComputedStyle em js/map.js) ---------- */
+  /* -- minimap (canvas; read through getComputedStyle in js/map.js) ------- */
   --map-bg: #0d1420;
   --map-grid: rgba(110, 198, 245, 0.28);
   --map-grid-sub: rgba(255, 255, 255, 0.08);
@@ -93,12 +93,12 @@
   --map-empty: rgba(216, 227, 243, 0.35);
   --map-offline: rgba(110, 198, 245, 0.45);
 
-/* -- pontos de interesse no mapa (lidos em js/map.js via getComputedStyle) -- */
---poi-aetheryte: #22d3ee;      /* ciano — aetheryte/aethernet */
---poi-commerce: #cfb061;       /* dourado — comércio/lojistas */
---poi-default: #7d8ea8;        /* cinza sutil — demais (portões, fontes, etc.) */
---map-label-ink: #1a1a14;      /* preto-quase do texto das labels de POI (mapa de papel claro) */
---map-label-halo: rgba(248,244,232,.92); /* halo branco atrás da label p/ contraste */
+/* -- points of interest on the map (read in js/map.js through getComputedStyle) -- */
+--poi-aetheryte: #22d3ee;      /* cyan: aetheryte / aethernet */
+--poi-commerce: #cfb061;       /* gold: shops */
+--poi-default: #7d8ea8;        /* soft grey: everything else (gates, fountains, etc.) */
+--map-label-ink: #1a1a14;      /* near-black text of the marker labels (light paper map) */
+--map-label-halo: rgba(248,244,232,.92); /* white halo behind the labels, for contrast */
 }
 
 /* ==== Themes (html[data-theme], set by js/theme.js). :root above is "crystal". ==== */

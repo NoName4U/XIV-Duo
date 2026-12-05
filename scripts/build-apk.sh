@@ -36,7 +36,7 @@ echo "==> aapt2 compile/link"
 done )
 FLATS=$(find "$BUILD/obj" -name '*.flat')
 
-# monta assets (picker + copia atual da PWA para o modo demo offline)
+# assets: the connect screen, plus the current web app for offline demo mode
 mkdir -p "$BUILD/pkg"
 cp -r "$APP/assets" "$BUILD/pkg/assets"
 rm -rf "$BUILD/pkg/assets/companion"
@@ -79,7 +79,7 @@ fi
   --out "$DIST/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk" "$BUILD/out/aligned.apk"
 "$APKSIGNER" verify --verbose "$DIST/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk" | grep -E "v1|v2|Verifies"
 
-echo "==> verificação"
+echo "==> check"
 "$AAPT2" dump badging "$DIST/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk" | grep -E "package|sdkVersion|launchable|application-label" || true
 ls -la "$DIST/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk"
-echo "OK: APK gerado em dist/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk"
+echo "OK: APK built at dist/xivduo-companion-${APK_VERSION_NAME:-0.2.0}.apk"

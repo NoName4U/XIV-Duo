@@ -1,15 +1,14 @@
-// Hotbar touch (T2/M1): grid 2x2/3x3/4x4, drag & drop entre slots só em editMode,
-// tooltips de slot e execução de comandos/skills/sequências nativas no jogo.
-// POST /api/command aceita APENAS type command|skill|sequence — Telesto foi removido.
+// Custom touch hotbar: a 2x2 / 3x3 / 4x4 / 8x4 grid of your own buttons, one layout per job.
+// Drag to move buttons (edit mode only), long-press for a slot's name; a tap runs it in game.
+// POST /api/command accepts only type command | skill | sequence.
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
-  const KEY = "hotbar.v1";          // legado v1 (array plano): somente leitura após a migração — não apagar
-  const JOBS_KEY = "hotbar.jobs.v2";// { "<jobId>": {slots:[...12], preset}, "0": {...} }
-  const GRID_KEY = "hotbar.grid.v1";// preset global: default de buckets novos e usado na migração
-  const MAX_SLOTS = 32; // maior preset (32, como o controle); slots além do total do grade ficam preservados na memória
+  const JOBS_KEY = "hotbar.jobs.v2";// { "<jobId>": {slots:[...], preset}, "0": {...} }
+  const GRID_KEY = "hotbar.grid.v1";// grid size used for new layouts
+  const MAX_SLOTS = 32; // the biggest grid (32, like the controller); slots past the current grid size are kept
   const PRESETS = {
     "2x2": { c: 2, r: 2, label: "2×2", n: 4 },
     "3x3": { c: 3, r: 3, label: "3×3", n: 9 },
@@ -20,29 +19,29 @@
   };
 
   const wrap = $("hotbar-wrap");
-  let grid = null; // criado dentro de build(); NUNCA capturar em cima elemento de innerHTML
+  let grid = null; // created inside build(); never look it up before then
 
-  let slots = new Array(MAX_SLOTS).fill(null); // slots do bucket em uso agora
+  let slots = new Array(MAX_SLOTS).fill(null); // the slots of the layout in use
   let editMode = false;
   let editIdx = -1;
   let selSkill = null;
   let blockClick = false;
   let ttOpen = false;
   let ttTimer = null;
-  let ttSuppressUntil = 0; // bloqueia a ação do toque que fecha o tooltip
+  let ttSuppressUntil = 0; // ignores the tap that closes the tooltip
   let toastTimer = null;
 
-  // cooldown real (M2): último valor renderizado por slot p/ evitar toque desnecessário no DOM
+  // cooldowns: the last value drawn per slot, so the DOM is only touched on a change
   const cdLast = new Map(); // idx => { pct: number, active: boolean }
-  const cdWatch = new Map(); // actionId => { r, since } — detecta cooldown "congelado"/obsoleto
+  const cdWatch = new Map(); // actionId => { r, since }: spots a cooldown that stopped updating
 
-  // Snapshot fresco? O WS pode morrer sem onclose (WebView suspenso) e deixar um
-  // cooldown preso em ~1s para sempre; fora do frescor, cooldown é ignorado.
+  // Is the snapshot fresh? The WebSocket can die without onclose (suspended WebView) and leave a
+  // cooldown stuck at ~1 s forever; a stale snapshot's cooldowns are ignored.
   function stateFresh() {
     return !!window.__txStateAt && (Date.now() - window.__txStateAt) < 2500;
   }
 
-  // Restante de recarga confiável para uma ação: null quando não há recarga válida.
+  // Remaining recast for an action that can be trusted: null when there is none.
   function cooldownInfo(actionId) {
     if (!stateFresh()) return null;
     const st = window.__txState;
@@ -52,40 +51,30 @@
     const now = Date.now();
     const w = cdWatch.get(key);
     if (!w || Math.abs(w.r - c.r) > 0.01) { cdWatch.set(key, { r: c.r, since: now }); return { r: c.r, t: c.t }; }
-    if (now - w.since > 3000) return null; // valor não anda há 3s => entrada presa: ignora
+    if (now - w.since > 3000) return null; // value hasn't moved for 3 s: a stuck entry, ignore it
     return { r: c.r, t: c.t };
   }
 
-  // buckets por job: chave = String(player.jobId) ou "0" (sem login / job indisponível)
+  // one layout per job: key = String(player.jobId), or "0" (not logged in / no job)
   const buckets = new Map();
-  let currentJobKey = "0"; // chave do bucket em uso agora
-  let gridPreset = "3x3";  // preset do bucket em uso agora
-  let jobsReady = false;   // migração v1 -> v2 já executada (ou nada para migrar)
-  let lastJobKey = null;   // última chave vista (detecta troca de job)
+  let currentJobKey = "0"; // key of the layout in use
+  let gridPreset = "3x3";  // grid size of the layout in use
+  let lastJobKey = null;   // last key seen (spots a job change)
 
-  const TOOLTIP_MS = 400; // long-press parado antes de mostrar o tooltip (fora do editMode)
-  const DRAG_THRESHOLD = 8; // px de movimento p/ iniciar arraste (só em editMode)
+  const TOOLTIP_MS = 400; // hold still this long before the tooltip shows (outside edit mode)
+  const DRAG_THRESHOLD = 8; // px of movement that starts a drag (edit mode only)
 
-  // Uma interação ativa por vez (press/tooltip/arraste/tap)
+  // One interaction at a time (press / tooltip / drag / tap)
   let pi = null; // {idx, el, s, x, y, armed, holdArmed, moved, tooltipShown, dragging, src, ghost, overEl, timer, touchId}
 
-  function load() {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (Array.isArray(d))
-        // Telesto foi removido: descarta slots de macro antigos
-        return padToMax(d.map((s) => s && (s.kind === "command" || s.kind === "skill" || s.kind === "sequence") ? s : null));
-    } catch (e) { /* noop */ }
-    return new Array(MAX_SLOTS).fill(null);
-  }
   function padToMax(d) {
     const a = d.slice(0, MAX_SLOTS);
     while (a.length < MAX_SLOTS) a.push(null);
     return a;
   }
-  // ---------- storage v2 (por job) ----------
-  // Chave do bucket: String(player.jobId) quando houver job de classe real (> 0),
-  // caso contrario "0" (geral: sem login, personagem sem classe ou job indisponível).
+  // ---------- storage (one layout per job) ----------
+  // Layout key: String(player.jobId) for a real job (> 0),
+  // otherwise "0" (shared: not logged in, or no job yet).
   function jobKeyOf(state) {
     const p = state && state.player;
     const jid = p && typeof p.jobId === "number" ? p.jobId : null;
@@ -108,12 +97,12 @@
   }
   function defaultPreset() {
     const g = localStorage.getItem(GRID_KEY);
-    // preset salvo invalido (inclui grades antigas 4x2/4x3) -> default 3x3;
-    // slots alem do total do grade continuam preservados no array do bucket, so nao renderizados
+    // a saved size that no longer exists (e.g. the old 4x2 / 4x3) -> 3x3;
+    // slots past the grid size stay saved in the layout, just not shown
     return PRESETS[g] ? g : "3x3";
   }
   function enterBucket(key) {
-    // posiciona slots/preset do bucket `key` como estado atual (cria vazio se inexistente)
+    // make layout `key` the current one (creates an empty one if needed)
     const b = bucketOf(key);
     if (b) {
       slots = padToMax(b.slots.slice());
@@ -126,31 +115,15 @@
     currentJobKey = key;
   }
   function persistCurrent() {
-    // grava o bucket em uso no disco (chamado antes de trocar de job e a cada edição)
+    // save the layout in use (before a job change and after every edit)
     buckets.set(currentJobKey, { slots: padToMax(slots.slice()), preset: gridPreset });
     saveJobs();
   }
-  function save() {
-    persistCurrent(); // hotbar.v1 agora e read-only (ja foi copiado na migracao)
-  }
-  // migração única: hotbar.v1 (array plano) copia para o bucket do job atual,
-  // ou para "0" quando o jobId ainda nao e conhecido. hotbar.v1 nao e apagado.
-  function migrateV1(state) {
-    if (jobsReady || buckets.size > 0) return;
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (Array.isArray(d)) {
-        const slotsV1 = padToMax(d.map((s) => s && (s.kind === "command" || s.kind === "skill" || s.kind === "sequence") ? s : null));
-        buckets.set(jobKeyOf(state), { slots: slotsV1, preset: defaultPreset() });
-        saveJobs();
-      }
-    } catch (e) { /* noop */ }
-    jobsReady = true;
-  }
+  function save() { persistCurrent(); }
   function gridTotal() { const p = PRESETS[gridPreset]; return p.c * p.r; }
 
   function skillIconUrl(icon) {
-    const n = String(icon | 0).padStart(6, "0"); // 6 dígitos
+    const n = String(icon | 0).padStart(6, "0"); // 6 digits
     return `https://xivapi.com/i/${n.slice(0, 3)}000/${n}.png`; // https://xivapi.com/i/006000/006273.png
   }
 
@@ -176,7 +149,7 @@
     $("hb-gear").onclick = openTools;
     $("hb-split").onclick = toggleSplit;
 
-    // reconhecedor global de move/up (segue o dedo mesmo saindo do elemento do slot)
+    // follow the finger even when it leaves the slot
     document.addEventListener("pointermove", onGlobalMove);
     document.addEventListener("pointerup", onGlobalUp);
     document.addEventListener("pointercancel", onGlobalUp);
@@ -184,10 +157,10 @@
     document.addEventListener("touchend", onTouchEnd);
     document.addEventListener("touchcancel", onTouchCancel);
 
-    // WebView: long-press não pode abrir o menu de contexto do navegador (mata o drag)
+    // WebView: a long-press must not open the browser's context menu (it kills the drag)
     wrap.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    // toque em qualquer lugar fecha o tooltip; o toque que fecha NÃO dispara a ação do elemento tocado (FFXIV)
+    // a tap anywhere closes the tooltip; the tap that closes it doesn't press what it touched (like FFXIV)
     document.addEventListener("pointerdown", (e) => {
       if (!ttOpen) return;
       hideTooltip();
@@ -196,8 +169,8 @@
   }
 
   function renderGrid() {
-    cdLast.clear(); // slots recriados: força reaplicar o overlay de cooldown
-    grid.innerHTML = ""; // sempre limpa: renderGrid re-renderiza do zero (não acumula)
+    cdLast.clear(); // slots recreated: redraw the cooldown overlays
+    grid.innerHTML = ""; // always start empty: renderGrid redraws from scratch
     const p = PRESETS[gridPreset];
     shapeGrid();
     grid.className = (editMode ? "editing" : "") + (p.n > 16 ? " dense" : "");
@@ -240,9 +213,9 @@
     return `<span class="hb-ico">${esc(s.icon || (s.kind === "skill" ? "✦" : "#"))}</span>`;
   }
 
-  // ---- tooltip (único, reutilizável) ----
-  // long-press 400ms abre; fica ABERTO até a tela ser tocada de novo (sem auto-fecho).
-  // desktop: hover abre, mouseleave fecha.
+  // ---- tooltip (one, reused) ----
+  // a 400 ms long-press opens it; it stays open until the screen is touched again.
+  // desktop: hover opens, mouse leave closes.
   function showTooltip(name, desc, idLine) {
     const tt = $("hb-tooltip");
     const nameEl = $("hb-tt-name"), descEl = $("hb-tt-desc"), idEl = $("hb-tt-id");
@@ -252,8 +225,8 @@
     idEl.textContent = idLine || "";
     if (tt) tt.classList.remove("hidden");
     ttOpen = true;
-    window.haptic?.(15); // longa: abertura de tooltip por long-press
-    clearTimeout(ttTimer); ttTimer = null; // sem auto-fechamento
+    window.haptic?.(15); // long: tooltip opened by a long-press
+    clearTimeout(ttTimer); ttTimer = null; // no auto-close
   }
   function hideTooltip() { clearTimeout(ttTimer); ttTimer = null; const tt = $("hb-tooltip"); if (tt) tt.classList.add("hidden"); ttOpen = false; }
 
@@ -267,13 +240,13 @@
     showTooltip(name, desc, idLine);
   }
 
-  // ---- reconhecedor de press do slot ----
-  // TOUCH (WebView/Thor): segurar 400ms parado em slot preenchido -> tooltip (ambos os modos).
-  // Mover alem de TOUCH_SLOP(16px): editMode+cheio -> drag imediato (tooltip aberto cede lugar);
-  // demais casos -> nada (a aba nao rola). Tap curto (<=slop) -> editMode? openEditor : executar.
-  // Jitter de dedo NUNCA engole o tap (limite generoso + rede de seguranca no touchend).
-  // MOUSE (pointer events): fluxo atual (drag por movimento > 8px em editMode; tooltip com hold fora do editMode).
-  const TOUCH_SLOP = 16; // px: abaixo do jitter real de dedo em tela capacitiva
+  // ---- slot press handling ----
+  // TOUCH (WebView): hold 400 ms still on a filled slot -> tooltip (in both modes).
+  // Moving more than TOUCH_SLOP (16 px): edit mode + filled slot -> drag right away (an open tooltip gives way);
+  // otherwise nothing (the tab doesn't scroll). A short tap (<= slop) -> edit mode ? open the editor : run it.
+  // Finger jitter never swallows a tap (a generous limit, plus a safety net in touchend).
+  // MOUSE (pointer events): drag by moving > 8 px in edit mode; tooltip by holding outside edit mode.
+  const TOUCH_SLOP = 16; // px: more than a real finger's jitter on a touch screen
   function setupSlot(b, s, i) {
     b.addEventListener("touchstart", (ev) => startTouch(ev, b, s, i), { passive: true });
     b.addEventListener("pointerdown", (ev) => { if (ev.pointerType === "mouse") startPress(ev, b, s, i); });
@@ -298,7 +271,7 @@
     }, TOOLTIP_MS);
   }
 
-  function startTouch(ev, b, s, i) { // WebView/Thor
+  function startTouch(ev, b, s, i) { // touch
     if (Date.now() < ttSuppressUntil) return;
     cancelPress();
     const t = ev.changedTouches[0];
@@ -306,7 +279,7 @@
     pi.touchId = t.identifier;
     pi.t0 = Date.now(); pi.maxDist = 0;
     if (s) {
-      // segurar parado abre o tooltip em AMBOS os modos (editMode: mover depois ainda vira drag)
+      // holding still opens the tooltip in both modes (in edit mode, moving afterwards still drags)
       pi.timer = setTimeout(() => {
         if (!pi) return;
         pi.holdArmed = true; pi.timer = null;
@@ -333,17 +306,17 @@
   function onGlobalMove(ev) {
     if (!pi || pi.touch) return;
     if (pi.dragging) { placeGhost(ev); updateDragOver(ev); return; }
-    if (pi.armed) return; // tooltip mostrando: prioridade, nunca vira arraste
+    if (pi.armed) return; // tooltip showing: it wins, this never becomes a drag
     const dx = Math.abs(ev.clientX - pi.x), dy = Math.abs(ev.clientY - pi.y);
     if (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD) {
       clearTimeout(pi.timer); pi.timer = null;
       pi.armed = false;
       if (editMode && pi.s) beginDrag(ev);
-      else cancelPress(); // fora de editMode ou slot vazio: nao ha arraste
+      else cancelPress(); // outside edit mode or on an empty slot: no drag
     }
   }
 
-  // TOUCH: decide drag vs tooltip vs nada; preventDefault só a partir do arraste confirmado
+  // TOUCH: drag vs tooltip vs nothing; preventDefault only once a drag is confirmed
   function onTouchMove(ev) {
     if (!pi || !pi.touch) return;
     const t = touchById(ev.changedTouches, pi.touchId);
@@ -352,18 +325,18 @@
     const dist = Math.max(dx, dy);
     if (dist > pi.maxDist) pi.maxDist = dist;
     if (pi.dragging) { ev.preventDefault(); placeGhost(t); updateDragOver(t); return; }
-    // slop de 16px: treme-dedo de tela capacitiva NAO vira drag nem cancela tooltip
+    // 16 px slop: finger jitter on a touch screen neither drags nor cancels the tooltip
     if (dist <= TOUCH_SLOP) return;
     pi.moved = true;
-    if (pi.timer) { clearTimeout(pi.timer); pi.timer = null; } // ainda nao mostrou: abafa o tooltip
+    if (pi.timer) { clearTimeout(pi.timer); pi.timer = null; } // not shown yet: cancel the tooltip
     if (editMode && pi.s) {
       ev.preventDefault();
-      if (pi.tooltipShown) hideTooltip(); // tooltip aberto + dedo andou em editMode: passa a ser drag
+      if (pi.tooltipShown) hideTooltip(); // tooltip open + finger moved in edit mode: it becomes a drag
       beginDrag(t);
       return;
     }
-    if (pi.tooltipShown) ev.preventDefault(); // tooltip fica aberto; gesto é nosso
-    // sem editMode/slot vazio: nada (a aba não rola)
+    if (pi.tooltipShown) ev.preventDefault(); // the tooltip stays open; the gesture is ours
+    // outside edit mode / empty slot: nothing (the tab doesn't scroll)
   }
   function touchById(list, id) {
     for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
@@ -427,7 +400,7 @@
     if (!pi || !pi.touch) return;
     const p = pi;
     if (p.dragging) {
-      // rede de seguranca: "drag" que quase nao andou foi um tap com jitter
+      // safety net: a "drag" that barely moved was a tap with jitter
       if (p.maxDist < TOUCH_SLOP * 2 && Date.now() - p.t0 < 450) {
         cleanupPress();
         tapSlot(p.s, p.idx, p.el);
@@ -436,8 +409,8 @@
       doDrop(); cleanupPress(); return;
     }
     if (Date.now() < ttSuppressUntil) { cleanupPress(); return; }
-    if (p.tooltipShown) { ttSuppressUntil = Date.now() + 600; cleanupPress(); return; } // tooltip fica aberta; toque nao age
-    if (p.moved) { cleanupPress(); return; } // dedo andou sem drag: gesto descartado
+    if (p.tooltipShown) { ttSuppressUntil = Date.now() + 600; cleanupPress(); return; } // the tooltip stays open; the touch does nothing
+    if (p.moved) { cleanupPress(); return; } // the finger moved without dragging: drop the gesture
     clearTimeout(p.timer); p.timer = null;
     tapSlot(p.s, p.idx, p.el);
     cleanupPress();
@@ -447,44 +420,44 @@
   function cleanupPress() { endDragVisuals(); pi = null; }
 
   function doDrop() {
-    blockClick = true; setTimeout(() => blockClick = false, 600); // click sintético no slot de destino não age
+    blockClick = true; setTimeout(() => blockClick = false, 600); // the synthetic click on the target slot does nothing
     const src = pi.src;
     const over = pi.overEl ? +pi.overEl.dataset.index : -1;
     let changed = false;
     if (over !== -1 && over !== src && over < gridTotal()) {
       if (slots[over] == null) {
-        // soltar em slot vazio: move (origem fica vazia)
+        // dropped on an empty slot: move (the source becomes empty)
         slots[over] = slots[src];
         slots[src] = null;
         changed = true;
       } else {
-        // soltar em slot preenchido: troca os dois
+        // dropped on a filled slot: swap the two
         const tmp = slots[src];
         slots[src] = slots[over];
         slots[over] = tmp;
         changed = true;
       }
     }
-    // soltar fora do grid ou na própria origem: cancela (sem mudança)
+    // dropped outside the grid or on the source: cancel (no change)
     if (changed) save();
     renderGrid();
   }
 
-  // ---- toque curto nos slots (fluxo centralizado) ----
-  // ttSuppressUntil ativo -> todo tap ignorado.
-  // Fora disso: slot vazio + editMode -> editor; preenchido + editMode -> editor (SEMPRE, sem login);
-  // preenchido fora do editMode -> executa (exige login); vazio fora do editMode -> dica.
+  // ---- short taps on slots ----
+  // while ttSuppressUntil is active every tap is ignored.
+  // Otherwise: edit mode -> editor (empty or filled; works without logging in);
+  // filled outside edit mode -> run it (needs the game); empty outside edit mode -> a hint.
   function tapSlot(s, i, b) {
-    if (Date.now() < ttSuppressUntil) return; // toque que fechou o tooltip: não executa ação
+    if (Date.now() < ttSuppressUntil) return; // the tap that closed the tooltip doesn't run anything
     blockClick = true; setTimeout(() => blockClick = false, 600);
     if (!s) {
       if (editMode) openEditor(i);
       else status(T("hb.status.enableEdit"));
       return;
     }
-    if (editMode) { openEditor(i); return; } // editMode: editar slot preenchido nunca exige login
+    if (editMode) { openEditor(i); return; } // editing a filled slot never needs the game
     if (!(window.__txState && window.__txState.loggedIn)) { status(T("hb.status.loginFirst")); return; }
-    // M2: skill em cooldown não executa — mostra quanto falta (ceil)
+    // a skill on cooldown doesn't run: show how long is left (rounded up)
     if (s.kind === "skill" && s.actionId != null) {
       const c = cooldownInfo(s.actionId);
       if (c) { status(T("hb.status.cooldown", { s: Math.ceil(c.r) })); return; }
@@ -492,7 +465,7 @@
     if (s.confirm) confirmThen(s, () => fire(s, b)); else fire(s, b);
   }
 
-  // ---- confirmação ----
+  // ---- confirmation ----
   function confirmThen(s, cb) {
     const el = $("hb-confirm");
     el.className = "";
@@ -503,7 +476,7 @@
     $("hb-no").onclick = () => el.classList.add("hidden");
   }
 
-  // ---- editor (sheet deslizante) ----
+  // ---- editor (sliding sheet) ----
   let editKind = "command";
   function openEditor(i) {
     editIdx = i;
@@ -618,8 +591,8 @@
   function kindIcon(s) { return s.icon == null ? (s.kind === "skill" ? "✦" : "") : s.icon; }
   function closeEditor() { editIdx = -1; hideTooltip(); const el = $("hb-editor"); if (el) { el.classList.add("hidden"); el.innerHTML = ""; } }
 
-  // ---- popup de ferramentas (único popup: ⚙️) ----
-  // Editar/Pronto, grade (2x2/3x3/4x4), Exportar, Importar. Fecha por toque fora ou botao Fechar.
+  // ---- tools popup (⚙️) ----
+  // Edit / Done, job gauge, grid size, Export, Import. Closes on a tap outside or the Close button.
   function openTools() {
     closeEditor();
     document.removeEventListener("pointerdown", toolsOutside, true);
@@ -665,7 +638,7 @@
     $("hb-pop-export").onclick = () => { closeTools(); exportJson(); };
     $("hb-pop-import").onclick = () => { closeTools(); importJson(); };
 
-    // chip discreto do job atual (recria a cada abertura do popover)
+    // the current job, shown small (rebuilt each time the popup opens)
     const st = window.__txState;
     const p = st && st.player ? st.player : null;
     const jobEl = $("hb-pop-job");
@@ -688,14 +661,14 @@
     gridPreset = k;
     buckets.set(currentJobKey, { slots: padToMax(slots.slice()), preset: k });
     saveJobs();
-    localStorage.setItem(GRID_KEY, k); // default global para buckets novos / migracao
+    localStorage.setItem(GRID_KEY, k); // grid size for new layouts
     renderGrid();
     status(T("hb.status.grid", { label: PRESETS[k].label, n: PRESETS[k].n }));
   }
 
-  // ---- import/export ----
+  // ---- import / export ----
   function exportJson() {
-    persistCurrent(); // garante o bucket atual no disco antes de exportar
+    persistCurrent(); // make sure the current layout is saved before exporting
     const payload = { version: 2, jobs: Object.fromEntries(buckets) };
     const ta = document.createElement("textarea");
     ta.value = JSON.stringify(payload, null, 2);
@@ -710,16 +683,16 @@
       const d = JSON.parse(txt);
       let jobs;
       if (d && d.version === 2 && d.jobs && typeof d.jobs === "object") {
-        // v2: substitui o mapa inteiro de jobs
+        // replace every job's layout
         jobs = new Map(Object.entries(d.jobs));
       } else if (Array.isArray(d)) {
-        // v1 (array plano): so o bucket geral "0"; jobs existentes sao mantidos
+        // an export from before per-job layouts (a plain array): becomes the shared "0" layout; other jobs are kept
         jobs = new Map(buckets);
         jobs.set("0", { slots: d, preset: defaultPreset() });
       } else {
         throw 0;
       }
-      // normaliza todos os buckets
+      // clean up every layout
       for (const [k, b] of jobs) {
         if (!b || !Array.isArray(b.slots)) { jobs.delete(k); continue; }
         b.slots = padToMax(b.slots.slice(0, MAX_SLOTS)
@@ -729,7 +702,7 @@
       buckets.clear();
       jobs.forEach((v, k) => buckets.set(k, v));
       saveJobs();
-      enterBucket(currentJobKey); // reposiciona no bucket do job atual (cria se necessario)
+      enterBucket(currentJobKey); // back to the current job's layout (created if needed)
       renderGrid();
       status(T("hb.status.imported"));
     } catch (e) { status(T("hb.status.jsonInvalid")); }
@@ -740,7 +713,7 @@
       .filter((l) => l.length && !l.startsWith("//"));
   }
 
-  // ---- skills do catalogo (cacheado por job; invalida ao trocar de job) ----
+  // ---- the job's skills (cached per job; dropped when the job changes) ----
   let actionsTries = 0;
   let catalogFetching = false;
   function catalogCached(key) {
@@ -756,13 +729,13 @@
   }
   let staleTries = 0;
   function fetchCatalog(key, cb) {
-    if (catalogFetching) { cb && cb(); return; } // ja ha um voo em andamento
+    if (catalogFetching) { cb && cb(); return; } // a request is already in flight
     const list = $("ed-actions-list");
     if (list) list.innerHTML = '<div class="dim">' + esc(T("hb.status.loadingSkills")) + '</div>';
     catalogFetching = true;
     window.apiFetch("/api/actions").then((r) => r.json()).then((d) => {
-      // o bridge reconstrói o catalogo no frame SEGUINTE ao pedido: logo apos trocar de job a
-      // resposta pode ser o catalogo do job ANTERIOR. Comparar d.job com o jobId atual.
+      // the bridge rebuilds the list on the frame after the request: right after a job change the
+      // answer can still be the previous job's list. Compare d.job with the current jobId.
       const want = window.__txState && window.__txState.player ? window.__txState.player.jobId : null;
       if (want != null && d.job != null && String(d.job) !== String(want) && staleTries < 5) {
         staleTries++;
@@ -773,7 +746,7 @@
       const items = d.items || [];
       window.__txActionsByJob = window.__txActionsByJob || {};
       window.__txActionsByJob[String(key)] = items;
-      window.__txActions = items; // compatibilidade (tooltip / slot atual)
+      window.__txActions = items; // kept for the tooltip / current slot
       catalogFetching = false;
       actionsTries = 0;
       cb && cb();
@@ -824,16 +797,16 @@
     renderSkillList($("ed-skillq").value);
   }
 
-  // ---- tooltip generico (long-press 400ms + hover no desktop) ----
+  // ---- generic tooltip (400 ms long-press, hover on desktop) ----
   function attachTooltip(el, name, desc, id) {
     const rec = pressRecognizer(el, () => showTooltip(name, desc, id ? T("hb.tooltip.actionId") + ": " + id : ""));
-    el.addEventListener("pointerup", () => { rec.stop(); }); // tooltip fica aberto até toque em outro lugar
+    el.addEventListener("pointerup", () => { rec.stop(); }); // the tooltip stays open until a touch somewhere else
     el.addEventListener("click", (e) => { if (blockClick) { e.stopImmediatePropagation(); blockClick = false; } });
   }
 
-  // reconhecedor de press longo com tolerância de movimento (~10px):
-  // pequenos movimentos durante o press NÃO cancelam; apenas desvia > MOVE_TOL cancela.
-  // usado pelas opções da lista de skills (tooltip já funciona; mantido intocado).
+  // long-press detection that tolerates some movement (~10 px):
+  // small moves during the press don't cancel it; only moving more than MOVE_TOL does.
+  // used by the options in the skill list.
   function pressRecognizer(el, onArm) {
     let timer = null;
     let armed = false;
@@ -848,7 +821,7 @@
       clearTimeout(timer); timer = null;
       const wasArmed = armed;
       armed = false;
-      if (Date.now() < ttSuppressUntil) return false; // toque que fechou o tooltip: não dispara nada
+      if (Date.now() < ttSuppressUntil) return false; // the tap that closed the tooltip doesn't trigger anything
       if (wasArmed) { blockClick = true; setTimeout(() => blockClick = false, 600); return true; }
       return false;
     };
@@ -865,7 +838,7 @@
     return { stop };
   }
 
-  // ---- execução ----
+  // ---- running a slot ----
   function fire(s, btn) {
     let telegram;
     if (s.kind === "skill") telegram = { type: "skill", actionId: s.actionId, target: s.target || "auto" };
@@ -895,14 +868,14 @@
     toastTimer = setTimeout(() => { el.classList.add("hidden"); }, 2500);
   }
 
-  // ---- cooldown real (M2) ----
-  // Aplica overlay de escurecimento (altura = r/t, de baixo pra cima) + segundos restantes.
-  // Só toca no DOM quando houver mudança real (>= 1% ou ligar/desligar).
+  // ---- cooldowns ----
+  // Draws the cooldown shade (height = r/t, rising from the bottom) and the seconds left.
+  // Touches the DOM only on a real change (>= 1% or on/off).
   function applyCd(i, r, t) {
     const b = grid.children[i];
     if (!b) return;
     const cd = b.querySelector(".hb-cd");
-    if (!cd) return; // apenas slots de skill têm overlay de cooldown
+    if (!cd) return; // only skill slots have a cooldown overlay
     const fill = cd.querySelector(".hb-cd-fill");
     const txt = cd.querySelector(".hb-cd-txt");
     if (r > 0 && t > 0) {
@@ -926,7 +899,7 @@
       const active = r > 0 && t > 0;
       const pct = active ? Math.round((r / t) * 100) : 0;
       const prev = cdLast.get(i);
-      if (prev && prev.pct === pct && prev.active === active) continue; // sem mudança >= 1%
+      if (prev && prev.pct === pct && prev.active === active) continue; // no change of 1% or more
       cdLast.set(i, { pct, active });
       applyCd(i, r, t);
     }
@@ -934,15 +907,13 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
   loadJobs().forEach((v, k) => buckets.set(k, v));
-  if (buckets.size === 0) migrateV1(window.__txState); // v1 -> bucket do job atual, ou "0" se ainda desconhecido
-  enterBucket(jobKeyOf(window.__txState)); // posiciona o bucket atual (cria vazio se necessario)
+  enterBucket(jobKeyOf(window.__txState)); // make the current job's layout active (created empty if needed)
   build();
   setInterval(() => {
     const w = $("hotbar-grid");
     if (w) w.classList.toggle("offline", !(window.__txState && window.__txState.loggedIn));
     const st = window.__txState;
     if (st) {
-      migrateV1(st); // uma vez: hotbar.v1 -> bucket do job atual (ou "0")
       updateCooldowns(st);
       const key = jobKeyOf(st);
       if (key !== currentJobKey) switchJob(key, st);
@@ -950,7 +921,7 @@
   }, 700);
 
   function switchJob(key, st) {
-    // fecha o bucket que estava em uso
+    // close the layout that was in use
     persistCurrent();
     currentJobKey = key;
     const b = bucketOf(key);
@@ -964,9 +935,9 @@
     buckets.set(currentJobKey, { slots: padToMax(slots.slice()), preset: gridPreset });
     saveJobs();
     renderGrid();
-    // catalogo do novo job: invalida o cache local p/ forcar re-fetch ao abrir o editor
+    // the new job's skills: drop the local list so the editor fetches it again
     invalidateCatalog();
-    // toast: so de job conhecido para outro job conhecido (sem spam de login/logout)
+    // toast only from one known job to another (no spam on login / logout)
     const prev = lastJobKey;
     lastJobKey = key;
     if (prev != null && prev !== "0" && key !== "0" && prev !== key) {
@@ -974,11 +945,11 @@
       if (sig) status(T("hb.status.hotbar", { job: sig }));
     }
   }
-// ==== T2/M7 split: hotbar esquerda + mapa direito, 50/50, toggle por ◫ ====
-// Estado: localStorage "split.v1" ("1"/"0"); "split.seen" marca que a dica ja foi exibida.
+// ==== split view: hotbar on the left, map on the right, 50/50, toggled with ◫ ====
+// State: localStorage "split.v1" ("1"/"0"); "split.seen" marks that the hint was shown.
 const SPLIT_KEY = "split.v1";
 const SPLIT_SEEN = "split.seen";
-// Guarda pai original + elementos do mapa na 1a ativacao para restauracao EXATA (idempotente).
+// Remembers the map's original parent and elements on first use, to put them back exactly.
 let splitOrig = null; // { parent: Element, els: [mapFit, mapHud, coords] }
 
 function splitMapEls() {
@@ -992,11 +963,11 @@ function moveSplitMap(on) {
   const wrap = $("hotbar-wrap");
   if (on) {
     if (!splitOrig) splitOrig = { parent: tab, els: splitMapEls() };
-    splitOrig.els.forEach((el) => el && sr.appendChild(el)); // appendChild move o no ja existente
+    splitOrig.els.forEach((el) => el && sr.appendChild(el)); // appendChild moves the existing node
     wrap.classList.add("split-left");
   } else {
     if (splitOrig)
-      splitOrig.els.forEach((el) => el && splitOrig.parent.appendChild(el)); // volta aos pais originais
+      splitOrig.els.forEach((el) => el && splitOrig.parent.appendChild(el)); // back to their original parents
     wrap.classList.remove("split-left");
   }
 }
@@ -1008,7 +979,7 @@ function applySplit(on) {
   moveSplitMap(on);
   if (on && !localStorage.getItem(SPLIT_SEEN)) {
     localStorage.setItem(SPLIT_SEEN, "1");
-    status(T("hb.split.hint")); // primeira vez: so dica, nao força preset
+    status(T("hb.split.hint")); // first time: only a hint
   }
 }
 
@@ -1016,7 +987,7 @@ function toggleSplit() {
   applySplit(!document.body.classList.contains("split"));
 }
 
-// troca de idioma: reaplica rótulos de acessibilidade e redesenha (popups/fechados usam T ao abrir)
+// language change: update the accessibility labels and redraw (popups use T when they open)
 if (window.I18N) window.I18N.onChange(() => {
     const gear = $("hb-gear"), split = $("hb-split");
     if (gear) gear.setAttribute("aria-label", T("hb.tools.aria"));
@@ -1024,7 +995,7 @@ if (window.I18N) window.I18N.onChange(() => {
     closeEditor(); closeTools(); renderGrid();
 });
 
-// app.js chama no boot: window.__txSplit.apply(localStorage.getItem("split.v1") === "1")
+// app.js calls this at start: window.__txSplit.apply(localStorage.getItem("split.v1") === "1")
 // view(on): show / undo the split without saving it (the big-screen layout turns it off)
 function viewSplit(on) {
   document.body.classList.toggle("split", !!on);

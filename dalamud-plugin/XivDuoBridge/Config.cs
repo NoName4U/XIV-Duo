@@ -9,16 +9,16 @@ public sealed class BridgeConfig
     public int Port { get; set; } = 11436;
     /// <summary>How often the state is sent to the app, in ms (default 100 = 10 per second).</summary>
     public int BroadcastMs { get; set; } = 100;
-    /// <summary>Intervalo do polling do estado do jogo em ms (padrão 100).</summary>
+    /// <summary>How often the game state is read, in ms (default 100).</summary>
     public int PollMs { get; set; } = 100;
-    /// <summary>Pasta com imagens de mapa nomeadas como {mapId}.{png|jpg|webp}.</summary>
+    /// <summary>Folder of map images named {mapId}.{png|jpg|webp}.</summary>
     public string MapsDirectory { get; set; } = "";
-    /// <summary>Raiz dos arquivos estáticos do companion. Vazio = <plugin dir>/companion (pode falhar no Dalamud; prefira definir aqui).</summary>
+    /// <summary>Folder the companion's files are served from. Empty = <plugin dir>/companion, falling back to the copy built into the DLL.</summary>
     public string StaticRoot { get; set; } = "";
     public bool ChatEnabled { get; set; } = true;
-    /// <summary>Permite POST /api/command (hotbar touch, execução nativa apenas).</summary>
+    /// <summary>Allows POST /api/command (touch hotbar; runs game commands natively only).</summary>
     public bool CommandsEnabled { get; set; } = true;
-    /// <summary>Intervalo entre linhas de uma sequencia (ms).</summary>
+    /// <summary>Delay between the lines of a sequence (ms).</summary>
     public int SequenceDelayMs { get; set; } = 200;
     /// <summary>
     /// Pairing key the companion must send on every /api/* request and on the WebSocket
@@ -41,8 +41,8 @@ public static class ConfigLoader
     public static string ConfigPath(string pluginDir) => Path.Combine(pluginDir, "xivduo.json");
 
     /// <summary>
-    /// Preferência pelo xivduo.json ao lado do DLL; como fallback, %APPDATA%\XIVLauncher\xivduo.json
-    /// (necessário quando o Dalamud carrega o plugin em memória e Assembly.Location fica vazio).
+    /// Prefers xivduo.json next to the DLL; falls back to %APPDATA%\XIVLauncher\xivduo.json
+    /// (needed when Dalamud loads the plugin from memory and Assembly.Location is empty).
     /// </summary>
     public static string GlobalConfigPath() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

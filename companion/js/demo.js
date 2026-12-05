@@ -1,4 +1,4 @@
-// Modo demo: gera snapshots falsos para testar a UI sem o jogo/plugin.
+// Demo mode: fake snapshots to try the UI without the game or the plugin.
 (function () {
   "use strict";
 
@@ -11,8 +11,8 @@
   const NAMES = ["Aella Vane", "Brand Ironheart", "Ysilde", "Kororo Tomo", "Zwiebelmann", "Tule mahci"];
   const JOBS = ["WAR", "WHM", "MNK", "DRG", "SCH", "BLM"];
 
-  // IDs reais do ClassJob.RowId: 19 = PLD (Paladin), 27 = SMN (Summoner).
-  // O demo alterna entre os dois a cada ~45s p/ exercitar a troca de hotbar por job.
+  // real ClassJob.RowId values: 19 = PLD (Paladin), 27 = SMN (Summoner).
+  // The demo switches between the two every ~45 s to exercise per-job hotbars.
   const JOB_PAIRS = [
     { jobId: 19, job: "PLD", level: 90 },
     { jobId: 27, job: "SMN", level: 80 },
@@ -44,11 +44,11 @@
     if (Math.floor(t / 8) !== zoneIdx % ZONES.length) zoneIdx++;
     const zone = ZONES[zoneIdx % ZONES.length];
 
-    // movimento circular nas coords 1..41
+    // walk in a circle within coords 1..41
     const cx = 21 + 10 * Math.cos(t / 3);
     const cy = 21 + 10 * Math.sin(t / 3);
 
-    // chat: injeta uma linha a cada ~2.5s
+    // chat: add a line every ~2.5 s
     if (Math.floor(t / 2.5) > chatSeed) {
       chatSeed = Math.floor(t / 2.5);
       const src = CHAT_LINES[chatSeed % CHAT_LINES.length];
@@ -57,7 +57,7 @@
     }
 
     const hpPct = 0.62 + 0.3 * Math.abs(Math.sin(t / 2.7));
-    // alterna o job do personagem a cada ~45s (19 PLD <-> 27 SMN) para exercitar a troca de hotbar
+    // switch the character's job every ~45 s (19 PLD <-> 27 SMN) to exercise per-job hotbars
     const job = JOB_PAIRS[Math.floor(t / 45) % JOB_PAIRS.length];
     const state = {
       type: "state",

@@ -1,6 +1,6 @@
-// Minimap renderer: imagem online (XIVAPI v2) como fundo, grade de setores,
-// viewport com zoom/pan e marcador do player alinhado à posição real.
-// A resolução zone.id -> {sheetKey,index} é assíncrona e cacheada em localStorage ("txmap.v1").
+// Minimap: the zone's map picture (XIVAPI v2) as the background, the coordinate grid,
+// zoom / pan, and your marker placed at your real position.
+// zone.id -> {sheetKey,index} is looked up asynchronously and cached in localStorage ("txmap.v1").
 (function () {
   "use strict";
 
@@ -41,16 +41,16 @@
   const POI_TIMEOUT_MS = 8000;
   const POI_LIMIT = 100;
 
-  // POIs do jogo vivem so por zona/sessao: cache em memoria (mapRowId -> lista),
-  // sem persistir em localStorage (txpoi.v1 aposentado p/ essa fonte).
+  // The game's points of interest only matter for the current zone and session: kept in memory
+  // (mapRowId -> list), not in localStorage.
   const POI_MEM = new Map();
 
   const MAP_CACHE_KEY = "txmap.v1";
-  // 60311 = aetheryte (confere: marca as pedras de invocação / aetherytes).
-  // Nenhum ícone de comércio/lojista apareceu nos conjuntos coletados; a classe
-  // fica definida para receber ids reais quando confirmados pelos dados.
-  // classes por ícone REAL (inspecionados via xivapi):
-  // 60453 = cristal (aetheryte) | 60311 = chocobinho dourado (aethernet) | 60441 = triângulo (aetheryte de distrito/emerald)
+  // 60311 = aetheryte.
+  // No shop icons showed up in the data collected so far; the class stays defined so real ids
+  // can be added once confirmed.
+  // icon classes by the real icon (checked on xivapi):
+  // 60453 = crystal (aetheryte) | 60311 = small gold chocobo (aethernet) | 60441 = triangle (district aetheryte)
   // icon sets cover BOTH marker families the game draws: static sheet ids (60xxx) and
   // runtime event-layer ids (71xxx): 71001/60453 aetheryte, 71021/60311 aethernet, 71151 district
   const POI_AETHERYTE_ICONS = new Set([60453, 71001]);
@@ -59,12 +59,12 @@
 
   const RESOLVE_TIMEOUT_MS = 6000;
   const XIVAPI_BASE = "https://v2.xivapi.com";
-  const Y_FLIP = true; // v. teste de marco: true se norte-sul espelhado na imagem do xivapi
+  const Y_FLIP = true; // true if north and south are mirrored in the xivapi picture
 
   const ZOOM_STEP = 1.6;
   const ZOOM_MIN = 1;
   const ZOOM_MAX = 8;
-  const GRID_STEP = 10; // unidades de coord de mapa entre linhas da grade
+  const GRID_STEP = 10; // map coordinate units between grid lines
 
   const $ = (id) => document.getElementById(id);
   const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -85,27 +85,27 @@
       this.baseLevel = null;
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
-      this.zoneId = null;      // zona cuja imagem está (ou esteve) associada ao canvas
-      this.img = null;         // imagem do mapa online, quando disponível
-      this.imgW = 100;         // largura natural da textura (0..100 em coords de mapa enquanto sem imagem)
-      this.imgH = 100;         // altura natural da textura
-      this.resolved = null;    // {key,index} | false (offline apurado) | null (ainda não tentou)
-      this.loading = false;    // resolução/carregamento em andamento para this.zoneId
-      this.pendingZoneId = null; // zona da requisição de rede em voo (descarta se trocar no meio)
+      this.zoneId = null;      // zone whose picture is (or was) on the canvas
+      this.img = null;         // the zone's map picture, once loaded
+      this.imgW = 100;         // natural width of the picture (0..100 in map coords while there is none)
+      this.imgH = 100;         // natural height of the picture
+      this.resolved = null;    // {key,index} | false (known to be unavailable) | null (not tried yet)
+      this.loading = false;    // a lookup / load is running for this.zoneId
+      this.pendingZoneId = null; // zone of the request in flight (dropped if the zone changes meanwhile)
 
-      // viewport: {scale, cx, cy}; cx/cy em coords de mapa 0..100 (x=leste, y=norte)
-      this.scale = ZOOM_MIN;   // multiplicador sobre o "fit" (1 = textura inteira visível)
-      this.cx = 50;            // centro do viewport
+      // view: {scale, cx, cy}; cx/cy in map coords 0..100 (x = east, y = north)
+      this.scale = ZOOM_MIN;   // zoom on top of "fit" (1 = the whole picture visible)
+      this.cx = 50;            // centre of the view
       this.cy = 50;
-      this.follow = true;      // recentra no player a cada coords novo (desligado pelo ◎ ou arraste/zoom manual)
-      this.SF = { x: 100, y: 100 }; // SizeFactor da linha Map: px de textura por unidade de coord via (imgW/2.54)/SF
-      this.lastCoords = null;  // últimas coords vistas (projeção do pino mesmo em modo manual parado)
-      this.mode = "auto";      // "auto" | "follow" | "explore" (◎ cicla; pan/± → explore)
-      this.autoFrame = true;   // enquadra a área onde o player anda (média + spread do buffer); off em pan/zoom manual
-      this.buf = [];           // últimas coords da zona
+      this.follow = true;      // re-centre on the player on every update (turned off by ◎ or a manual drag / zoom)
+      this.SF = { x: 100, y: 100 }; // SizeFactor of the Map row: picture px per coord unit = (imgW/2.54)/SF
+      this.lastCoords = null;  // last coords seen (to place the marker even when the view isn't following)
+      this.mode = "auto";      // "auto" | "follow" | "explore" (◎ cycles; dragging or ± -> explore)
+      this.autoFrame = true;   // frames the area you move around in (average + spread of recent positions); off after a manual pan/zoom
+      this.buf = [];           // recent coords in this zone
       this.lastPos = null;
-      this.pois = null; // marcadores da zona atual (null = ainda não carregados; [] = nenhum)
-      this.poiSource = null; // "game" | "api" | null — fonte dos this.pois (jogo ou fallback xivapi)
+      this.pois = null; // the current zone's markers (null = not loaded yet; [] = none)
+      this.poiSource = null; // "game" | "api" | null: where this.pois came from (the game, or the xivapi fallback)
 
       // smooth drawing: the game sends ~5 updates/s; the map is drawn every animation frame
       // and the player glides between updates.
@@ -321,8 +321,8 @@
       return moving;
     }
 
-    // Carrega (de forma assíncrona) o mapa da zona informada. Fire-and-forget: o render
-    // exibe "carregando…" até a imagem ficar pronta e o badge "mapa offline" em falha.
+    // Loads the zone's map (asynchronously). Fire and forget: the drawing shows
+    // "loading…" until the picture is ready, and an "offline map" badge if it fails.
     async loadImage(zoneId) {
       if (zoneId == null) {
         this.zoneId = null;
@@ -337,11 +337,11 @@
         return;
       }
       if (this.zoneId === zoneId) {
-        if (this.img || this.resolved === false) return;   // já resolvida (com imagem ou offline)
-        if (this.loading) return;                          // já está resolvendo essa zona
+        if (this.img || this.resolved === false) return;   // already done (with a picture, or offline)
+        if (this.loading) return;                          // already looking this zone up
       }
-      // troca de zona: limpa a imagem antiga imediatamente — nunca mostra mapa errado, nem que por 1 frame
-      // e reseta o viewport: zoom 1 (inteiro visível) e follow ligado
+      // zone change: drop the old picture right away, never show the wrong map, not even for a frame,
+      // and reset the view: zoom 1 (all visible) and follow on
       this.zoneId = zoneId;
       this.img = null;
       this.imgW = 100;
@@ -356,13 +356,13 @@
       this.buf = [];
       this.manualAnchor = null;
       this.lastPos = null;
-      this.pois = null; // troca de zona: limpa marcadores antigos imediatamente, nunca POI de zona errada
+      this.pois = null; // zone change: drop the old markers right away, never show another zone's markers
       this.poiSource = null;
       await this.resolveAndLoad(zoneId);
       this.loading = false;
-      // a zona pode ter trocado enquanto a rede aguardava
+      // the zone may have changed while waiting on the network
       if (this.pendingZoneId !== zoneId) return;
-      // pontos de interesse da zona: 1 HTTP por página, cache em localStorage, falha silenciosa
+      // the zone's points of interest: one request per page, cached, fails quietly
       if (this.resolved && this.resolved.rowId) await this.loadPois(this.resolved.rowId);
     }
 
@@ -373,29 +373,29 @@
       } catch (e) {
         resolved = null;
       }
-      // a zona pode ter trocado enquanto a rede aguardava
+      // the zone may have changed while waiting on the network
       if (this.pendingZoneId !== zoneId) return;
       if (!resolved) {
-        this.resolved = false; // offline: mantem grade + badge discreto, sem refazer fetch por frame
+        this.resolved = false; // offline: keep the grid and a small badge, without retrying every frame
         return;
       }
       this.resolved = resolved;
       await this.loadAsset(resolved);
     }
 
-    // Resolve zone.id -> {key,index} da sheet Map. Cache em localStorage primeiro;
-    // senão, consulta o XIVAPI v2 (timeout 6s). Retorna null em qualquer falha.
+    // zone.id -> {key,index} of the Map sheet. Checks the localStorage cache first,
+    // otherwise asks XIVAPI v2 (6 s timeout). Returns null on any failure.
     async resolveKey(zoneId) {
-      // 1) cache localStorage
+      // 1) localStorage cache
       let cache = {};
       try {
         cache = JSON.parse(localStorage.getItem(MAP_CACHE_KEY) || "{}");
-      } catch (e) { /* localStorage indisponível — segue sem cache */ }
+      } catch (e) { /* no localStorage: carry on without the cache */ }
       const hit = cache[zoneId];
       if (hit && hit.key && hit.sf && hit.sf.x && hit.sf.y && hit.rowId)
         return { key: hit.key, index: hit.index || "00", sf: hit.sf, rowId: hit.rowId };
 
-      // 2) XIVAPI v2: busca a linha da sheet Map cujo TerritoryType == zone.id
+      // 2) XIVAPI v2: find the Map row whose TerritoryType == zone.id
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), RESOLVE_TIMEOUT_MS);
       let data;
@@ -414,27 +414,27 @@
       }
 
       const results = data.results || data.rows || [];
-      // preferir a linha principal "/00" (mapa completo da zona); sub-rotinas /01+ são recortes
+      // prefer the main "/00" row (the whole zone); /01+ are sub-areas
       let row = results.find((r) => { const idv = (r.fields || {}).Id; const t = idv && idv.value !== undefined ? idv.value : idv; return String(t || "").endsWith("/00"); }) || results[0];
       if (!row) return null;
-      const rowId = row.row_id; // row_id da linha Map: chave da busca de marcadores (DataKey)
+      const rowId = row.row_id; // row_id of the Map row: the key for the marker lookup (DataKey)
       const fields = row.fields || {};
       const idv = fields.Id;
       const idStr = idv && idv.value !== undefined ? idv.value : idv;
       if (!idStr) return null;
-      // SizeFactor: v2 devolve a coluna inteira (numero em muitos jobs, ou {value:N} — aceitar ambos)
+      // SizeFactor: v2 returns the field as a number or as {value:N}; accept both
       let sfv = fields.SizeFactor;
       if (sfv && typeof sfv === "object" && sfv.value !== undefined) sfv = sfv.value;
       const sf = Number.isFinite(sfv) && sfv > 0 ? { x: sfv, y: sfv } : null;
-      // Id vem no formato "s1d1/00" (sheetKey/index); index "00" default
+      // Id looks like "s1d1/00" (sheetKey/index); index defaults to "00"
       const parts = String(idStr).split("/");
       const resolved = { key: parts[0], index: parts[1] || "00", sf, rowId };
 
-      // grava no cache para a próxima troca de zona (rowId incluído)
+      // save to the cache for the next zone change (rowId included)
       try {
         cache[zoneId] = resolved;
         localStorage.setItem(MAP_CACHE_KEY, JSON.stringify(cache));
-      } catch (e) { /* sem cache — segue sem gravar */ }
+      } catch (e) { /* no cache: carry on without saving */ }
       return resolved;
     }
 
@@ -447,7 +447,7 @@
         img.onerror = () => res(false);
         img.src = url;
       });
-      // descarta se a zona mudou enquanto a imagem baixava
+      // drop it if the zone changed while the picture downloaded
       if (this.pendingZoneId === null) return;
       if (ok) {
         this.img = img;
@@ -459,19 +459,19 @@
       }
     }
 
-    // Busca os marcadores da sheet MapMarker para o mapa da zona (rowId da linha Map).
-    // FALLBACK do xivapi: so usado quando o jogo nao fornece state.pois (fora do jogo).
-    // 1 HTTP por página; segue o cursor `next` até esgotar. Timeout 8s, falha silenciosa.
-    // Resultado: this.pois = [{x, y, icon, name}] em valores brutos da API (X,Y ~0..1024),
-    // cache apenas em memoria (POI_MEM, chaveado por mapRowId) — sem localStorage.
+    // Fetches the MapMarker rows for the zone's map (rowId of the Map row).
+    // xivapi FALLBACK: only used when the game doesn't send state.pois (outside the game).
+    // One request per page, following the `next` cursor to the end. 8 s timeout, fails quietly.
+    // Result: this.pois = [{x, y, icon, name}] in the API's raw values (X,Y ~0..1024),
+    // cached in memory only (POI_MEM, keyed by mapRowId), not in localStorage.
     async loadPois(mapRowId) {
-      if (this.pois != null) return; // já carregado para esta zona (jogo ou API)
+      if (this.pois != null) return; // already loaded for this zone (from the game or the API)
       const hit = POI_MEM.get(mapRowId);
       if (hit) { this.pois = hit; this.poiSource = "api"; return; }
 
       const pois = [];
       let cursor = null;
-      for (let pages = 0; pages < 8; pages++) { // freio de segurança; esgota via cursor `next`
+      for (let pages = 0; pages < 8; pages++) { // safety limit; normally ends with the `next` cursor
         let url =
           XIVAPI_BASE +
           "/api/search?sheets=MapMarker&fields=X,Y,Icon,PlaceNameSubtext.Name&query=" +
@@ -487,14 +487,14 @@
           data = await r.json();
         } catch (e) {
           this.jserr("loadPois fetch page falhou: " + (e && e.message ? e.message : e));
-          break; // falha silenciosa na UI, mas logada p/ diagnóstico
+          break; // fails quietly in the UI, but is logged for diagnosis
         } finally {
           clearTimeout(timer);
         }
         const results = data.results || data.rows || [];
         for (const res of results) {
           const f = res.fields || {};
-          if (!f.Icon || !f.Icon.id) continue; // sem ícone: não desenha nada
+          if (!f.Icon || !f.Icon.id) continue; // no icon: draw nothing
           const x = Number(f.X), y = Number(f.Y);
           if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
           // xivapi raw px2048 -> game coords at ingestion (docs formula; renderer consumes coords)
@@ -505,33 +505,33 @@
           });
         }
         cursor = data.next;
-        if (!cursor || results.length < POI_LIMIT) break; // esgotou
+        if (!cursor || results.length < POI_LIMIT) break; // no more pages
       }
 
-      this.pois = pois; // [] quando não há marcadores ou a busca falhou
-      this.poiSource = "api"; // fallback ativo: badge discreto no render
+      this.pois = pois; // [] when there are no markers or the lookup failed
+      this.poiSource = "api"; // fallback in use: a small badge in the drawing
       this.jserr("loadPois row=" + mapRowId + " -> " + pois.length + " marcadores (API)");
-      POI_MEM.set(mapRowId, pois); // apenas memoria, nada de localStorage
+      POI_MEM.set(mapRowId, pois); // memory only, not localStorage
     }
 
-    // Recebe os POIs do estado do jogo (state.pois, ja em px2048 alinhados ao pino do player).
-    // Chame a cada novo estado, apos loadImage da zona, para que os marcadores do jogo
-    // sobrescrevam o fallback da API e nunca mostrem marcador de zona errada.
+    // Takes the points of interest from the game state (state.pois, already in px2048 matching the player marker).
+    // Call it on every new state, after the zone's loadImage, so the game's markers replace
+    // the API fallback and another zone's markers never show.
     setPois(pois) {
       const have = Array.isArray(pois) && pois.length > 0;
-      this.pois = have ? pois : null; // null => sem dados do jogo: fallback xivapi rearma
+      this.pois = have ? pois : null; // null => no game data: the xivapi fallback can run again
       this.poiSource = have ? "game" : null;
     }
 
-    // ---- viewport ----
+    // ---- view ----
 
-    // Limita o centro para que a textura nunca saia da tela: quando o recorte é
-    // menor que a textura (zoom > 1), o centro pode rodar até as bordas da imagem;
-    // quando a imagem já cabe inteira (scale 1), o centro fica travado ao meio.
-    // CANÔNICO (xivapi/ffxiv-datamining MapCoordinates.md): coord = px/SF*2 + 1 na textura 2048.
-    // px = (coord-1)*SF/2 ; pino y-invertido (norte topo). Escala por imgW/2048 p/ variações de asset.
-    // Y_FLIP: se um teste em marco conhecido mostrar o pino espelhado verticalmente
-    // (ex.: virar ao norte e o pino descer), trocar para true — único ponto da inversão.
+    // Keeps the centre so the picture never leaves the screen: when the visible part is
+    // smaller than the picture (zoom > 1), the centre can move up to the picture's edges;
+    // when the whole picture fits (scale 1), the centre stays in the middle.
+    // STANDARD (xivapi/ffxiv-datamining MapCoordinates.md): coord = px/SF*2 + 1 on the 2048 picture.
+    // px = (coord-1)*SF/2; y inverted (north at the top). Scaled by imgW/2048 for other picture sizes.
+    // Y_FLIP: if a test at a known landmark shows the marker mirrored vertically
+    // (e.g. walking north moves the marker down), flip it here: the only place for that.
     xImg(x) { return (x - 1) * (this.SF.x / 2) * (this.imgW / 2048); }
     yImg(y) { return Y_FLIP ? (y - 1) * (this.SF.y / 2) * (this.imgH / 2048)
                             : this.imgH - (y - 1) * (this.SF.y / 2) * (this.imgH / 2048); }
@@ -544,7 +544,7 @@
       const iw = this.imgW, ih = this.imgH;
       const fit = Math.min(W / iw, H / ih);
       const s_eff = this.scale * fit;
-      const vx = W / (2 * s_eff); // metade da largura visível em px de textura
+      const vx = W / (2 * s_eff); // half the visible width, in picture px
       const vy = H / (2 * s_eff);
       let minX = vx, maxX = Math.max(vx, iw - vx);
       let minY = vy, maxY = Math.max(vy, ih - vy);
@@ -552,13 +552,13 @@
       const cy_img = Math.min(Math.max(this.yImg(this.cy), minY), maxY);
       this.cx = this.imgXToCoord(cx_img);
       this.cy = this.imgYToCoord(cy_img);
-      // bordas do span de coords (independentes de Y_FLIP): pega o MAIOR entre as duas origens
+      // edges of the coord span (independent of Y_FLIP): take the bigger of the two origins
       this.cx = Math.min(Math.max(this.cx, 1), this.imgXToCoord(this.imgW));
       this.cy = Math.min(Math.max(this.cy, 1), Math.max(this.imgYToCoord(0), this.imgYToCoord(this.imgH)));
     }
 
-    // Muda o zoom, opcionalmente fixando o ponto da tela (aboutX, aboutY) sobre o
-    // mesmo ponto do mapa (zoom em torno do cursor/dedo).
+    // Changes the zoom, optionally keeping the screen point (aboutX, aboutY) over the
+    // same map point (zoom around the cursor / finger).
     setScale(next, aboutX, aboutY) {
       this.dirty = true;
       next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
@@ -574,19 +574,19 @@
       const s_eff = this.scale * fit;
       const cx_img = this.xImg(this.cx);
       const cy_img = this.yImg(this.cy);
-      // ponto do mapa sob o ponto da tela, antes da mudança
+      // the map point under the screen point, before the change
       const ux = cx_img + (aboutX - W / 2) / s_eff;
       const uy = cy_img + (aboutY - H / 2) / s_eff;
       this.scale = next;
       const s2 = this.scale * fit;
-      // novo centro de modo a manter (ux, uy) projetado em (aboutX, aboutY)
+      // new centre that keeps (ux, uy) at (aboutX, aboutY)
       this.cx = this.imgXToCoord(ux - (aboutX - W / 2) / s2);
       this.cy = this.imgYToCoord(uy - (aboutY - H / 2) / s2);
       this.clamp();
     }
 
-    // +/− só mudam o fator de zoom; o enquadramento continua acompanhando o player
-    // (autoFrame ligado; se desligado antes, mantém-se a ancora manual que anda com o player)
+    // +/− only change the zoom; the framing keeps following the player
+    // (autoFrame on; if it was off, the manual anchor that moves with the player stays)
     zoomIn() {
       if (!this.autoFrame && !this.follow) this.mode = "explore";
       this.setScale(this.scale * ZOOM_STEP, this.vw / 2, this.vh / 2);
@@ -597,8 +597,8 @@
       this.setScale(this.scale / ZOOM_STEP, this.vw / 2, this.vh / 2);
     }
 
-    // ◎ ciclo de modos: AUTO (enquadra onde você anda) -> SEGUIR (jogador centrado) -> EXPLORAR.
-    // pan/zoom ± também caem em EXPLORAR.
+    // ◎ cycles the modes: AUTO (frames where you move) -> FOLLOW (you in the centre) -> EXPLORE.
+    // dragging or ± also switch to EXPLORE.
     toggleFollow() {
       this.dirty = true;
       if (this.autoFrame) {
@@ -621,7 +621,7 @@
       b.title = T("map.mode.title", { m: T("map.mode." + label) });
     }
 
-    // Arrasta o viewport (dx,dy em px de tela). Desliga o follow: o usuário assumiu o centro.
+    // Drags the view (dx, dy in screen px). Turns follow off: you took over the centre.
     pan(dx, dy) {
       this.dirty = true;
       this.follow = false; this.autoFrame = false; this.mode = "explore";
@@ -630,8 +630,8 @@
       const fit = Math.min(this.vw / iw, this.vh / ih);
       const s_eff = this.scale * fit;
       this.cx -= dx * (2 / this.SF.x) * (2048 / iw) / s_eff;
-      // Y_FLIP: coord cresce para o sul (baixo da tela). Arrastar o dedo p/ baixo (dy>0)
-      // deve DESLIZAR o mapa p/ baixo => janela sobe p/ norte => coord do centro DIMINUI.
+      // Y_FLIP: coords grow toward the south (down the screen). Dragging the finger down (dy > 0)
+      // must slide the map down => the view moves north => the centre's coord gets smaller.
       this.cy += (Y_FLIP ? -dy : dy) * (2 / this.SF.y) * (2048 / ih) / s_eff;
       this.manualAnchor = this.lastCoords ? { x: this.lastCoords.x, y: this.lastCoords.y } : null;
       this.clamp();
@@ -687,7 +687,7 @@
       // map picture: position the base layer (no pixels redrawn here)
       this.placeBase(iw, ih, s_eff, W / 2 - s_eff * cx_img, H / 2 - s_eff * cy_img, dpr);
 
-      // grade: linha a cada 10 unidades de coord de mapa, recortada pelos limites do canvas
+      // grid: a line every 10 map coord units, clipped to the canvas
       ctx.strokeStyle = C.grid;
       ctx.lineWidth = 1 / s_eff;
       const gridMax = Math.ceil(Math.max(this.imgXToCoord(iw), 100) / GRID_STEP) * GRID_STEP;
@@ -699,17 +699,17 @@
       }
       ctx.restore();
 
-      // rótulos 0/10/.../100 nas linhas maiores, tamanho fixo na tela, só o que couber no recorte
+      // labels 0/10/.../100 on the main lines, fixed size on screen, only those that fit
       ctx.fillStyle = C.label;
       ctx.font = "12px sans-serif";
       ctx.textBaseline = "middle";
       for (let m = 0; m <= gridMax; m += GRID_STEP) {
-        const sx = W / 2 + (this.xImg(m) - cx_img) * s_eff; // linha vertical x = m
+        const sx = W / 2 + (this.xImg(m) - cx_img) * s_eff; // vertical line x = m
         if (sx >= 0 && sx <= W) {
           ctx.textAlign = "center";
           ctx.fillText(String(m), sx, 16);
         }
-        const sy = H / 2 + (this.yImg(m) - cy_img) * s_eff; // linha horizontal y = m
+        const sy = H / 2 + (this.yImg(m) - cy_img) * s_eff; // horizontal line y = m
         if (sy >= 0 && sy <= H) {
           ctx.textAlign = "start";
           ctx.fillText(String(m), 10, sy);
@@ -841,9 +841,9 @@
         ctx.restore();
       }
 
-      // status do mapa online (badge discreto em um canto, definido uma única vez por zona)
+      // online map status (a small badge in a corner, set once per zone)
       if (this.poiSource === "api") {
-        // fallback do xivapi (fora do jogo): aviso discreto, acima do badge de status
+        // xivapi fallback (outside the game): a small notice above the status badge
         ctx.fillStyle = C.offline;
         ctx.font = "12px sans-serif";
         ctx.textAlign = "end";
@@ -869,7 +869,7 @@
       ctx.textBaseline = "alphabetic";
     }
 
-    // ---- HUD e input ----
+    // ---- HUD and input ----
 
     bindHUD() {
       const inB = $("map-zoom-in");

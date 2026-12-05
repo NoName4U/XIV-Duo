@@ -10,7 +10,7 @@ using Lumina.Excel.Sheets;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Lê o estado do jogo no thread do framework e produz um snapshot JSON.
+/// Reads the game state on the framework thread and builds the JSON snapshot.
 /// </summary>
 public sealed class StateCollector
 {
@@ -25,8 +25,8 @@ public sealed class StateCollector
 
     private bool _loggedWarn;
 
-    // Cache de POIs do mapa atual (AgentMap do jogo). Regenera apenas quando
-    // CurrentMapId/CurrentTerritoryId mudam — nunca por frame.
+    // Points of interest of the current map (the game's AgentMap), rebuilt only when
+    // CurrentMapId/CurrentTerritoryId change, never every frame.
     private string _poisJson = "[]";
     private uint _poisMapId;
     private uint _poisTerritory;
@@ -338,13 +338,13 @@ public sealed class StateCollector
         }
         catch (Exception ex)
         {
-            _log.Verbose($"XivDuoBridge: party indisponível ({ex.Message})");
+            _log.Verbose($"XivDuoBridge: party not available ({ex.Message})");
         }
         sb.Append("]");
     }
 
-    /// <summary>Anexa cooldowns ativos (apenas skills do job atual) ao snapshot de estado.
-    /// FFXIVCS: GetRecastTime = TOTAL da recarga; GetRecastTimeElapsed = decorrido; restante = total - decorrido.</summary>
+    /// <summary>Adds the active cooldowns (current job's actions only) to the snapshot.
+    /// FFXIVCS: GetRecastTime = total recast; GetRecastTimeElapsed = elapsed; remaining = total - elapsed.</summary>
     private unsafe void AppendCooldowns(System.Text.StringBuilder sb)
     {
         sb.Append(",\"cooldowns\":{");
@@ -358,25 +358,25 @@ public sealed class StateCollector
                 {
                     try
                     {
-                        // Só emite recarga quando ela está ATIVA: GetRecastTime devolve o total base mesmo
-                        // fora de recarga em alguns casos, o que prendia a hotbar num "1s" eterno.
+                        // Only send a recast while it is active: GetRecastTime sometimes returns the base total
+                        // outside a recast too, which left the hotbar stuck on "1s".
                         if (am->IsActionOffCooldown(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id))
                             continue;
                         float total = am->GetRecastTime(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id);
                         if (total <= 0f) continue;
                         float elapsed = am->GetRecastTimeElapsed(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, id);
                         float r = total - elapsed;
-                        // sanidade: restante precisa ser positivo e plausível (evita valores presos/garbage)
+                        // sanity: the remaining time must be positive and plausible (skips stuck or garbage values)
                         if (r <= 0f || r > 86400f) continue;
                         if (!first) sb.Append(',');
                         first = false;
                         sb.Append('"').Append(id).Append("\":{\"r\":").Append(Fmt(r)).Append(",\"t\":").Append(Fmt(total)).Append('}');
                     }
-                    catch { /* ação indisponível no momento: pula */ }
+                    catch { /* action not available right now: skip it */ }
                 }
             }
         }
-        catch { /* ActionManager indisponível: cooldowns fica vazio */ }
+        catch { /* no ActionManager: no cooldowns */ }
         sb.Append('}');
     }
 
@@ -396,7 +396,7 @@ public sealed class StateCollector
     private static string Escape(string s) =>
         s.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
-    /// <summary>Lista os macros existentes do jogador (thread do jogo).</summary>
+    /// <summary>Lists the player's macros (game thread).</summary>
     public unsafe string BuildMacrosJson()
     {
         var sb = new System.Text.StringBuilder(4096);

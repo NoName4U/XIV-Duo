@@ -7,10 +7,10 @@ using FFXIVClientStructs.FFXIV.Client.UI.Shell;
 namespace XivDuoBridge;
 
 /// <summary>
-/// Executor nativo de comandos de chat ("/ac ...", "/marking ...", etc.) — sem depender de plugins
-/// de terceiros. A fila é alimentada pela thread HTTP e consumida no Framework.Update (thread do jogo).
-/// Ações de macro de jogo (multi-linha) são suportadas como "sequências": linha a linha com delay,
-/// exatamente como o jogo faria ao apertar um botão de macro manualmente.
+/// Runs chat commands ("/ac ...", "/marking ...", etc.) natively, without other plugins.
+/// The HTTP thread fills the queue and Framework.Update (the game thread) empties it.
+/// Multi-line macros run as "sequences": one line at a time with a delay, like the game
+/// does when you press a macro.
 /// </summary>
 public sealed class CommandQueue
 {
@@ -69,7 +69,7 @@ public sealed class CommandQueue
         }
     }
 
-    /// <summary>Chamar no Framework.Update (thread do jogo).</summary>
+    /// <summary>Call from Framework.Update (game thread).</summary>
     public void Process()
     {
         Item item;
@@ -140,7 +140,7 @@ public sealed class CommandQueue
             var shell = RaptureShellModule.Instance();
             if (shell == null)
             {
-                _log("shell module indisponivel");
+                _log("shell module not available");
                 return;
             }
             Utf8String* u8 = Utf8String.FromString(cmd);

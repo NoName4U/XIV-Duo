@@ -13,8 +13,8 @@
 </head>
 <body>
 <header id="topbar">
-  <span id="conn-dot" class="dot off" title="conexão"></span>
-  <span id="zone-name" data-i18n="ui.disconnected">desconectado</span>
+  <span id="conn-dot" class="dot off" title="connection"></span>
+  <span id="zone-name" data-i18n="ui.disconnected">disconnected</span>
   <span id="map-name" class="dim"></span>
   <span class="spacer"></span>
   <span id="et-clock" class="dim"></span>
@@ -23,7 +23,7 @@
   </button>
 </header>
 
-<!-- faixa persistente (sempre visível em todas as abas) -->
+<!-- status strip (always visible, on every tab) -->
 <div id="status-bar">
   <div id="self" class="panel strip">
     <div class="self-head">
@@ -51,9 +51,9 @@
       <canvas id="minimap" width="700" height="700"></canvas>
       </div>
       <div id="map-hud" class="map-hud">
-        <button id="map-zoom-in" class="btn" data-i18n-title="map.zoomIn" title="Zoom aproximar (+)">+</button>
-        <button id="map-zoom-out" class="btn" data-i18n-title="map.zoomOut" title="Zoom afastar (−)">−</button>
-        <button id="map-follow" class="btn" data-i18n-title="map.follow" title="Seguir jogador (ligado)">◎</button>
+        <button id="map-zoom-in" class="btn" data-i18n-title="map.zoomIn" title="Zoom in (+)">+</button>
+        <button id="map-zoom-out" class="btn" data-i18n-title="map.zoomOut" title="Zoom out (−)">−</button>
+        <button id="map-follow" class="btn" data-i18n-title="map.follow" title="Follow player (on)">◎</button>
       </div>
       <div id="coords" class="dim">--.--, --.--</div>
     </div>
@@ -61,7 +61,7 @@
       <div id="chat-wrap">
         <div id="chat-tabbar">
           <div id="chat-tabs" role="tablist"></div>
-          <button type="button" id="chat-filter-btn" data-i18n-title="chat.filter.button" title="Filter">
+          <button type="button" id="chat-filter-btn" data-i18n-title="chat.filter.button" title="Choose what this tab shows">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
           </button>
         </div>
@@ -78,8 +78,8 @@
         <div id="chat-log"></div>
         <div id="chat-send-bar">
           <div id="chat-seg" class="hb-seg">
-            <button type="button" class="hb-seg-btn active" data-prefix="/say " data-ch="10" data-i18n="chat.say">Dizer</button>
-            <button type="button" class="hb-seg-btn" data-prefix="/p " data-ch="14" data-i18n="chat.party">Grupo</button>
+            <button type="button" class="hb-seg-btn active" data-prefix="/say " data-ch="10" data-i18n="chat.say">Say</button>
+            <button type="button" class="hb-seg-btn" data-prefix="/p " data-ch="14" data-i18n="chat.party">Party</button>
             <button type="button" class="hb-seg-btn" data-prefix="/ls1 " data-ch="16">LS1</button>
             <button type="button" class="hb-seg-btn" data-prefix="/beginner " data-ch="27">NN</button>
           </div>
@@ -90,8 +90,8 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
           </div>
           <div id="chat-input-wrap">
-            <input id="chat-input" type="text" data-i18n-placeholder="ui.chat.placeholder" placeholder="mensagem" maxlength="500">
-            <button id="chat-send" type="button" class="btn" data-i18n="ui.chat.send">Enviar</button>
+            <input id="chat-input" type="text" data-i18n-placeholder="ui.chat.placeholder" placeholder="message" maxlength="500">
+            <button id="chat-send" type="button" class="btn" data-i18n="ui.chat.send">Send</button>
           </div>
           <div id="chat-status" class="dim"></div>
         </div>
@@ -101,7 +101,7 @@
   </div>
   <nav id="tabs">
     <button data-tab="hotbar" class="active"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span data-i18n="tab.hotbar">Hotbar</span></button>
-    <button data-tab="mapa"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span data-i18n="tab.map">Mapa</span></button>
+    <button data-tab="mapa"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span data-i18n="tab.map">Map</span></button>
     <button data-tab="chat"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/></svg><span data-i18n="tab.chat">Chat</span></button>
     <button data-tab="settings"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="tab.settings">Settings</span></button>
   </nav>

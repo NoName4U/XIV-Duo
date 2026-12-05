@@ -1,10 +1,10 @@
-// Controle: conexão WebSocket, abas, settings, demo.
+// App control: WebSocket connection, tabs, settings, demo mode.
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
-  // canal de erro p/ logcat via DuoNative (APK) — exceções nunca ficam mudas no Thor
+  // error channel to logcat through DuoNative (Android app), so errors are never silent
   window.jserr = function (tag, e) {
     var m = tag + ": " + (e && (e.stack || e.message) ? (e.stack || e.message) : String(e));
     if (window.DuoNative && window.DuoNative.log) { try { window.DuoNative.log(m); } catch (x) { /* noop */ } }
@@ -15,23 +15,23 @@
 
 
   const settings = {
-    wsUrl: localStorage.getItem("wsUrl") || "",   // vazio = mesma origem
+    wsUrl: localStorage.getItem("wsUrl") || "",   // empty = same origin
     demo: localStorage.getItem("demo") === "1",
   };
-  // força demo via query string (usado pelo APK quando o PC está offline)
+  // demo mode forced by the query string (the Android app uses it when the PC is offline)
   if (typeof location !== "undefined" && /[?&]demo\b/.test(location.search)) {
     settings.demo = true;
     try { localStorage.setItem("demo", "1"); } catch (e) { /* noop */ }
   }
 
-  // T2/M7 split: estado salvo aplica no boot, antes de WS/timers
+  // split view: apply the saved state at start, before the WebSocket and timers
   if (window.__txSplit) window.__txSplit.apply(localStorage.getItem("split.v1") === "1");
 
   let ws = null;
   let demoTimer = null;
   let backoff = 1000;
   let wantLive = true;
-  let lastMsgAt = 0; // último snapshot recebido (watchdog de conexão morta)
+  let lastMsgAt = 0; // last snapshot received (watchdog for a dead connection)
 
   function currentWsUrl() {
     if (settings.wsUrl) return settings.wsUrl;
@@ -111,8 +111,8 @@
     renderSettings();
   }
 
-  // Watchdog: WebView/socket podem ficar half-open (sem onclose) ao suspender/retomar a tela.
-  // Sem snapshot por 4s => marca obsoleto e derruba o socket para o fluxo de reconexão.
+  // Watchdog: the WebView / socket can end up half-open (no onclose) when the screen sleeps and wakes.
+  // No snapshot for 4 s => mark it stale and drop the socket so it reconnects.
   setInterval(() => {
     if (!wantLive || settings.demo) return;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -183,7 +183,7 @@
 
   if (window.I18N) window.I18N.onChange(() => { renderSettings(); });
 
-  // --- foco de teclado do sistema (APK apenas; no navegador window.DuoNative não existe) ---
+  // --- the system keyboard's focus (Android app only; window.DuoNative doesn't exist in a browser) ---
   if (window.DuoNative) {
     window.__txNative = true;
     function isTextTarget(el) {

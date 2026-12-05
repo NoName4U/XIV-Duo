@@ -1,4 +1,4 @@
-/* @components/Button — reaproveitar em todos os botões */
+/* @components/Button: reuse for every button */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -32,7 +32,7 @@
   cursor: not-allowed;
 }
 
-/* fantasma: sem fundo, sem cor de destaque */
+/* ghost: no background, no accent colour */
 .btn-ghost {
   background: var(--clear);
   border-color: var(--clear);
@@ -42,7 +42,7 @@
   color: var(--text);
 }
 
-/* perigo: borda apenas */
+/* danger: border only */
 .btn-danger {
   background: var(--clear);
   border: 1px solid var(--err);
