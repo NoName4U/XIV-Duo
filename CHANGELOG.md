@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.3
+
+- **Your map marker matches the game's more closely**: the centre is now see-through (you can see the map through it) with a bright cyan ring around it, a thin grey outline, and a brighter cyan.
+
 ## v0.10.2
 
 - **Camera view cone on the map**, like the in-game minimap: a soft light fan that shows where your **camera** is looking. It turns separately from your marker, so when you look back at your character the marker and the cone point different ways, just like in game.

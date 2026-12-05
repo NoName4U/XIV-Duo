@@ -15,7 +15,7 @@
       pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
-      you: g("--map-you"), youDeep: g("--map-you-deep"), youDot: g("--map-you-dot"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), youShadow: g("--map-you-shadow"),
+      you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), youShadow: g("--map-you-shadow"),
     };
   }
   readColors();
@@ -692,23 +692,37 @@
         ctx.save();
         ctx.translate(sx, sy);
         if (this.dispRot != null) ctx.rotate(Math.PI - this.dispRot); // game 0 = south; drawn pointing up
-        ctx.beginPath();
-        if (this.dispRot != null) {
-          ctx.moveTo(0, -TIP);
-          ctx.arc(0, 0, R, -Math.PI / 2 + beta, -Math.PI / 2 - beta + Math.PI * 2);
-          ctx.closePath();
-        } else {
-          ctx.arc(0, 0, R, 0, Math.PI * 2);
-        }
-        ctx.shadowColor = C.youShadow; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        const HOLE = 3.4; // see-through centre, like the game's marker
+        const outline = () => {
+          ctx.beginPath();
+          if (this.dispRot != null) {
+            ctx.moveTo(0, -TIP);
+            ctx.arc(0, 0, R, -Math.PI / 2 + beta, -Math.PI / 2 - beta + Math.PI * 2);
+            ctx.closePath();
+          } else {
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+          }
+        };
+        // body with a hole in the middle (even-odd fill leaves the centre empty)
+        outline();
+        ctx.moveTo(HOLE, 0);
+        ctx.arc(0, 0, HOLE, 0, Math.PI * 2);
+        ctx.shadowColor = C.youShadow; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
         const grad = ctx.createLinearGradient(0, -TIP, 0, R);
         grad.addColorStop(0, C.you); grad.addColorStop(1, C.youDeep);
         ctx.fillStyle = grad;
-        ctx.fill();
+        ctx.fill("evenodd");
         ctx.shadowColor = "transparent";
-        // centre: darker ring with a light dot
-        ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, Math.PI * 2); ctx.fillStyle = C.youDeep; ctx.fill();
-        ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = C.youDot; ctx.fill();
+        // thin grey edge around the teardrop and the hole
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = C.youEdge;
+        ctx.stroke();
+        // bright cyan ring around the hole
+        ctx.beginPath();
+        ctx.arc(0, 0, HOLE + 1.6, 0, Math.PI * 2);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = C.youRing;
+        ctx.stroke();
         ctx.restore();
       }
 
