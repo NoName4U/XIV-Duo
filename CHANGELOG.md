@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.4.1
+
+- **Resize the desktop panels.** On a computer screen, drag the gap between the left side and the map to make the map wider or narrower, and the gap between the hotbar and the chat to give either one more height. A small grip shows where to grab, the hotbar and map re-fit as you drag, and your sizes are remembered. Double-click a gap to go back to the default.
+- **OLED stays OLED on desktop.** In the OLED theme the desktop cards are true black again, with only a thin outline, instead of dark grey.
+
 ## v1.4.0
 
 - **Status effects with timers.** Your buffs and debuffs now show under your HP / MP bars, with the time left under each icon, like the game's status row. Your target shows **your own** effects on it (your DoTs and debuffs), so you can see when to refresh them; the time turns gold in the last 5 seconds. Turn them off in Settings → Status effects.

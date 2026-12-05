@@ -189,9 +189,10 @@ html[data-map="dark"] {
   --dash-card-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 html[data-theme="oled"] {
+  /* true black everywhere (pixels off): the cards are only a hairline outline */
   --dash-bg: #000000;
-  --dash-card: linear-gradient(180deg, #101113, #09090a);
-  --dash-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dash-card: #000000;
+  --dash-card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 html[data-theme="light"] {
   --dash-bg: radial-gradient(1200px 700px at 15% -10%, rgba(47, 134, 198, 0.10), rgba(47, 134, 198, 0) 60%), #eef1f6;

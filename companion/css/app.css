@@ -1011,3 +1011,26 @@ html.wide .st em {
 }
 html.wide .st em.low { color: var(--gold-bright); }
 html.wide .st em:empty { display: none; }
+
+/* resizable dashboard: the map column's width and the hotbar / chat split come from wide.js
+   (dragging the handles in the gaps); the defaults are the ones above */
+html.wide #panels {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) var(--dash-map-w, min(45vw, calc(100dvh - 104px)));
+  grid-template-rows: minmax(0, var(--dash-top, 1.35fr)) minmax(0, var(--dash-bottom, 1fr));
+}
+.dash-split { display: none; }
+html.wide .dash-split { display: block; position: absolute; z-index: 20; touch-action: none; }
+html.wide .dash-split.col { cursor: col-resize; }
+html.wide .dash-split.row { cursor: row-resize; }
+/* a small grip in the middle of the gap, brighter on hover / while dragging */
+html.wide .dash-split::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  border-radius: 3px; background: var(--border); transition: background .15s;
+}
+html.wide .dash-split.col::after { width: 4px; height: 44px; }
+html.wide .dash-split.row::after { width: 44px; height: 4px; }
+html.wide .dash-split:hover::after, html.wide .dash-split.dragging::after { background: var(--accent); }
+html.wide.dash-dragging, html.wide.dash-dragging * { user-select: none; }
+html.wide.dash-dragging.col, html.wide.dash-dragging.col * { cursor: col-resize !important; }
+html.wide.dash-dragging.row, html.wide.dash-dragging.row * { cursor: row-resize !important; }
