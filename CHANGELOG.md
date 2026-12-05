@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.5
+
+- **Camera cone looks like the game's**: brighter and whiter, about 90 degrees wide and much longer, strongest near you and fading with distance, with a soft darker line along both edges.
+- The cone is now drawn underneath map markers and party members, so it no longer washes them out.
+
 ## v0.10.4
 
 **Map**

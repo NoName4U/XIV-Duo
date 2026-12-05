@@ -15,7 +15,7 @@
       pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
-      you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), mask: g("--map-mask"), maskClear: g("--map-mask-clear"), youShadow: g("--map-you-shadow"),
+      you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), shade: g("--map-cone-shade"), shadeEnd: g("--map-cone-shade-end"), mask: g("--map-mask"), maskClear: g("--map-mask-clear"), youShadow: g("--map-you-shadow"),
     };
   }
   readColors();
@@ -137,38 +137,47 @@
     // frame. Soft like the game's: it fades in away from the marker (nothing shows through the
     // marker's hole), fades out with distance, and fades at both sides.
     coneSprite() {
-      const len = 78, dpr = this.dpr, key = C.cone + "|" + dpr;
+      const len = 150, dpr = this.dpr, key = C.cone + "|" + C.shade + "|" + dpr;
       if (this._cone && this._cone.key === key) return this._cone;
-      const cv = document.createElement("canvas");
       const n = Math.ceil(len * 2 * dpr);
+      const D = Math.PI / 180;
+      const W = 70 * D; // the mask works on a window from 70 deg left of "up" to 70 deg right
+      // One layer: radial fade (from..to colour) kept only where the angular profile says.
+      // profile: [degrees from "up" (negative = left), alpha 0..1], ascending.
+      const layer = (from, to, radial, profile) => {
+        const cv = document.createElement("canvas");
+        cv.width = cv.height = n;
+        const g = cv.getContext("2d");
+        g.scale(dpr, dpr); g.translate(len, len);
+        const rad = g.createRadialGradient(0, 0, 0, 0, 0, len);
+        for (const [pos, col] of radial(from, to)) rad.addColorStop(pos, col);
+        g.fillStyle = rad;
+        g.beginPath(); g.arc(0, 0, len, 0, Math.PI * 2); g.fill();
+        g.globalCompositeOperation = "destination-in";
+        if (g.createConicGradient) {
+          const cg = g.createConicGradient(-Math.PI / 2 - W, 0, 0);
+          cg.addColorStop(0, C.maskClear);
+          for (const [deg, a] of profile) cg.addColorStop((deg * D + W) / (Math.PI * 2), a > 0 ? C.mask : C.maskClear);
+          cg.addColorStop(1, C.maskClear);
+          g.fillStyle = cg;
+          g.fillRect(-len, -len, len * 2, len * 2);
+        } else {
+          g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, -Math.PI / 2 - 44 * D, -Math.PI / 2 + 44 * D); g.closePath();
+          g.fillStyle = C.mask; g.fill();
+        }
+        return cv;
+      };
+      // light: strong near you, fading slowly with distance; ~90 degrees wide with soft sides
+      const light = layer(C.cone, C.coneEnd, (a, z) => [[0, a], [0.45, a], [1, z]],
+        [[-50, 0], [-38, 1], [38, 1], [50, 0]]);
+      // shade: thin soft darker band just outside each side, fading with distance
+      const shade = layer(C.shade, C.shadeEnd, (a, z) => [[0, z], [0.06, a], [0.75, z], [1, z]],
+        [[-64, 0], [-52, 1], [-42, 0], [42, 0], [52, 1], [64, 0]]);
+      const cv = document.createElement("canvas");
       cv.width = cv.height = n;
       const g = cv.getContext("2d");
-      g.scale(dpr, dpr);
-      g.translate(len, len);
-      const rad = g.createRadialGradient(0, 0, 0, 0, 0, len);
-      rad.addColorStop(0, C.coneEnd);
-      rad.addColorStop(0.16, C.coneEnd);   // clear under the marker
-      rad.addColorStop(0.32, C.cone);
-      rad.addColorStop(1, C.coneEnd);
-      g.fillStyle = rad;
-      g.beginPath(); g.arc(0, 0, len, 0, Math.PI * 2); g.fill();
-      // keep only a fan around "up", fading to nothing at about +/-55 degrees
-      g.globalCompositeOperation = "destination-in";
-      const half = Math.PI * 55 / 180;
-      const solid = C.mask, none = C.maskClear; // only their alpha matters here
-      if (g.createConicGradient) {
-        const cg = g.createConicGradient(-Math.PI / 2 - half, 0, 0);
-        const span = (2 * half) / (Math.PI * 2);
-        cg.addColorStop(0, none);
-        cg.addColorStop(span * 0.5, solid);
-        cg.addColorStop(span, none);
-        cg.addColorStop(1, none);
-        g.fillStyle = cg;
-        g.fillRect(-len, -len, len * 2, len * 2);
-      } else {
-        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, -Math.PI / 2 - half * 0.8, -Math.PI / 2 + half * 0.8); g.closePath();
-        g.fillStyle = solid; g.fill();
-      }
+      g.drawImage(shade, 0, 0);
+      g.drawImage(light, 0, 0);
       this._cone = { canvas: cv, len, key };
       return this._cone;
     }
@@ -767,6 +776,18 @@
           ctx.restore();
         }
       };
+      // camera view cone first, so markers and party members stay on top of it
+      if (this.lastCoords && this.dispCam != null) {
+        const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
+        if (this.dispCam != null) {
+          const spr = this.coneSprite();
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(Math.PI - this.dispCam);
+          ctx.drawImage(spr.canvas, -spr.len, -spr.len, spr.len * 2, spr.len * 2);
+          ctx.restore();
+        }
+      }
       if (this.img) {
         if (this.pois) for (const p of this.pois) drawMarker(p, false);
         for (const p of this.live) drawMarker(p, true);
@@ -789,14 +810,6 @@
       // with the camera's view cone behind it (the cone follows the camera, not the character)
       if (this.lastCoords) {
         const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
-        if (this.dispCam != null) {
-          const spr = this.coneSprite();
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(Math.PI - this.dispCam);
-          ctx.drawImage(spr.canvas, -spr.len, -spr.len, spr.len * 2, spr.len * 2);
-          ctx.restore();
-        }
         const R = 9, TIP = 17;               // round part radius, distance of the point
         const beta = Math.acos(R / TIP);     // where the sides meet the circle
         ctx.save();
