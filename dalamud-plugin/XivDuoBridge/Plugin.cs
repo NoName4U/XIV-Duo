@@ -31,11 +31,12 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static IGamepadState GamepadState { get; private set; } = null!;
+    [PluginService] internal static IKeyState KeyState { get; private set; } = null!;
 
     // Controller presses the app reacts to (counted every frame, sent with each snapshot):
-    // Start toggles the companion's start menu, B (Circle) closes it.
-    private int _padStart, _padBack;
-    private bool _startDown, _backDown;
+    // Start (or Esc on the keyboard) toggles the companion's start menu, B (Circle) closes it.
+    private int _padStart, _padBack, _keyEsc;
+    private bool _startDown, _backDown, _escDown;
 
     private readonly BridgeConfig _config;
     private readonly ChatWatcher? _chatWatcher;
@@ -140,6 +141,13 @@ public sealed class Plugin : IDalamudPlugin
             _backDown = back;
         }
         catch { /* no controller state */ }
+        try
+        {
+            var esc = KeyState[Dalamud.Game.ClientState.Keys.VirtualKey.ESCAPE];
+            if (esc && !_escDown) _keyEsc++;
+            _escDown = esc;
+        }
+        catch { /* no keyboard state */ }
 
         var now = Environment.TickCount64;
         if (now - _lastPoll < _config.PollMs) return;
@@ -176,13 +184,14 @@ public sealed class Plugin : IDalamudPlugin
                 try
                 {
                     var menuOpen = _mainMenu.IsOpen();
-                    if (menuOpen || _mainMenu.Requested || _startDown)
+                    if (menuOpen || _mainMenu.Requested || _startDown || _escDown)
                     {
                         _mainMenu.Requested = false;
                         _mainMenu.Refresh();
                     }
                     sb.Append(",\"startMenu\":").Append(menuOpen ? "true" : "false");
-                    sb.Append(",\"pad\":{\"start\":").Append(_padStart).Append(",\"back\":").Append(_padBack).Append('}');
+                    sb.Append(",\"pad\":{\"start\":").Append(_padStart).Append(",\"back\":").Append(_padBack)
+                      .Append(",\"esc\":").Append(_keyEsc).Append('}');
                 }
                 catch (Exception ex) { Log.Verbose($"XivDuoBridge: main menu: {ex.Message}"); }
                 json = sb.Append('}').ToString();

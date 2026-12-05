@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.11.2
+
+- **Esc opens the start menu too.** Pressing Esc on the keyboard now opens the touch menu on the second screen, just like Start on a controller, and pressing it again closes it.
+
 ## v0.11.1
 
 - **Start menu now opens from the controller.** v0.11.0 waited for the game's menu window to appear and didn't notice it, so the touch menu never showed up. The plugin now watches the controller itself: **Start** opens the touch menu (and closes it again, like in game), and **B / Circle** closes it.

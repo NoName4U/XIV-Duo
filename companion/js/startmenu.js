@@ -147,14 +147,15 @@
     // called with every snapshot: open when the game's menu opens, close when it closes
     update(s) {
       if (!s || !s.loggedIn) { if (open) hide(); pad = null; gameOpen = false; return; }
-      // controller: Start opens / closes the menu (like in game), B closes it
+      // controller: Start opens / closes the menu (like in game), B closes it; Esc works like Start
       const p = s.pad;
       if (p && typeof p.start === "number") {
         if (pad) {
-          if (p.start !== pad.start) { if (open) hide(); else show(); }
+          // Start on the controller or Esc on the keyboard
+          if (p.start !== pad.start || (p.esc || 0) !== (pad.esc || 0)) { if (open) hide(); else show(); }
           else if (p.back !== pad.back && open) hide();
         }
-        pad = { start: p.start, back: p.back };
+        pad = { start: p.start, back: p.back, esc: p.esc || 0 };
       }
       // and the game's menu window, where the plugin can see it
       const now = !!s.startMenu;
