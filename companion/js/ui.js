@@ -58,6 +58,7 @@
     { id: "party", key: "chat.tab.party", has: (ch) => ch === 14 || ch === 15 || ch === 32, send: "/p " },
     { id: "tell", key: "chat.tab.tell", has: (ch) => ch === 12 || ch === 13 },
     { id: "fcls", key: "chat.tab.fcls", has: (ch) => (ch >= 16 && ch <= 24) || ch === 37 || (ch >= 101 && ch <= 107), send: "/ls1 " },
+    { id: "nn", key: "chat.tab.nn", has: (ch) => ch === 27, send: "/beginner " },
     { id: "battle", key: "chat.tab.battle", has: isBattle },
     { id: "sys", key: "chat.tab.system", has: (ch) => !isPlayer(ch) && !isBattle(ch) },
   ];
@@ -182,7 +183,7 @@
   // ---- envio de chat (T6) ----
   const CHAT_MAX = 500;
   // prefixo do comando -> XivChatType do eco local (Say=10, Party=14, LS1=16)
-  const CHAT_CHANNELS = { "/say ": 10, "/p ": 14, "/ls1 ": 16 };
+  const CHAT_CHANNELS = { "/say ": 10, "/p ": 14, "/ls1 ": 16, "/beginner ": 27 };
   let chatPrefix = "/say ";
 
   // unico helper de vibracao do app. Sem navegador/sem motor -> no-op silencioso.

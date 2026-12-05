@@ -15,7 +15,7 @@ window.CHANNELS = {
   22: { name: "LS7", cls: "" },
   23: { name: "LS8", cls: "" },
   24: { name: "FC", cls: "" },
-  27: { name: "Novice", cls: "" },
+  27: { name: "NN", cls: "" },
   28: { name: "Emote", cls: "" },
   29: { name: "Emote", cls: "" },
   30: { name: "Yell", cls: "" },

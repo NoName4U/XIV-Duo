@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.12.1
+
+- **Novice Network tab.** A new **NN** chat tab shows only Novice Network messages, and a new **NN** button next to Say / Party / LS1 sends your message there. Picking the NN tab switches sending to the Novice Network. NN messages still show in General and Chat too.
+
 ## v0.12.0
 
 - **Chat tabs.** The Chat screen now has tabs like the game's chat log: **General** (everything), **Chat** (what players say), **Party**, **Tells**, **FC/LS** (Free Company, linkshells and cross-world linkshells), **Battle** and **System** (system, NPC, loot and other game messages). A dot shows which tabs got new messages since you last looked, and the app remembers the tab you were on.

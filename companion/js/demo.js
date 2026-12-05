@@ -25,6 +25,7 @@
 
   const CHAT_LINES = [
     [14, "Aella Vane", "pull em 2"],
+    [27, "Mentor Mogg", "Welcome! Ask here if you need help with anything."],
     [10, "Kororo Tomo", "alguem tem o atlas de Kholusia?"],
     [56, "", "You gain 250 experience points."],
     [47, "", "Brand Ironheart gains the effect of Freecure from Ysilde."],
