@@ -85,6 +85,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Party** | In a duty: its name, time left and objectives. Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
+| **More** | On phones and handhelds, **Checklist**, **Currency** and **Settings** are in the More menu at the end of the tab bar. |
 | **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. On a computer, the checklist button in the header opens it. |
 | **Currency** | Gil, MGP, seals and tomestones (with this week's cap). On a computer, the coin button in the header opens it. |
 | **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). In Settings → Computer layout, put the party panel under the hotbar instead of the chat (or both side by side), and move the map to the left. |

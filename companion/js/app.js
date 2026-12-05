@@ -166,14 +166,50 @@
   }, 2000);
 
   // ---- tabs ----
-  document.querySelectorAll("#tabs button").forEach((btn) => {
+  const moreBtn = $("tab-more-btn"), moreMenu = $("more-menu");
+  document.querySelectorAll("#tabs button[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#tabs button").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
       btn.classList.add("active");
       $("tab-" + btn.dataset.tab).classList.add("active");
+      // a tab from the More menu lights up More
+      moreBtn.classList.toggle("active", btn.classList.contains("in-more"));
+      closeMore();
     });
   });
+
+  // ---- More: Checklist, Currency and Settings, in a menu above the tab bar ----
+  function closeMore() {
+    moreMenu.classList.add("hidden");
+    moreBtn.setAttribute("aria-expanded", "false");
+  }
+  function openMore() {
+    moreMenu.innerHTML = "";
+    document.querySelectorAll("#tabs button.in-more").forEach((b) => {
+      const it = document.createElement("button");
+      it.type = "button";
+      it.className = "more-item" + (b.classList.contains("active") ? " active" : "");
+      it.setAttribute("role", "menuitem");
+      it.innerHTML = b.querySelector("svg").outerHTML + "<span></span>";
+      it.querySelector("span").textContent = b.textContent.trim();
+      it.addEventListener("click", () => b.click());
+      moreMenu.appendChild(it);
+    });
+    // just above the tab bar, on the More side
+    const lay = $("layout").getBoundingClientRect(), bar = $("tabs").getBoundingClientRect();
+    moreMenu.style.bottom = Math.round(lay.bottom - bar.top + 6) + "px";
+    moreMenu.classList.remove("hidden");
+    moreBtn.setAttribute("aria-expanded", "true");
+  }
+  moreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (moreMenu.classList.contains("hidden")) openMore(); else closeMore();
+  });
+  document.addEventListener("click", (e) => {
+    if (!moreMenu.classList.contains("hidden") && !moreMenu.contains(e.target)) closeMore();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMore(); });
 
   // ---- settings tab ----
   function escAttr(v) { return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }

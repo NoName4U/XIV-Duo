@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.6.1
+
+- **A roomier tab bar on phones and handhelds.** The bar is down to five tabs: Hotbar, Map, Chat, Party and **More**. More opens a small menu with Checklist, Currency and Settings, and stays lit while one of them is open. Computers are unchanged (those three are header buttons there).
+
 ## v1.6.0
 
 - **New name: XIV Duo.** The app, the plugin (now **XIV Duo Bridge** in `/xlplugins`) and the Android app all go by XIV Duo. Nothing to reinstall: the plugin updates in place and keeps your pairing key and settings.
