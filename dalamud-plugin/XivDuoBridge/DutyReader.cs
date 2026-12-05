@@ -9,6 +9,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel.Sheets;
+using RouletteSheet = Lumina.Excel.Sheets.ContentRoulette;
+using GameInstanceContent = FFXIVClientStructs.FFXIV.Client.Game.UI.InstanceContent;
 
 namespace XivDuoBridge;
 
@@ -134,8 +136,8 @@ public sealed unsafe class DutyReader
         if (!_client.IsLoggedIn) return "null";
         var sb = new StringBuilder(1024);
         sb.Append("{\"rou\":[");
-        var ic = InstanceContent.Instance();
-        var sheet = _data.GetExcelSheet<ContentRoulette>();
+        var ic = GameInstanceContent.Instance();
+        var sheet = _data.GetExcelSheet<RouletteSheet>();
         var n = 0;
         foreach (var id in Roulettes)
         {
