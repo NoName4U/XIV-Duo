@@ -32,6 +32,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static IGamepadState GamepadState { get; private set; } = null!;
     [PluginService] internal static IKeyState KeyState { get; private set; } = null!;
+    [PluginService] internal static IJobGauges JobGauges { get; private set; } = null!;
 
     // Controller presses the app reacts to (counted every frame, sent with each snapshot):
     // Start (or Esc on the keyboard) toggles the companion's start menu, B (Circle) closes it.
@@ -56,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ActionCatalog _catalog;
     private readonly HotbarReader _hotbars;
     private readonly MainMenuReader _mainMenu;
+    private readonly GaugeReader _gauge;
     private long _lastHotbarRefresh;
     private CancellationTokenSource? _broadcastCts;
     private Task? _broadcastTask;
@@ -82,6 +84,7 @@ public sealed class Plugin : IDalamudPlugin
         _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
         _hotbars = new HotbarReader(GameGui);
         _mainMenu = new MainMenuReader(DataManager, GameGui);
+        _gauge = new GaugeReader(JobGauges);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _server = new BridgeServer(GetCachedSnapshot, _config,
@@ -181,6 +184,8 @@ public sealed class Plugin : IDalamudPlugin
                 }
                 var sb = new System.Text.StringBuilder(json, 0, json.Length - 1, json.Length + 2048);
                 try { _hotbars.AppendLive(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: hotbar state: {ex.Message}"); }
+                // the current job's gauge, drawn by the app above the hotbar
+                try { _gauge.Append(sb, PlayerJobId()); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: gauge: {ex.Message}"); }
                 // the game's main menu (Start): the app shows its touch menu while it is open
                 try
                 {
