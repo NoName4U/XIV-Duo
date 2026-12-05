@@ -29,7 +29,8 @@
     [10, "Kororo Tomo", "alguem tem o atlas de Kholusia?"],
     [56, "", "You gain 250 experience points."],
     [47, "", "Brand Ironheart gains the effect of Freecure from Ysilde."],
-    [13, "Zwiebelmann", "df fixado, bora??"],
+    [13, "Zwiebelmann", "df fixado, bora??", "Zwiebelmann", "Gilgamesh"],
+    [13, "Ysilde Moon", "thanks for the carry!", "Ysilde Moon", "Ultros"],
     [61, "F'lhami", "What brings you to the House of Ffamillar?"],
     [57, "", "The battle continues elsewhere. Please wait or leave the area."],
     [11, "Tule mahci", "WTS: Heaven's Thunder x12, cheap!!"],
@@ -51,7 +52,7 @@
     if (Math.floor(t / 2.5) > chatSeed) {
       chatSeed = Math.floor(t / 2.5);
       const src = CHAT_LINES[chatSeed % CHAT_LINES.length];
-      chat.push({ channel: src[0], sender: src[1], text: src[2], stamp: Math.floor(now / 1000) });
+      chat.push(Object.assign({ channel: src[0], sender: src[1], text: src[2], stamp: Math.floor(now / 1000) }, src[3] ? { player: src[3], world: src[4] } : {}));
       if (chat.length > 60) chat.shift();
     }
 

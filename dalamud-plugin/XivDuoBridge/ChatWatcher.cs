@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Plugin.Services;
 
 namespace XivDuoBridge;
@@ -45,6 +46,19 @@ public sealed class ChatWatcher : IDisposable
         try
         {
             var ch = (int)message.LogKind;
+            // the player behind the message (name + home world), so the app can /tell them
+            string? player = null, world = null;
+            try
+            {
+                foreach (var p in message.Sender.Payloads)
+                {
+                    if (p is not PlayerPayload pp) continue;
+                    player = pp.PlayerName;
+                    try { world = pp.World.Value.Name.ToString(); } catch { world = null; }
+                    break;
+                }
+            }
+            catch { /* no player in the sender */ }
             lock (_lock)
             {
                 var id = ++_seq;
@@ -54,6 +68,8 @@ public sealed class ChatWatcher : IDisposable
                 sb.Append("\"channel\":").Append(ch).Append(',');
                 sb.Append("\"sender\":").Append(JsonSerializer.Serialize(message.Sender.TextValue)).Append(',');
                 sb.Append("\"text\":").Append(JsonSerializer.Serialize(message.Message.TextValue)).Append(',');
+                if (!string.IsNullOrEmpty(player)) sb.Append("\"player\":").Append(JsonSerializer.Serialize(player)).Append(',');
+                if (!string.IsNullOrEmpty(world)) sb.Append("\"world\":").Append(JsonSerializer.Serialize(world)).Append(',');
                 sb.Append("\"stamp\":").Append(message.Timestamp);
                 sb.Append('}');
 

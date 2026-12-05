@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.13.0
+
+- **Answer tells from the Tells tab.** On the Tells tab, the Say / Party / LS1 / NN selector is replaced by who your message goes to: by default **"Reply to <name>"**, the last player who sent you a tell. Type and press Send to answer them.
+- **Tap a tell to answer that player.** Tap any tell (in any tab) and your next message goes to that player instead; it switches to the Tells tab and shows "Tell to <name>". Tap ✕ to go back to replying to your last tell.
+- Tells go to the player's home world (`/tell Name@World`), so cross-world players get them too. Your own sent tell shows who it went to.
+
 ## v0.12.1
 
 - **Novice Network tab.** A new **NN** chat tab shows only Novice Network messages, and a new **NN** button next to Say / Party / LS1 sends your message there. Picking the NN tab switches sending to the Novice Network. NN messages still show in General and Chat too.

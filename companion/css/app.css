@@ -723,3 +723,21 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 }
 .chat-tab-dot { top: 2px; right: 2px; width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--panel-solid); }
 #chat-seg { align-self: center; width: 100%; }
+
+/* Tells tab: who your message goes to (replaces the Say / Party / ... selector) */
+#chat-tellto {
+  align-self: center; display: flex; align-items: center; gap: 8px; max-width: 100%;
+  min-height: 38px; padding: 0 6px 0 14px; border-radius: var(--pill);
+  background: var(--accent-tint); color: var(--accent-bright); font-weight: 600; font-size: 14px;
+}
+#chat-tellto.hidden, #chat-seg.hidden, .tellto-clear.hidden { display: none; }
+#chat-tellto > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tellto-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
+.tellto-clear {
+  flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); cursor: pointer;
+}
+.tellto-clear svg { width: 14px; height: 14px; fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; }
+#chat-log .tell-line { cursor: pointer; border-radius: 6px; margin: 0 -6px; padding: 2px 6px; }
+#chat-log .tell-line:active { background: var(--accent-tint); }
+#chat-status { text-align: center; }

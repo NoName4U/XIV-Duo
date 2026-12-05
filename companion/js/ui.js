@@ -56,7 +56,7 @@
     { id: "all", key: "chat.tab.all", has: () => true },
     { id: "chat", key: "chat.tab.chat", has: isPlayer },
     { id: "party", key: "chat.tab.party", has: (ch) => ch === 14 || ch === 15 || ch === 32, send: "/p " },
-    { id: "tell", key: "chat.tab.tell", has: (ch) => ch === 12 || ch === 13 },
+    { id: "tell", key: "chat.tab.tell", has: (ch) => ch === 12 || ch === 13, tells: true },
     { id: "fcls", key: "chat.tab.fcls", has: (ch) => (ch >= 16 && ch <= 24) || ch === 37 || (ch >= 101 && ch <= 107), send: "/ls1 " },
     { id: "nn", key: "chat.tab.nn", has: (ch) => ch === 27, send: "/beginner " },
     { id: "battle", key: "chat.tab.battle", has: isBattle },
@@ -120,7 +120,62 @@
       addChat(list, chatMsgs.length > 0);
     }
     paintChat();
+    paintSendBar();
   }
+
+  // ---- replying to tells ----
+  // Who a tell message is with: {name, world} (world is missing from older plugins / demo).
+  let chatShown = [];
+  let tellPinned = null;      // the player you tapped; null = whoever sent the last tell
+  function tellTarget(m) {
+    const name = m.player || (m.sender || "").replace(/[^\p{L}\p{M}' -]/gu, "").trim();
+    if (!name) return null;
+    return { name: name, world: m.world || "" };
+  }
+  function lastTellFrom() {
+    for (let i = chatMsgs.length - 1; i >= 0; i--) {
+      if (chOf(chatMsgs[i]) === 13) { const t = tellTarget(chatMsgs[i]); if (t) return t; }
+    }
+    return null;
+  }
+  const tellTo = () => tellPinned || lastTellFrom();
+  const tellLabel = (t) => t.name + (t.world ? " @ " + t.world : "");
+  let sendBarSig = "";
+  function paintSendBar() {
+    const onTells = !!tabDef(chatTab).tells;
+    const t = onTells ? tellTo() : null;
+    const sig = onTells + "|" + (t ? tellLabel(t) : "") + "|" + !!tellPinned + "|" + (window.I18N ? window.I18N.lang : "");
+    if (sig === sendBarSig) return;
+    sendBarSig = sig;
+    $("chat-seg").classList.toggle("hidden", onTells);
+    const box = $("chat-tellto");
+    box.classList.toggle("hidden", !onTells);
+    if (!onTells) { restorePlaceholder(); return; }
+    box.querySelector(".tellto-text").textContent = t
+      ? T(tellPinned ? "chat.tellTo" : "chat.replyTo", { name: tellLabel(t) })
+      : T("chat.replyNone");
+    box.querySelector(".tellto-clear").classList.toggle("hidden", !tellPinned);
+    $("chat-input").placeholder = t ? T("chat.tellPlaceholder", { name: t.name }) : T("ui.chat.placeholder");
+  }
+  function restorePlaceholder() { $("chat-input").placeholder = T("ui.chat.placeholder"); }
+
+  // tap a tell (in any tab): answer that player, in the Tells tab
+  $("chat-log").addEventListener("click", (e) => {
+    const line = e.target.closest && e.target.closest(".tell-line");
+    if (!line) return;
+    const m = chatShown[+line.dataset.i];
+    const t = m && tellTarget(m);
+    if (!t) return;
+    haptic(8);
+    tellPinned = t;
+    sendBarSig = "";
+    if (chatTab !== "tell") selectChatTab("tell"); else paintSendBar();
+    $("chat-input").focus();
+  });
+  document.querySelector("#chat-tellto .tellto-clear").onclick = () => {
+    haptic(8); tellPinned = null; sendBarSig = ""; paintSendBar();
+  };
+
 
   function paintTabs() {
     const bar = $("chat-tabs");
@@ -154,6 +209,7 @@
     if (send) { const b = document.querySelector('#chat-seg .hb-seg-btn[data-prefix="' + send + '"]'); if (b) b.click(); }
     chatDirty = true;
     paintChat(true);
+    paintSendBar();
     const act = document.querySelector('#chat-tabs .chat-tab.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -167,12 +223,15 @@
     const info = window.channelInfo;
     const has = tabDef(chatTab).has;
     const shown = chatMsgs.filter((m) => has(chOf(m)));
-    box.innerHTML = shown.length ? shown.map((m) => {
-      const ch = info(chOf(m));
+    chatShown = shown;
+    box.innerHTML = shown.length ? shown.map((m, i) => {
+      const c = chOf(m);
+      const ch = info(c);
+      const tell = (c === 12 || c === 13) && tellTarget(m);
       const head = '<span class="' + ch.cls + '"><span class="ch-tag">[' + ch.name + "]</span> ";
       const sender = m.sender ? '<span class="ch-sender">' + escapeHtml(m.sender) + ":</span> " : "";
-      return '<div class="line ' + ch.cls + '">' + head + sender + escapeHtml(m.text) + "</div>";
-    }).join("") : '<div class="chat-empty dim">' + escapeHtml(T("chat.empty")) + "</div>";
+      return '<div class="line ' + ch.cls + (tell ? " tell-line" : "") + '" data-i="' + i + '">' + head + sender + escapeHtml(m.text) + "</div>";
+    }).join("") : '<div class="chat-empty dim">' + escapeHtml(T(tabDef(chatTab).tells ? "chat.emptyTells" : "chat.empty")) + "</div>";
     if (nearBottom) box.scrollTop = box.scrollHeight;
   }
 
@@ -190,7 +249,7 @@
   function haptic(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
   window.haptic = haptic; // usado tambem por hotbar.js (tooltips de long-press)
 
-  function chatEcho(channelId, text) {
+  function chatEcho(channelId, text, to) {
     if (!tabDef(chatTab).has(channelId)) return; // the current tab doesn't show that channel
     const box = $("chat-log");
     const ch = window.channelInfo(channelId);
@@ -198,7 +257,8 @@
     const div = document.createElement("div");
     div.className = "line " + cls;
     div.innerHTML = "<span class=\"" + cls + "\"><span class=\"ch-tag\">[" + ch.name + "]</span> </span>" +
-      '<span class="dim">' + escapeHtml(T("ui.you")) + '</span> ' + escapeHtml(text);
+      '<span class="dim">' + escapeHtml(T("ui.you")) + '</span> ' +
+      (to ? '<span class="dim">→</span> <span class="ch-sender">' + escapeHtml(to) + ":</span> " : "") + escapeHtml(text);
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   }
@@ -213,7 +273,18 @@
     chatStatusTimer = setTimeout(() => { el.textContent = ""; }, 2500);
   }
 
-  function chatChannelId() { return CHAT_CHANNELS[chatPrefix] || 10; }
+  // the player a tell from the Tells tab goes to (shown in your echoed line)
+  function echoTo() { if (!tabDef(chatTab).tells) return ""; const t = tellTo(); return t ? t.name : ""; }
+
+  function chatChannelId() { return tabDef(chatTab).tells ? 12 : CHAT_CHANNELS[chatPrefix] || 10; }
+
+  // the command that sends `text` from the current tab
+  function chatCommand(text) {
+    if (!tabDef(chatTab).tells) return chatPrefix + text;
+    const t = tellTo();
+    if (!t) return "/r " + text;                       // the game's reply: whoever told you last
+    return "/tell " + t.name + (t.world ? "@" + t.world : "") + " " + text;
+  }
 
   function chatSend() {
     const input = $("chat-input");
@@ -221,12 +292,12 @@
     if (!text) { chatStatus(T("ui.chat.type")); return; }
     if (text.length > CHAT_MAX) text = text.slice(0, CHAT_MAX);
     if (!(window.__txState && window.__txState.loggedIn)) { chatStatus(T("ui.chat.loginFirst")); haptic(60); return; }
-    if (window.__txDemo) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sentDemo")); return; }
-    const cmd = chatPrefix + text;
+    if (window.__txDemo) { haptic(10); chatEcho(chatChannelId(), text, echoTo()); input.value = ""; chatStatus(T("ui.chat.sentDemo")); return; }
+    const cmd = chatCommand(text);
     window.apiFetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "command", cmd: cmd }) })
       .then((r) => r.json())
       .then((d) => {
-        if (d.ok) { haptic(10); chatEcho(chatChannelId(), text); input.value = ""; chatStatus(T("ui.chat.sent")); }
+        if (d.ok) { haptic(10); chatEcho(chatChannelId(), text, echoTo()); input.value = ""; chatStatus(T("ui.chat.sent")); }
         else { haptic(60); chatStatus(T("ui.chat.error", { msg: d.error || "?" })); }
       })
       .catch(() => { haptic(60); chatStatus(T("ui.chat.noBridge")); });
