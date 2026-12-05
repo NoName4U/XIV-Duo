@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.8
+
+- **One camera cone, not two.** Some phones' app views can't draw the cone's soft side fade, so they showed a hard straight-edged cone under the soft one. The soft sides are now drawn a way every phone and the Duo support, so you see a single cone that fades out at the edges, like the game.
+
 ## v0.10.7
 
 - Removed the round glow under your map marker added in v0.10.6. The camera cone still starts just past the edge of your marker, so the marker's hole shows the plain map: no cone tip and no circle.

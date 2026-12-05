@@ -141,7 +141,6 @@
       if (this._cone && this._cone.key === key) return this._cone;
       const n = Math.ceil(len * 2 * dpr);
       const D = Math.PI / 180;
-      const W = 70 * D; // the mask works on a window from 70 deg left of "up" to 70 deg right
       // One layer: radial fade (from..to colour) kept only where the angular profile says.
       // profile: [degrees from "up" (negative = left), alpha 0..1], ascending.
       const layer = (from, to, radial, profile) => {
@@ -153,18 +152,34 @@
         for (const [pos, col] of radial(from, to)) rad.addColorStop(pos, col);
         g.fillStyle = rad;
         g.beginPath(); g.arc(0, 0, len, 0, Math.PI * 2); g.fill();
-        g.globalCompositeOperation = "destination-in";
-        if (g.createConicGradient) {
-          const cg = g.createConicGradient(-Math.PI / 2 - W, 0, 0);
-          cg.addColorStop(0, C.maskClear);
-          for (const [deg, a] of profile) cg.addColorStop((deg * D + W) / (Math.PI * 2), a > 0 ? C.mask : C.maskClear);
-          cg.addColorStop(1, C.maskClear);
-          g.fillStyle = cg;
-          g.fillRect(-len, -len, len * 2, len * 2);
-        } else {
-          g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, -Math.PI / 2 - 44 * D, -Math.PI / 2 + 44 * D); g.closePath();
-          g.fillStyle = C.mask; g.fill();
+        // Angular fade without conic gradients (not every Android WebView has them): a mask
+        // computed per pixel, as opaque as the profile says at that pixel's angle.
+        const alphaAt = (deg) => {
+          if (deg <= profile[0][0] || deg >= profile[profile.length - 1][0]) return 0;
+          for (let i = 1; i < profile.length; i++) {
+            const [d1, a1] = profile[i];
+            const [d0, a0] = profile[i - 1];
+            if (deg <= d1) return a0 + (a1 - a0) * (deg - d0) / (d1 - d0);
+          }
+          return 0;
+        };
+        const m = document.createElement("canvas");
+        m.width = m.height = n;
+        const mg = m.getContext("2d");
+        const img = mg.createImageData(n, n), px = img.data, c = n / 2;
+        for (let y = 0; y < n; y++) {
+          const dy = y + 0.5 - c;
+          for (let x = 0; x < n; x++) {
+            const dx = x + 0.5 - c;
+            // degrees from "up", negative to the left
+            const al = alphaAt(Math.atan2(dx, -dy) / D);
+            if (al > 0) px[(y * n + x) * 4 + 3] = Math.round(al * 255);
+          }
         }
+        mg.putImageData(img, 0, 0);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = "destination-in";
+        g.drawImage(m, 0, 0);
         return cv;
       };
       // light: strong near you, fading slowly with distance; ~90 degrees wide with soft sides
