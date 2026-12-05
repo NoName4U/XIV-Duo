@@ -243,6 +243,7 @@
         b.onclick = () => selectChatTab(t.id);
         bar.appendChild(b);
       }
+      setTimeout(fitTabs, 0);
     }
     for (const b of bar.children) {
       const id = b.dataset.tab;
@@ -251,6 +252,20 @@
       b.classList.toggle("unread", !!unread[id] && id !== chatTab);
     }
   }
+
+  // Squeeze the tabs a little (smaller padding, then smaller text) when they don't fit on one
+  // row; only if even that isn't enough does the row scroll sideways.
+  const TAB_FITS = ["", "tight", "tighter"];
+  function fitTabs() {
+    const bar = $("chat-tabs");
+    if (!bar || !bar.clientWidth) return;
+    for (const f of TAB_FITS) {
+      TAB_FITS.forEach((c) => c && bar.classList.toggle(c, c === f));
+      if (bar.scrollWidth <= bar.clientWidth + 1) return;
+    }
+  }
+  if (window.ResizeObserver && $("chat-tabs")) new ResizeObserver(fitTabs).observe($("chat-tabs"));
+  if (window.I18N) window.I18N.onChange(() => setTimeout(fitTabs, 0));
 
   // ---- filter: which kinds of message the current tab shows ----
   function paintFilterBtn() {

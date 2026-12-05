@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.6
+
+- **Chat tabs fit on phones.** When the chat tabs don't fit on one row (a narrower phone, or a larger Android font or display size), they now squeeze together a little and use slightly smaller text so every tab shows, instead of the last one being cut off under the filter button.
+
 ## v0.16.5
 
 - **Ayn Thor bottom screen.** Small near-square screens that are a little taller than wide (like the Thor's 1080 × 1240 bottom screen) now get the same compact layout as the Duo: a one-line HP / MP / target header, so the hotbar gets more room. The chat tabs also fit on one row there instead of running off the edge.

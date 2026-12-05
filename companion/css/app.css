@@ -729,6 +729,11 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
   .chat-tab { padding: 0 5px; font-size: 12px; }
   .chat-tab-dot { top: 4px; right: 3px; }
 }
+/* set by fitTabs() when the tabs don't fit on one row */
+#chat-tabs.tight { gap: 2px; padding-left: 2px; padding-right: 2px; }
+#chat-tabs.tight .chat-tab { padding: 0 4px; font-size: 11px; }
+#chat-tabs.tighter { gap: 2px; padding-left: 2px; padding-right: 2px; }
+#chat-tabs.tighter .chat-tab { padding: 0 3px; font-size: 10px; letter-spacing: -0.01em; }
 .chat-tab-dot { top: 2px; right: 2px; width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--panel-solid); }
 #chat-seg { align-self: center; width: 100%; }
 
