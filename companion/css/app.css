@@ -324,6 +324,17 @@ body {
 .hb-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .hb-pop-hint { font-size: 12px; margin-bottom: 6px; }
 .hb-presets { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+/* 32-slot custom bar, laid out like the controller hotbar */
+#hotbar-wrap.pad { padding-top: 60px; }
+#hotbar-grid.pad { --cell: 48px; display: grid; grid-template-rows: none; justify-content: center; align-content: center; gap: 8px 14px; overflow: hidden; }
+.hbp-group { display: flex; gap: calc(var(--cell) * 0.3); }
+.hbp-diamond { position: relative; width: calc(var(--cell) * 3); height: calc(var(--cell) * 2.1); }
+#hotbar-grid.pad .hb-slot { position: absolute; width: calc(var(--cell) - 3px); height: calc(var(--cell) - 3px); margin: 1.5px; padding: 0; gap: 0; box-sizing: border-box; border-width: 1px; overflow: hidden; }
+#hotbar-grid.pad .hb-name { display: none; }
+#hotbar-grid.pad .hb-ico-wrap { width: 100%; height: 100%; }
+#hotbar-grid.pad .hb-ico { font-size: calc(var(--cell) * 0.42); }
+#hotbar-grid.pad .hb-cd-txt { font-size: calc(var(--cell) * 0.28); }
+.hb-presets:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
 .hb-preset-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 8px 4px; border-radius: var(--radius); background: var(--panel-solid); color: var(--text); font-size: 13px; cursor: pointer; }
 .hb-preset-btn.sel { border-color: var(--gold); color: var(--gold-bright); }
 .hb-preset-big { font-size: 18px; font-weight: 700; }

@@ -9,12 +9,18 @@
   const KEY = "hotbar.v1";          // legado v1 (array plano): somente leitura após a migração — não apagar
   const JOBS_KEY = "hotbar.jobs.v2";// { "<jobId>": {slots:[...12], preset}, "0": {...} }
   const GRID_KEY = "hotbar.grid.v1";// preset global: default de buckets novos e usado na migração
-  const MAX_SLOTS = 16; // maior preset (4x4); slots além do total do grade ficam preservados na memória
+  const MAX_SLOTS = 32; // maior preset (32, como o controle); slots além do total do grade ficam preservados na memória
   const PRESETS = {
     "2x2": { c: 2, r: 2, label: "2×2", n: 4 },
     "3x3": { c: 3, r: 3, label: "3×3", n: 9 },
     "4x4": { c: 4, r: 4, label: "4×4", n: 16 },
+    // 32 slots laid out like the controller hotbar: 4 groups of 2 diamonds (like LT×2 / RT×2 / LT / RT)
+    "pad": { c: 8, r: 4, label: "🎮", n: 32, pad: true },
   };
+  // diamond geometry, the same as the game hotbar view (xhb.js): left, up, right, down
+  const DIAMOND_V = 0.55, DIAMOND_H = 1 + 2 * DIAMOND_V;
+  const DIAMOND_POS = [[0, DIAMOND_V], [1, 0], [2, DIAMOND_V], [1, 2 * DIAMOND_V]];
+  let slotNodes = []; // index -> slot button (the pad layout doesn't keep them as grid children)
 
   const wrap = $("hotbar-wrap");
   let grid = null; // criado dentro de build(); NUNCA capturar em cima elemento de innerHTML
@@ -194,10 +200,28 @@
     cdLast.clear(); // slots recriados: força reaplicar o overlay de cooldown
     grid.innerHTML = ""; // sempre limpa: renderGrid re-renderiza do zero (não acumula)
     const p = PRESETS[gridPreset];
-    grid.style.gridTemplateColumns = `repeat(${p.c}, 1fr)`;
-    grid.style.gridTemplateRows = `repeat(${p.r}, 1fr)`;
-    grid.className = editMode ? "editing" : "";
+    grid.style.gridTemplateColumns = p.pad ? "" : `repeat(${p.c}, 1fr)`;
+    grid.style.gridTemplateRows = p.pad ? "" : `repeat(${p.r}, 1fr)`;
+    grid.className = (editMode ? "editing" : "") + (p.pad ? " pad" : "");
+    wrap.classList.toggle("pad", !!p.pad);
     const total = gridTotal();
+    slotNodes = [];
+    let dias = null;
+    if (p.pad) {
+      // 4 groups x 2 diamonds x 4 slots; slot i = group*8 + diamond*4 + position
+      dias = [];
+      for (let g = 0; g < 4; g++) {
+        const grp = document.createElement("div");
+        grp.className = "hbp-group";
+        for (let d = 0; d < 2; d++) {
+          const dia = document.createElement("div");
+          dia.className = "hbp-diamond";
+          grp.appendChild(dia);
+          dias.push(dia);
+        }
+        grid.appendChild(grp);
+      }
+    }
     for (let i = 0; i < total; i++) {
       const s = slots[i];
       const b = document.createElement("button");
@@ -211,9 +235,42 @@
         ? `<span class="hb-ico-wrap">${slotIconHtml(s)}</span><span class="hb-name">${esc(s.name || T("hb.slot"))}</span>${cdHtml}`
         : `<span class="hb-ico empty">+</span>`;
       setupSlot(b, s, i);
-      grid.appendChild(b);
+      slotNodes[i] = b;
+      if (dias) {
+        const k = i % 4;
+        b.style.left = `calc(var(--cell) * ${DIAMOND_POS[k][0]})`;
+        b.style.top = `calc(var(--cell) * ${DIAMOND_POS[k][1]})`;
+        dias[Math.floor(i / 4)].appendChild(b);
+      } else grid.appendChild(b);
+    }
+    if (p.pad) sizePad();
+  }
+
+  // Pad layout: pick 2 columns of groups (landscape) or 1 (portrait), whichever gives bigger slots.
+  function sizePad() {
+    if (!grid || !grid.classList.contains("pad")) return;
+    const W = grid.clientWidth, H = grid.clientHeight;
+    if (!W || !H) return;
+    const colGap = 14, rowGap = 8;
+    let best = null;
+    [2, 1].forEach((cols) => {
+      const rows = 4 / cols;
+      const cw = (W - colGap * (cols - 1)) / (cols * 6.3);
+      const ch = (H - rowGap * (rows - 1)) / (rows * DIAMOND_H);
+      const cell = Math.floor(Math.min(cw, ch));
+      if (!best || cell > best.cell) best = { cols, cell };
+    });
+    grid.style.gridTemplateColumns = `repeat(${best.cols}, auto)`;
+    grid.style.columnGap = colGap + "px";
+    grid.style.rowGap = rowGap + "px";
+    let cell = Math.max(20, Math.min(best.cell, 120));
+    grid.style.setProperty("--cell", cell + "px");
+    while (cell > 20 && (grid.scrollHeight > grid.clientHeight + 1 || grid.scrollWidth > grid.clientWidth + 1)) {
+      cell -= 2;
+      grid.style.setProperty("--cell", cell + "px");
     }
   }
+  window.addEventListener("resize", () => { if (grid && grid.classList.contains("pad")) sizePad(); });
 
   function slotIconHtml(s) {
     if (s.kind === "skill" && s.actionIcon != null) {
@@ -875,7 +932,7 @@
   // Aplica overlay de escurecimento (altura = r/t, de baixo pra cima) + segundos restantes.
   // Só toca no DOM quando houver mudança real (>= 1% ou ligar/desligar).
   function applyCd(i, r, t) {
-    const b = grid.children[i];
+    const b = slotNodes[i];
     if (!b) return;
     const cd = b.querySelector(".hb-cd");
     if (!cd) return; // apenas slots de skill têm overlay de cooldown

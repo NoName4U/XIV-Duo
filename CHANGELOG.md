@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.1
+
+- **32-slot custom bar.** The custom bar's grid sizes now include a 🎮 32-slot option, laid out exactly like the controller hotbar: four groups of two diamonds. It fills the screen on phones, the Duo and big screens, and everything else works the same (edit, drag to move, per-job layouts, cooldowns). Your existing buttons stay where they are; the new slots start empty. Pick it from the ⚙️ menu under Grid.
+
 ## v0.16.0
 
 - **Job gauge above the hotbar.** The companion now shows your current job's gauge right above the cross hotbar, updating live: for example Black Mage's Astral Fire / Umbral Ice, Umbral Hearts, Polyglot (with the time to the next one), Paradox and Astral Soul. Every combat job has one: stacks and charges as pips, gauges as bars, timers counting down, and things that are ready lit up (Oath, Beast Gauge, Blood and Darkside, Cartridges, Lilies, Aetherflow and Fae Aether, cards, Addersgall, Chakra and Fury, Firstminds' Focus, Ninki and Kazematoi, Sen and Kenki, Soul and Shroud, Rattling Coils and Serpent Offerings, songs and Soul Voice, Heat and Battery, Feathers and Esprit, attunements and summons, White and Black Mana, Palette and Paint). You can switch it off in the hotbar's ⋯ menu ("Job gauge").
