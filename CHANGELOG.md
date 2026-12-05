@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.5
+
+- **Ayn Thor bottom screen.** Small near-square screens that are a little taller than wide (like the Thor's 1080 × 1240 bottom screen) now get the same compact layout as the Duo: a one-line HP / MP / target header, so the hotbar gets more room. The chat tabs also fit on one row there instead of running off the edge.
+
 ## v0.16.4
 
 - **HP / MP / target numbers fit on small screens.** When a bar is too narrow for the full numbers (a small bottom screen, or a larger Android display size), they shorten to "362K / 432K" instead of wrapping onto two lines and getting cut off. Full numbers still show whenever they fit.

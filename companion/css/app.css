@@ -633,7 +633,7 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 
 /* short screens (e.g. Retroid Pocket Duo's 4:3 bottom screen, phones sideways): one-line status
    strip, no zone line, thinner tab bar, so the hotbar gets the height */
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-height: 700px) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
   #topbar { display: none; }
   #tabs { height: 38px; }
   #tabs button { flex-direction: row; gap: 6px; font-size: 12px; }
@@ -691,7 +691,7 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .sm-item.locked { opacity: 0.35; cursor: default; }
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-height: 700px) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
   .sm-head { grid-template-columns: 32px 1fr 32px; padding: 6px 10px 0; }
   .sm-close { width: 32px; height: 32px; }
   .sm-cat h3 { margin: 8px 0 5px; }
@@ -720,11 +720,11 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 }
 .chat-tab.unread .chat-tab-dot { display: block; }
 #chat-log .chat-empty { padding: 24px 0; text-align: center; font-style: normal; }
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-height: 700px) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
   #chat-tabs { padding: 5px 10px 4px; gap: 5px; }
   .chat-tab { min-height: 28px; padding: 0 11px; font-size: 12px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   #chat-tabs { padding: 8px 2px 6px 4px; gap: 3px; }
   .chat-tab { padding: 0 5px; font-size: 12px; }
   .chat-tab-dot { top: 4px; right: 3px; }
@@ -791,12 +791,12 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 .cf-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 .cf-actions .btn { min-width: 110px; min-height: 38px; border-radius: var(--pill); font-weight: 600; }
 .cf-done { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); color: var(--panel-solid); border: none; }
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-height: 700px) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
   #chat-filter-btn { width: 28px; height: 28px; }
   .cf-row { padding: 6px 4px; }
 }
 /* wide screens: an invisible twin of the filter button on the left keeps the tabs centred on screen */
-@media (min-width: 481px) { #chat-tabbar::before { content: ""; flex: none; width: 42px; } }
+@media (min-width: 601px) { #chat-tabbar::before { content: ""; flex: none; width: 42px; } }
 
 /* HP / MP bars in the game's colours (lime HP, pink MP), lit from the top like the game's bars;
    the same in every theme */
@@ -915,7 +915,7 @@ html.wide #chat-status:empty { display: none; }
 }
 .jg-flag.on { color: #111; background: var(--g); box-shadow: 0 0 8px color-mix(in srgb, var(--g) 60%, transparent); }
 html[data-theme="light"] .jg-flag.on { color: #111; }
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-height: 700px) and (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
   #job-gauge, #hb-gauge { gap: 4px 12px; padding-top: 0; }
   .jg-label { font-size: 9px; line-height: 10px; }
   .jg-row { height: 14px; }
