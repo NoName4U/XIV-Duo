@@ -168,16 +168,23 @@
         return cv;
       };
       // light: strong near you, fading slowly with distance; ~90 degrees wide with soft sides
-      const light = layer(C.cone, C.coneEnd, (a, z) => [[0, a], [0.45, a], [1, z]],
+      // (both fade in only past the marker's edge, so the cone's tip never shows in its hole)
+      const light = layer(C.cone, C.coneEnd, (a, z) => [[0, z], [0.06, z], [0.16, a], [0.45, a], [1, z]],
         [[-50, 0], [-38, 1], [38, 1], [50, 0]]);
       // shade: thin soft darker band just outside each side, fading with distance
-      const shade = layer(C.shade, C.shadeEnd, (a, z) => [[0, z], [0.06, a], [0.75, z], [1, z]],
+      const shade = layer(C.shade, C.shadeEnd, (a, z) => [[0, z], [0.1, z], [0.2, a], [0.75, z], [1, z]],
         [[-64, 0], [-52, 1], [-42, 0], [42, 0], [52, 1], [64, 0]]);
       const cv = document.createElement("canvas");
       cv.width = cv.height = n;
       const g = cv.getContext("2d");
       g.drawImage(shade, 0, 0);
       g.drawImage(light, 0, 0);
+      // a small round glow right under the marker: what shows through its hole (no corner)
+      g.scale(dpr, dpr); g.translate(len, len);
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, 16);
+      glow.addColorStop(0, C.cone); glow.addColorStop(0.55, C.cone); glow.addColorStop(1, C.coneEnd);
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill();
       this._cone = { canvas: cv, len, key };
       return this._cone;
     }

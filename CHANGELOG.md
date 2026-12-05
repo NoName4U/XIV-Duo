@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.6
+
+- **No more cone corner in your marker's hole.** The camera cone now fades in just past the edge of your marker, and a small round glow sits underneath it, so the hole shows soft light (like the game) instead of the cone's tip.
+
 ## v0.10.5
 
 - **Camera cone looks like the game's**: brighter and whiter, about 90 degrees wide and much longer, strongest near you and fading with distance, with a soft darker line along both edges.
