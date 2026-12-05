@@ -18,7 +18,7 @@ public sealed class Plugin : IDalamudPlugin
 {
     public static string PluginName => "XivDuoBridge";
     public static string PluginVersion { get; } = typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "dev";
-    public string Name => "XIV Duo Companion Bridge";
+    public string Name => "XIV Duo Bridge";
     private const string Cmd = "/xivduo";
     private const string OpenCmd = "/openduo";
 

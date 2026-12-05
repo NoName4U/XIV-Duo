@@ -1,4 +1,4 @@
-# Contributing to XIV Duo Companion
+# Contributing to XIV Duo
 
 Thanks for taking a look. This is a small, hobby project; focused issues and pull requests are very welcome.
 

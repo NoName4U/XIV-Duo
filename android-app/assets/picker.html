@@ -24,13 +24,14 @@
 </head>
 <body>
 <img class="logo" src="logo.png" alt="" width="96" height="96">
-<h1>XIV Duo Companion</h1>
+<h1>XIV Duo</h1>
 <div class="sub">Looking for your PC on this Wi-Fi. FFXIV must be running with the XIV Duo plugin enabled.</div>
 <div id="status"></div>
 <div id="hosts"></div>
 <div class="row"><button onclick="DuoNative.scan()">Search again</button>
 <button onclick="openManual()">Enter address</button></div>
 <input id="manual" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Paste the /xivduo link, or the PC's IP (e.g. 192.168.1.20)" style="display:none">
+<div class="row" id="last-row" style="display:none"><button onclick="DuoNative.openOffline()">Show the last state seen</button></div>
 <div class="row"><button onclick="DuoNative.openDemo()">Try demo mode (no PC needed)</button></div>
 
 <script>
@@ -62,6 +63,7 @@ document.getElementById('manual').addEventListener('keydown', function (e) {
     else DuoNative.open('http://' + v + (v.indexOf(':') >= 0 ? '' : ':11436') + '/');
   }
 });
+if (DuoNative.hasLastState && DuoNative.hasLastState()) document.getElementById('last-row').style.display = 'flex';
 setInterval(function () { render(DuoNative.getState()); }, 600);
 render(DuoNative.getState());
 

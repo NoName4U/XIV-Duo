@@ -120,8 +120,8 @@ jobs:
           # Release notes = this version's section of CHANGELOG.md, plus install instructions.
           awk -v v="## $TAG" '$0 == v {on=1; next} /^## / && on {exit} on' CHANGELOG.md > out/notes.md
           test -s out/notes.md || echo "No CHANGELOG.md entry for $TAG." > out/notes.md
-          printf '\n---\n**Install / update:** in game, `/xlplugins` updates it automatically. First time: add `https://raw.githubusercontent.com/%s/plugin-repo/repo.json` under `/xlsettings` → Experimental → Custom Plugin Repositories, then install **XIV Duo Companion Bridge** from `/xlplugins`. Phone/handheld app: `xivduo-companion.apk` below.\n' "$REPO" >> out/notes.md
-          gh release create "$TAG" $ASSETS --title "XIV Duo Companion $TAG" --notes-file out/notes.md
+          printf '\n---\n**Install / update:** in game, `/xlplugins` updates it automatically. First time: add `https://raw.githubusercontent.com/%s/plugin-repo/repo.json` under `/xlsettings` → Experimental → Custom Plugin Repositories, then install **XIV Duo Bridge** from `/xlplugins`. Phone/handheld app: `xivduo-companion.apk` below.\n' "$REPO" >> out/notes.md
+          gh release create "$TAG" $ASSETS --title "XIV Duo $TAG" --notes-file out/notes.md
 
           DL="https://github.com/$REPO/releases/download/$TAG/XivDuoBridge.zip"
           jq --arg dl "$DL" --arg repo "https://github.com/$REPO" --argjson now "$(date +%s)" \

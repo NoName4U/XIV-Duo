@@ -1,4 +1,4 @@
-# AGENTS.md — XIV Duo Companion
+# AGENTS.md — XIV Duo
 
 > Fork of Thor XIV Companion by phyro. The lessons below are from the original project (AYN Thor) and still apply.
 

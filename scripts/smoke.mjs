@@ -22,7 +22,7 @@ const fail = (msg) => { console.error("FAIL:", msg); process.exit(1); };
 
 // 1) static index
 const html = await (await fetch(base + "/")).text();
-if (!html.includes("XIV Duo Companion")) fail("index.html not served");
+if (!html.includes("XIV Duo")) fail("index.html not served");
 console.log("ok: / serves the companion");
 
 // 2) manifest + js

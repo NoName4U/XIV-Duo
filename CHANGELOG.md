@@ -2,6 +2,17 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.6.0
+
+- **New name: XIV Duo.** The app, the plugin (now **XIV Duo Bridge** in `/xlplugins`) and the Android app all go by XIV Duo. Nothing to reinstall: the plugin updates in place and keeps your pairing key and settings.
+- **Duty info.** Inside a duty, the header shows its name and the time left, and the top of the Party tab lists the objectives from the game's duty list, ticking them off as they're done.
+- **Daily and weekly checklist.** A new **Checklist** tab (on a computer, the checklist button in the header) shows the roulettes you've done today, your tribe quest and leve allowances, Wondrous Tails, Custom Deliveries and the tomestone cap, with countdowns to the daily and weekly resets. **Edit** hides what you don't do.
+- **How far is the flag?** The map draws a dashed line from you to your flag with the distance in yalms. The new flag-with-× button on the map removes the flag in game.
+- **Redesigned Settings.** Settings are grouped into Connection, Appearance, Computer layout and Backup, with switches for on/off options. On a computer they open as a two-column card.
+- **One-file backup.** Settings → Backup → **Export** saves every setting, your custom hotbars and your checklist choices in one file; **Import** restores them on any device. The pairing key isn't included. The Android app saves the file to Downloads.
+- **Offline view.** When the game closes or the PC drops off the network, the screen keeps the last state it saw, marked with an **Offline** badge and how long ago, instead of going blank; timers that would be frozen are hidden. It goes live again by itself. On the Android app, the badge takes you to the connect screen, and the connect screen has **Show the last state seen**.
+- Fixed: the game hotbar could draw every half twice, at a tiny size, when the job gauge changed shape at the moment the hotbar was built.
+
 ## v1.5.4
 
 - **The desktop Start menu fits on one screen.** Instead of leaving empty space and scrolling, the menu now works out how many columns your window has room for and lays the categories out across them in the game's order, keeping each category together where it can. On a typical 1080p screen the whole menu shows at once with nothing to scroll. On smaller windows the rows get a little tighter and a long category can carry on at the top of the next column (its heading marked with ›); only very small windows still scroll. It re-arranges itself when you resize the window or search.

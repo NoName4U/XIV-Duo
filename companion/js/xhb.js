@@ -59,11 +59,13 @@
       if (!layout && window.demoHotbars) layout = window.demoHotbars();
       return;
     }
-    if (!x || fetching) return;
+    const off = window.TxOffline;
+    if (!layout && window.__txStale && off && off.hotbars) layout = off.hotbars; // offline: the saved one
+    if (!x || fetching || window.__txStale) return;
     if (layout && layout.rev === x.rev) return;
     fetching = true;
     window.apiFetch("/api/hotbars").then((r) => (r.ok ? r.json() : null)).then((d) => {
-      if (d && d.bars) { layout = d; lastKey = ""; }
+      if (d && d.bars) { layout = d; lastKey = ""; if (window.TxOffline) window.TxOffline.hotbars = d; }
     }).catch(() => { /* retry on the next tick */ }).finally(() => { fetching = false; });
   }
 
@@ -316,14 +318,23 @@
     });
   }
 
+  let building = false, rebuild = false;
   function tick() {
     if (mode() !== "game") return;
+    if (building) { rebuild = true; return; }
     const x = window.__txDemo ? (window.__txState && window.__txState.xhb) : xhbState();
     ensureLayout(x);
     const h = halves(x);
     const key = [layout ? layout.rev : "-", h.main, h.active, h.list.map((l) => l.key + l.bar + "/" + l.offset).join(","),
       document.body.classList.contains("split") ? "s" : "", window.I18N ? window.I18N.lang : "", wxSetting()].join("|");
-    if (key !== lastKey) { lastKey = key; build(h); }
+    if (key !== lastKey) {
+      lastKey = key;
+      // build() draws the gauge, which can fire "resize" and land back here: finish this build
+      // first, then rebuild once (otherwise both builds fill the same body: every half twice)
+      building = true;
+      try { build(h); } finally { building = false; }
+      if (rebuild) { rebuild = false; lastKey = ""; setTimeout(tick, 0); }
+    }
     updateLive(x);
   }
 

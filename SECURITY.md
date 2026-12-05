@@ -2,7 +2,7 @@
 
 ## Scope
 
-XIV Duo Companion is a **LAN-only** second-screen tool: a Dalamud plugin serves a PWA and a WebSocket/HTTP API from your gaming PC, and an optional Android APK displays it. There is no cloud service, no account system and no telemetry.
+XIV Duo is a **LAN-only** second-screen tool: a Dalamud plugin serves a PWA and a WebSocket/HTTP API from your gaming PC, and an optional Android APK displays it. There is no cloud service, no account system and no telemetry.
 
 In scope:
 

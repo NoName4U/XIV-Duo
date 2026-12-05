@@ -28,6 +28,9 @@ public class MainActivity extends Activity {
     static final String PREFS = "xivduo";
     static final String KEY_LAST = "lastUrl";
     static final String PICKER = "file:///android_asset/picker.html";
+    static final String OFFLINE = "file:///android_asset/companion/index.html?offline=1";
+    static final String STATE_FILE = "last-state.json";
+    static final int PICK_FILE = 41;
 
     private WebView web;
     private Discovery discovery;
@@ -35,6 +38,8 @@ public class MainActivity extends Activity {
     private android.content.SharedPreferences prefs;
     private volatile String activeUrl = null;
     private boolean probing = false;
+    private boolean offlineView = false; // the bundled copy showing the last state; reopens the PC when it answers
+    private android.webkit.ValueCallback<android.net.Uri[]> fileCallback;
     private static volatile boolean sSecondaryResumed = false;
 
     @Override
@@ -63,11 +68,11 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, android.webkit.WebResourceRequest r,
                                         android.webkit.WebResourceError e) {
-                if (r.isForMainFrame() && activeUrl != null) {
+                if (r.isForMainFrame() && activeUrl != null && !offlineView) {
                     main.post(new Runnable() {
                         @Override public void run() {
                             Toast.makeText(MainActivity.this, "Lost the connection to the PC", Toast.LENGTH_SHORT).show();
-                            showPicker();
+                            showOfflineOrPicker();
                         }
                     });
                 }
@@ -78,6 +83,26 @@ public class MainActivity extends Activity {
                 // The window starts without input focus (the connect screen too); it only takes focus when a
                 // text field is tapped (requestTextFocus). A focusable window would push the game to the background.
                 setInputFocusable(false);
+            }
+        });
+        web.setWebChromeClient(new android.webkit.WebChromeClient() {
+            // <input type=file> (Settings > Backup > Import)
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb,
+                                             FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    setInputFocusable(true); // the system picker needs the window to take input
+                    startActivityForResult(i, PICK_FILE);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
             }
         });
         web.addJavascriptInterface(new NativeApi(), "DuoNative");
@@ -164,11 +189,25 @@ public class MainActivity extends Activity {
 
     private void showPicker() {
         activeUrl = null;
+        offlineView = false;
         web.loadUrl(PICKER);
     }
 
+    /** PC gone: the last state seen (with an "Offline" badge) if there is one, else the connect screen. */
+    private void showOfflineOrPicker() {
+        if (activeUrl == null || !stateFile().exists()) { showPicker(); return; }
+        if (offlineView) return;
+        offlineView = true;
+        web.loadUrl(OFFLINE);
+        setInputFocusable(false);
+        startProbing(); // keeps knocking on the PC: it reopens by itself when the game comes back
+    }
+
+    private java.io.File stateFile() { return new java.io.File(getFilesDir(), STATE_FILE); }
+
     private void openEndpoint(String url) {
         activeUrl = url;
+        offlineView = false;
         prefs.edit().putString(KEY_LAST, url).apply();
         web.loadUrl(url);
         setInputFocusable(false); // the companion doesn't take focus from the game (top screen)
@@ -185,15 +224,19 @@ public class MainActivity extends Activity {
                 try {
                     final Runnable self = this;
                     discovery.testAlive(activeUrl, new Discovery.AliveCallback() {
-                        @Override public void onResult(boolean alive) {
+                        @Override public void onResult(final boolean alive) {
                             if (isFinishing() || isDestroyed()) return;
-                            if (!alive) {
-                                main.post(new Runnable() {
-                                    @Override public void run() { showPicker(); }
-                                });
-                            } else {
-                                main.postDelayed(self, 4000);
-                            }
+                            main.post(new Runnable() {
+                                @Override public void run() {
+                                    if (activeUrl == null) { probing = false; return; }
+                                    if (alive && offlineView) { probing = false; openEndpoint(activeUrl); return; }
+                                    // PC gone while its page is open: that page already shows the last state
+                                    // marked "Offline" and reconnects by itself, so it stays; a page that
+                                    // failed to load goes to the offline view (onReceivedError)
+                                    if (!alive && !offlineView && !stateFile().exists()) { probing = false; showPicker(); return; }
+                                    main.postDelayed(self, 4000);
+                                }
+                            });
                         }
                     });
                 } catch (java.util.concurrent.RejectedExecutionException e) {
@@ -201,6 +244,17 @@ public class MainActivity extends Activity {
                 }
             }
         }, 4000);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_FILE) return;
+        setInputFocusable(false);
+        if (fileCallback == null) return;
+        android.net.Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
+        fileCallback.onReceiveValue(u != null ? new android.net.Uri[] { u } : null);
+        fileCallback = null;
     }
 
     @Override
@@ -242,7 +296,7 @@ public class MainActivity extends Activity {
         // KEYCODE_BUTTON_A..Z exist in this jar (BUTTON_T doesn't); the gaps between them never occur
         boolean isGamepadKey = (keyCode >= KeyEvent.KEYCODE_BUTTON_A && keyCode <= KeyEvent.KEYCODE_BUTTON_Z)
                 || keyCode == KeyEvent.KEYCODE_DPAD_CENTER;
-        boolean isCompanion = activeUrl != null && !PICKER.equals(activeUrl) && onSecondScreen();
+        boolean isCompanion = (activeUrl != null || offlineView) && onSecondScreen();
         if (fromController && isGamepadKey
                 && keyCode != KeyEvent.KEYCODE_BACK
                 && keyCode != KeyEvent.KEYCODE_VOLUME_UP
@@ -280,6 +334,75 @@ public class MainActivity extends Activity {
                 web.loadUrl("file:///android_asset/companion/index.html?demo=1");
                 setInputFocusable(false); // demo mode is a companion screen too
             }});
+        }
+
+        /** The companion saves its last snapshot here (the PC's page and the bundled copy have separate storage). */
+        @android.webkit.JavascriptInterface
+        public void saveState(String json) {
+            if (json == null || json.length() > 4_000_000) return;
+            java.io.File tmp = new java.io.File(getFilesDir(), STATE_FILE + ".tmp");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) {
+                o.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                return;
+            }
+            tmp.renameTo(stateFile());
+        }
+
+        @android.webkit.JavascriptInterface
+        public String lastState() {
+            java.io.File f = stateFile();
+            if (!f.exists()) return "";
+            try {
+                return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                return "";
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public boolean hasLastState() { return stateFile().exists(); }
+
+        /** Connect screen > "Show last known state". */
+        @android.webkit.JavascriptInterface
+        public void openOffline() {
+            main.post(new Runnable() { @Override public void run() {
+                String last = prefs.getString(KEY_LAST, "");
+                activeUrl = last.isEmpty() ? null : last;
+                offlineView = true;
+                web.loadUrl(OFFLINE);
+                setInputFocusable(false);
+                if (activeUrl != null) startProbing();
+            }});
+        }
+
+        /** The "Offline" badge: back to the connect screen (to find the PC at a new address). */
+        @android.webkit.JavascriptInterface
+        public void showPicker() {
+            main.post(new Runnable() { @Override public void run() { MainActivity.this.showPicker(); } });
+        }
+
+        /** Settings > Backup > Export: saves the file in Downloads; returns where, or "" on failure. */
+        @android.webkit.JavascriptInterface
+        public String saveFile(String name, String text) {
+            String safe = name == null ? "xivduo-backup.json" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safe);
+            v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+            android.content.ContentResolver cr = getContentResolver();
+            android.net.Uri u = null;
+            try {
+                u = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return "";
+                try (java.io.OutputStream o = cr.openOutputStream(u)) {
+                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                return "Download/" + safe;
+            } catch (Exception e) {
+                if (u != null) try { cr.delete(u, null, null); } catch (Exception ignored) { }
+                return "";
+            }
         }
 
         @android.webkit.JavascriptInterface

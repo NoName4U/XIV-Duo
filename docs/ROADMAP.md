@@ -1,6 +1,6 @@
-# Roadmap — XIV Duo Companion
+# Roadmap — XIV Duo
 
-> Updated for v1.5.0 (2026-12). Version history is in [CHANGELOG.md](../CHANGELOG.md).
+> Updated for v1.6.0 (2026-12). Version history is in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Shipped
 
@@ -12,8 +12,11 @@
 - **Chat**: channel log with tabs, tells, and a send bar (Say / Party / LS1).
 - **Status**: self and target bars, target cast bar, status effects with timers (yours, and your effects on the target), Eorzea clock, start menu.
 - **Party**: role colours, HP / MP, buffs and debuffs; enmity list; currencies (gil, MGP, seals, tomestones).
+- **Duties**: duty name, time left and objectives; daily / weekly checklist with reset countdowns.
+- **Map flag**: distance line in yalms, remove-flag button.
 - **Layout**: fits any screen (Retroid Pocket Duo, AYN Thor, phones, tablets, desktop), split view, desktop dashboard with resizable panels, map side and chat / party choice.
-- **Settings**: themes, language (EN / ES / PT-BR), custom address, demo mode.
+- **Settings**: grouped sections; themes, language (EN / ES / PT-BR), custom address, demo mode; one-file backup and restore.
+- **Offline view**: the last state with an "Offline" badge (web and Android), live again by itself.
 - **Android app**: auto-discovery, opens on the second screen, never steals focus from the game.
 
 ## Ideas for later
@@ -21,9 +24,8 @@
 - **Map**: hunt marks.
 - **Party**: job icons.
 - **Chat**: per-channel filters and search; more send channels.
-- **Quests/duties**: tracked quest panel, duty progress.
-- **Settings**: UI scale, bigger buttons, reduced motion, one-file backup of everything.
-- **Android app**: show the last known state while offline.
+- **Quests**: tracked quest panel.
+- **Settings**: UI scale, bigger buttons, reduced motion.
 
 ## Policy (unchanged)
 

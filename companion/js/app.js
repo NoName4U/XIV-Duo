@@ -24,6 +24,9 @@
     try { localStorage.setItem("demo", "1"); } catch (e) { /* noop */ }
   }
 
+  const OFF = window.TxOffline;
+  if (OFF && OFF.forced) settings.demo = false; // the Android app's offline view: last state only
+
   // split view: apply the saved state at start, before the WebSocket and timers
   if (window.__txSplit) window.__txSplit.apply(localStorage.getItem("split.v1") === "1");
 
@@ -70,12 +73,18 @@
       window.__txStale = false;
       try {
         const s = JSON.parse(ev.data);
-        if (s.type === "state") window.UI.render(s);
+        if (s.type === "state") {
+          window.UI.render(s);
+          shown = true;
+          setOffline(false);
+          if (OFF) OFF.save(s);
+        }
       } catch (e) { /* ignore malformed */ }
     };
     ws.onclose = () => {
       window.__txStale = true;
       window.UI.setMode("off");
+      setOffline(true);
       if (!wantLive || settings.demo) return;
       if (!opened) probeAuth();
       setTimeout(connect, backoff);
@@ -83,6 +92,32 @@
     };
     ws.onerror = () => { try { ws.close(); } catch (e) { /* noop */ } };
   }
+
+  // ---- offline badge: the last state stays on screen, marked as old ----
+  let shown = false;     // something is on screen (a live snapshot or the saved one)
+  let offline = false;
+  function ago(t) {
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return T("off.now");
+    if (m < 60) return T("off.min", { n: m });
+    const h = Math.floor(m / 60);
+    return h < 48 ? T("off.h", { n: h }) : T("off.d", { n: Math.floor(h / 24) });
+  }
+  function setOffline(on) {
+    offline = !!on && shown && !settings.demo;
+    document.documentElement.classList.toggle("offline", offline);
+    const b = $("off-badge");
+    b.classList.toggle("hidden", !offline);
+    if (!offline) return;
+    const at = OFF ? OFF.lastAt() : 0;
+    b.querySelector(".ob-t").textContent = T("off.badge");
+    b.querySelector(".ob-ago").textContent = at ? "· " + ago(at) : "";
+    b.title = T(window.DuoNative && window.DuoNative.showPicker ? "off.tipApp" : "off.tip");
+  }
+  $("off-badge").addEventListener("click", () => {
+    if (window.DuoNative && window.DuoNative.showPicker) window.DuoNative.showPicker();
+  });
+  setInterval(() => { if (offline) setOffline(true); }, 30000);
 
   function startDemo() {
     window.UI.setMode("demo");
@@ -96,6 +131,12 @@
 
   function applyMode() {
     window.__txDemo = settings.demo;
+    setOffline(!settings.demo && offline);
+    if (OFF && OFF.forced) {
+      wantLive = false;
+      renderSettings();
+      return;
+    }
     if (settings.demo) {
       wantLive = false;
       try { ws && ws.close(); } catch (e) { /* noop */ }
@@ -119,6 +160,7 @@
     if (lastMsgAt && Date.now() - lastMsgAt > 4000) {
       window.__txStale = true;
       window.UI.setMode("off");
+      setOffline(true);
       try { ws.close(); } catch (e) { /* noop */ }
     }
   }, 2000);
@@ -136,54 +178,56 @@
   // ---- settings tab ----
   function escAttr(v) { return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
   function langName(l) { return l === "es" ? "Español" : l === "pt" ? "Português (Brasil)" : "English"; }
+  // Settings: sections of rows (name and hint on the left, the control on the right; stacked on narrow screens)
+  const SEC_ICO = {
+    conn: '<path d="M9 7.5 6.8 5.3a3.5 3.5 0 0 0-5 5L4 12.5M15 16.5l2.2 2.2a3.5 3.5 0 0 0 5-5L20 11.5"/><path d="m7 17 10-10M5.5 12.5 11.5 18.5M12.5 5.5l6 6"/>',
+    look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 7.5h6.5M12 12h8.5M12 16.5h6.5"/>',
+    dash: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4M10.5 4.5V17"/>',
+    backup: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>',
+  };
+  function sec(id, title, body) {
+    return `<section class="set-sec" id="set-sec-${id}"><h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true">${SEC_ICO[id]}</svg>${title}</h3>${body}</section>`;
+  }
+  function row(forId, label, hint, control, stack) {
+    return `<div class="set-row${stack ? " stack" : ""}"><div class="set-lbl"><label for="${forId}">${label}</label>${hint ? `<div class="set-sub">${hint}</div>` : ""}</div><div class="set-ctl">${control}</div></div>`;
+  }
+  // (open tags are written out where used, so each id appears literally once: check-dom.mjs)
+  function options(values, cur, label) {
+    return values.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${label(v)}</option>`).join("") + "</select>";
+  }
+  const SWITCH = 'type="checkbox" class="cf-switch" role="switch"';
+
   function renderSettings() {
     const cur = window.I18N ? window.I18N.lang : "en";
     const needKey = !settings.demo && window.TxAuth.unauthorized;
-    $("settings-content").innerHTML = `
+    const conn = `
       ${needKey ? `<div class="status" id="set-key-warn" role="alert">${T(window.TxAuth.key ? "set.key.wrong" : "set.key.missing")}</div>` : ""}
-      <label for="set-key">${T("set.key.label")}</label>
-      <input id="set-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
-        placeholder="${T("set.key.placeholder")}" value="${escAttr(window.TxAuth.key)}">
-      <label>${T("set.ws.label")}</label>
-      <input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${escAttr(settings.wsUrl || "")}">
-      <label style="display:flex;align-items:center;gap:8px;margin-top:14px">
-        <input id="set-demo" type="checkbox" style="width:auto" ${settings.demo ? "checked" : ""}>
-        ${T("set.demo")}
-      </label>
-      <label for="set-lang" style="margin-top:14px">${T("set.lang")}</label>
-      <select id="set-lang">
-        ${(window.I18N ? window.I18N.langs : ["en"]).map((l) =>
-          `<option value="${l}"${l === cur ? " selected" : ""}>${langName(l)}</option>`).join("")}
-      </select>
-      <label for="set-theme" style="margin-top:14px">${T("set.theme")}</label>
-      <select id="set-theme">
-        ${window.TxTheme.list.map((v) =>
-          `<option value="${v}"${v === window.TxTheme.get() ? " selected" : ""}>${T("set.theme." + v)}</option>`).join("")}
-      </select>
-      <label for="set-map" style="margin-top:14px">${T("set.map")}</label>
-      <select id="set-map">
-        ${window.TxTheme.maps.map((v) =>
-          `<option value="${v}"${v === window.TxTheme.getMap() ? " selected" : ""}>${T("set.map." + v)}</option>`).join("")}
-      </select>
-      <label for="set-sts" style="margin-top:14px">${T("set.sts")}</label>
-      <select id="set-sts">
-        ${["on", "off"].map((v) =>
-          `<option value="${v}"${v === (localStorage.getItem("statuses") === "off" ? "off" : "on") ? " selected" : ""}>${T("set.sts." + v)}</option>`).join("")}
-      </select>
-      ${window.TxDash ? `<div class="set-group">${T("set.dash")}</div>
-      <label for="set-dash-left">${T("set.dash.left")}</label>
-      <select id="set-dash-left">
-        ${window.TxDash.lefts.map((v) =>
-          `<option value="${v}"${v === window.TxDash.getLeft() ? " selected" : ""}>${T("set.dash.left." + v)}</option>`).join("")}
-      </select>
-      <label for="set-dash-side" style="margin-top:14px">${T("set.dash.side")}</label>
-      <select id="set-dash-side">
-        ${window.TxDash.sides.map((v) =>
-          `<option value="${v}"${v === window.TxDash.getSide() ? " selected" : ""}>${T("set.dash.side." + v)}</option>`).join("")}
-      </select>
-      <div class="status set-hint">${T("set.dash.hint")}</div>` : ""}
-      <button id="set-save">${T("set.save")}</button>
-      <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
+      ${row("set-key", T("set.key"), T("set.key.hint"), `<input id="set-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+        placeholder="${T("set.key.placeholder")}" value="${escAttr(window.TxAuth.key)}">`, true)}
+      ${row("set-ws", T("set.ws"), T("set.ws.hint"), `<input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${escAttr(settings.wsUrl || "")}">`, true)}
+      ${row("set-demo", T("set.demo.t"), T("set.demo.hint"), `<input id="set-demo" ${SWITCH}${settings.demo ? " checked" : ""}>`)}
+      <div class="set-foot"><span class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : escAttr(currentWsUrl()) })}</span><button id="set-save">${T("set.save")}</button></div>`;
+    const look = `
+      ${row("set-lang", T("set.lang"), "", `<select id="set-lang">` + options(window.I18N ? window.I18N.langs : ["en"], cur, langName))}
+      ${row("set-theme", T("set.theme"), "", `<select id="set-theme">` + options(window.TxTheme.list, window.TxTheme.get(), (v) => T("set.theme." + v)))}
+      ${row("set-map", T("set.map"), "", `<select id="set-map">` + options(window.TxTheme.maps, window.TxTheme.getMap(), (v) => T("set.map." + v)))}
+      ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}`;
+    const dash = window.TxDash ? `
+      ${row("set-dash-left", T("set.dash.left"), "", `<select id="set-dash-left">` + options(window.TxDash.lefts, window.TxDash.getLeft(), (v) => T("set.dash.left." + v)))}
+      ${row("set-dash-side", T("set.dash.side"), "", `<select id="set-dash-side">` + options(window.TxDash.sides, window.TxDash.getSide(), (v) => T("set.dash.side." + v)))}
+      <div class="set-sub set-note">${T("set.dash.hint")}</div>` : "";
+    const backup = `
+      <div class="set-sub set-note">${T("set.backup.hint")}</div>
+      <div class="set-btns"><button id="set-export" type="button">${T("set.backup.export")}</button><button id="set-import" type="button">${T("set.backup.import")}</button></div>
+      <input id="set-import-file" type="file" accept=".json,application/json" hidden>
+      <div class="status set-msg" id="set-backup-msg" role="status"></div>`;
+    $("settings-content").innerHTML = `
+      <div class="set-title"><span>${T("tab.settings")}</span><button type="button" id="set-close" class="ov-close" title="${T("tp.close")}" aria-label="${T("tp.close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+      <div class="set-grid">
+        <div class="set-col">${sec("conn", T("set.sec.conn"), conn)}${sec("backup", T("set.sec.backup"), backup)}</div>
+        <div class="set-col">${sec("look", T("set.sec.look"), look)}${dash ? sec("dash", T("set.dash"), dash) : ""}</div>
+      </div>`;
+    $("set-close").addEventListener("click", () => { const b = document.querySelector('#tabs button[data-tab="hotbar"]'); if (b) b.click(); });
     $("set-lang").addEventListener("change", () => {
       if (window.I18N) window.I18N.setLang($("set-lang").value);
       renderSettings();
@@ -191,7 +235,7 @@
     $("set-theme").addEventListener("change", () => { window.TxTheme.set($("set-theme").value); });
     $("set-map").addEventListener("change", () => { window.TxTheme.setMap($("set-map").value); });
     $("set-sts").addEventListener("change", () => {
-      localStorage.setItem("statuses", $("set-sts").value);
+      localStorage.setItem("statuses", $("set-sts").checked ? "on" : "off");
       if (window.TxStatuses) window.TxStatuses.refresh();
     });
     if ($("set-dash-left")) {
@@ -206,11 +250,61 @@
       localStorage.setItem("demo", settings.demo ? "1" : "0");
       applyMode();
     });
+    $("set-export").addEventListener("click", exportBackup);
+    $("set-import").addEventListener("click", () => $("set-import-file").click());
+    $("set-import-file").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importBackup(f);
+    });
+  }
+
+  // ---- backup: one JSON file with every setting and custom hotbar (not the pairing key) ----
+  function backupMsg(text, bad) {
+    const m = $("set-backup-msg");
+    if (!m) return;
+    m.textContent = text;
+    m.classList.toggle("bad", !!bad);
+  }
+  function exportBackup() {
+    const json = JSON.stringify(window.TxBackup.make(), null, 1);
+    const name = "xivduo-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    // the Android app can't download blobs: it saves the file itself
+    if (window.DuoNative && window.DuoNative.saveFile) {
+      const where = window.DuoNative.saveFile(name, json);
+      backupMsg(where ? T("set.backup.saved", { f: where }) : T("set.backup.fail"), !where);
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    backupMsg(T("set.backup.saved", { f: name }));
+  }
+  function importBackup(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      let obj = null;
+      try { obj = JSON.parse(r.result); } catch (e) { obj = null; }
+      const n = window.TxBackup.restore(obj, true);
+      if (n < 0) { backupMsg(T("set.backup.bad"), true); return; }
+      backupMsg(T("set.backup.done", { n }));
+      setTimeout(() => location.reload(), 900);
+    };
+    r.onerror = () => backupMsg(T("set.backup.bad"), true);
+    r.readAsText(file);
   }
 
   window.TxRenderSettings = renderSettings; // wide.js adds its layout options once it loads
   if (window.I18N) window.I18N.applyStatic();
   renderSettings();
+  // the last state seen, until the first live snapshot (or for good, in the Android offline view)
+  if (!settings.demo && OFF && OFF.saved && OFF.saved.state) {
+    try { window.__txStale = true; window.UI.render(OFF.saved.state); shown = true; setOffline(true); } catch (e) { window.jserr("offline", e); }
+  }
   applyMode();
 
   if (window.I18N) window.I18N.onChange(() => { renderSettings(); });

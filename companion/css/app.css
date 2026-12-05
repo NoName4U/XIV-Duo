@@ -1408,3 +1408,70 @@ html.wide #check-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18
 html.wide #check-body > .pty-note { grid-column: 1 / -1; }
 #check-wrap .cur-head { gap: 8px; }
 .chk.info .chk-box { visibility: hidden; }
+
+/* ---- settings: sections of rows ---- */
+#settings-content .set-title { display: none; }
+.set-grid { display: flex; flex-direction: column; gap: 12px; }
+.set-col { display: contents; }
+#set-sec-conn { order: 1; } #set-sec-look { order: 2; } #set-sec-dash { order: 3; } #set-sec-backup { order: 4; }
+.set-sec {
+  padding: 4px 14px 12px; border-radius: var(--radius-lg);
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.set-h {
+  display: flex; align-items: center; gap: 8px; margin: 10px 0 4px;
+  font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--text);
+}
+.set-h svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.set-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-inner);
+}
+.set-h + .set-row, .set-h + .status + .set-row { border-top: none; }
+.set-row.stack { flex-direction: column; align-items: stretch; gap: 7px; }
+.set-lbl { flex: 1; min-width: 0; }
+#settings-content .set-lbl label {
+  display: block; margin: 0; color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: 0;
+}
+.set-sub { margin-top: 2px; color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+.set-ctl { flex: none; display: flex; align-items: center; justify-content: flex-end; }
+.set-row:not(.stack) .set-ctl { width: min(48%, 220px); }
+.set-row.stack .set-ctl { width: 100%; }
+#settings-content .set-row select { width: 100%; padding: 8px 10px; font-size: 14px; }
+#settings-content .set-row input[type="text"] { padding: 9px 11px; font-size: 14px; }
+#settings-content input.cf-switch { width: 42px; height: 24px; padding: 0; border: none; background: var(--surface-1, var(--panel)); box-shadow: inset 0 0 0 1px var(--border); }
+#settings-content input.cf-switch:checked { background: var(--accent-deep); box-shadow: none; }
+#settings-content input.cf-switch:focus-visible { box-shadow: var(--focus-glow); }
+.set-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border-inner); }
+#settings-content .set-foot .status { margin: 0; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+#settings-content .set-foot button { margin: 0; }
+#settings-content #set-key-warn { margin: 6px 0 4px; padding: 9px 11px; border-radius: var(--radius); color: var(--text); background: color-mix(in srgb, var(--err) 18%, transparent); }
+.set-note { margin: 2px 0 6px; }
+.set-btns { display: flex; gap: 8px; }
+#settings-content .set-btns button { flex: 1; margin-top: 4px; }
+#settings-content .set-msg { margin-top: 8px; font-size: 12px; min-height: 0; }
+#settings-content .set-msg:empty { display: none; }
+#settings-content .set-msg.bad { color: var(--err); }
+
+/* computer: two columns, with a title bar */
+html.wide #tab-settings.active #settings-content { max-width: 900px; padding: 18px 22px 22px; }
+html.wide #settings-content .set-title {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 2px 14px;
+  font-size: 17px; font-weight: 700;
+}
+html.wide .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+html.wide .set-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+html.wide #settings-content .set-title .ov-close { margin: 0; padding: 0; }
+
+/* ---- offline: the last state, marked as old ---- */
+#off-badge {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 10px 0 8px;
+  border: none; border-radius: var(--pill); font: inherit; font-size: 12px; font-weight: 700; cursor: default;
+  color: var(--err); background: color-mix(in srgb, var(--err) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 40%, transparent);
+}
+#off-badge.hidden { display: none; }
+@media (max-width: 520px) { #off-badge .ob-ago { display: none; } }
+#off-badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+html.offline #status-bar, html.offline #panels { filter: saturate(.55); }
+/* frozen timers would mislead: hide them */
+html.offline #duty-chip, html.offline .xs-cd, html.offline .xs-sec { display:none !important; }

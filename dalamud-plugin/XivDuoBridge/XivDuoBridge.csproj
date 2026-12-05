@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>1.5.4</Version>
+    <Version>1.6.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
     <Author>NoName4U</Author>
-    <Name>XIV Duo Companion Bridge</Name>
+    <Name>XIV Duo Bridge</Name>
     <Punchline>Second-screen FFXIV companion: your controller hotbar, job gauge, live map and chat on a dual-screen handheld, phone or browser.</Punchline>
     <Description>Serves a JSON snapshot of the game state (party, HP/MP, hotbars, job gauge, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Protected by a pairing key; type /xivduo in game for the link. Configure it with xivduo.json next to the DLL. Based on Thor XIV Companion by phyro (MIT).</Description>
     <Tags>companion;second-screen;dual-screen;websocket;hotbar;map;handheld</Tags>
