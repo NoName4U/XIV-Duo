@@ -112,9 +112,8 @@
   const shortName = (n) => String(n).replace(/^Allagan Tomestone of (the )?/i, "").replace(/^Piedra de Allag(an)? (de la |del |de )?/i, "").replace(/^Tomo alagano (de |da |do )?/i, "");
   let curKey = "";
   function renderCurrencies(list) {
-    const sec = $("pty-money");
-    if (!Array.isArray(list)) { sec.classList.add("hidden"); return; } // older plugin
-    sec.classList.toggle("hidden", list.length === 0);
+    if (!Array.isArray(list)) list = []; // logged out, or an older plugin
+    $("cur-empty").classList.toggle("hidden", list.length > 0);
     const box = $("pty-cur");
     const key = list.map((c) => c.k + ":" + c.n).join("|");
     if (key !== curKey) {

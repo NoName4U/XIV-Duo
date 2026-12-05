@@ -49,6 +49,7 @@
       else window.__txSplit.view(localStorage.getItem("split.v1") === "1");
     }
     // in the big layout the Settings tab is an overlay: don't start with it open
+    if (wide && $("tab-cur").classList.contains("active")) tabBtn("hotbar").click();
     if (wide && $("tab-settings").classList.contains("active") && !(window.TxAuth && window.TxAuth.unauthorized)) {
       tabBtn("hotbar").click();
     }
@@ -57,17 +58,23 @@
     if (typeof placeHandles === "function") requestAnimationFrame(placeHandles);
   }
 
-  $("wide-settings").onclick = () => {
-    const open = $("tab-settings").classList.contains("active");
-    tabBtn(open ? "hotbar" : "settings").click();
-  };
-  // click outside the settings card closes it
-  $("tab-settings").addEventListener("click", (e) => {
-    if (document.documentElement.classList.contains("wide") && e.target.id === "tab-settings") tabBtn("hotbar").click();
-  });
+  // Settings and Currencies open as cards over the dashboard, from the header buttons
+  const OVERLAYS = ["settings", "cur"];
+  const isWide = () => document.documentElement.classList.contains("wide");
+  for (const id of OVERLAYS) {
+    $("wide-" + id).onclick = () => {
+      const open = $("tab-" + id).classList.contains("active");
+      tabBtn(open ? "hotbar" : id).click();
+    };
+    // click outside the card closes it
+    $("tab-" + id).addEventListener("click", (e) => {
+      if (isWide() && e.target.id === "tab-" + id) tabBtn("hotbar").click();
+    });
+  }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && document.documentElement.classList.contains("wide") && $("tab-settings").classList.contains("active")) tabBtn("hotbar").click();
+    if (e.key === "Escape" && isWide() && OVERLAYS.some((id) => $("tab-" + id).classList.contains("active"))) tabBtn("hotbar").click();
   });
+  $("cur-close").onclick = () => tabBtn("hotbar").click();
 
   // ---- resizable panels: drag the gap between the left side and the map (map width) and the
   // gap between the hotbar and the chat (their heights). Saved; double-click a handle resets it.

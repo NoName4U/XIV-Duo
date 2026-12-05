@@ -850,7 +850,7 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
 /* ======================= big screens (PC monitor, tablet landscape) =======================
    One dashboard instead of tabs: header (zone + you + target) on top, then the hotbar and the
    chat on the left and the map on the right, each in its own panel. Settings opens over it. */
-#wide-settings { display: none; }
+#wide-settings, #wide-cur { display: none; }
 html.wide #topbar {
   padding: 14px 22px 12px; font-size: 15px; gap: 12px; border: none; background: var(--clear);
 }
@@ -863,12 +863,12 @@ html.wide #topbar #status-bar {
 html.wide #status-bar .panel.strip { flex: none; width: 320px; }
 html.wide #status-bar .bar { height: 16px; }
 html.wide #status-bar .bar b { font-size: 12px; }
-html.wide #wide-settings {
+html.wide #wide-settings, html.wide #wide-cur {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: none;
   border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); cursor: pointer;
 }
-html.wide #wide-settings svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
-html.wide #wide-settings:hover svg { stroke: var(--text); }
+html.wide #wide-settings svg, html.wide #wide-cur svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
+html.wide #wide-settings:hover svg, html.wide #wide-cur:hover svg { stroke: var(--text); }
 html.wide #tabs { display: none; }
 html.wide #hb-split { display: none; }
 
@@ -879,8 +879,8 @@ html.wide #panels {
   grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
   grid-template-areas: "hotbar map" "chat map";
 }
-html.wide #panels > .tab:not(#tab-settings),
-html.wide #panels > .tab.active:not(#tab-settings) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur) {
   display: flex; flex-direction: column; height: auto; min-height: 0; min-width: 0; overflow: hidden;
   background: var(--panel); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -972,8 +972,8 @@ html.wide .jg-bar { width: 130px; height: 10px; }
    it, and the status icons beside the names in the header so the header stays one band. */
 html.wide body { background: var(--dash-bg); }
 html.wide #panels { gap: 16px; padding: 2px 20px 20px; }
-html.wide #panels > .tab:not(#tab-settings),
-html.wide #panels > .tab.active:not(#tab-settings) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur) {
   background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
 }
 
@@ -1093,6 +1093,30 @@ html.wide.dash-dragging.row, html.wide.dash-dragging.row * { cursor: row-resize 
 .en.top .en-bar i { background: var(--role-dps); }
 .en.top { box-shadow: inset 3px 0 0 var(--role-dps), inset 0 0 0 1px var(--border-inner); }
 
+/* currencies: their own tab on a phone, a card over the dashboard on a computer */
+#tab-cur.active { display: block; }
+#cur-wrap { padding: 12px 14px 18px; }
+#cur-wrap h3 {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0 2px;
+}
+.cur-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 8px; }
+#cur-close { display: none; }
+html.wide #panels > #tab-cur { display:none !important; }
+html.wide #panels > #tab-cur.active {
+  display: flex !important; position: absolute; inset: 0; z-index: 40; align-items: center; justify-content: center;
+  padding: 24px; background: var(--backdrop); border-radius: 0; box-shadow: none;
+}
+html.wide #tab-cur.active #cur-wrap {
+  width: 100%; max-width: 640px; max-height: 100%; overflow-y: auto; padding: 18px 22px 22px;
+  background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border), var(--raise);
+}
+html.wide #cur-wrap h3 { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text); }
+html.wide #cur-close {
+  display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: 50%; cursor: pointer;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+html.wide #cur-close svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 2.2; stroke-linecap: round; }
+html.wide #pty-cur { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 #pty-cur { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
 .cur {
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; min-width: 0;

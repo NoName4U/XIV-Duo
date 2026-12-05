@@ -19,7 +19,8 @@ Status: **1.0**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patch
 - **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game. FATEs show their area, progress and time left. Long-press (or right-click) to put your map flag there in game. A Teleport button lists your unlocked aetherytes (favourites first, by region, with the cost); tap one to go. Optional dark map.
 - **Chat**: a colored channel log with channel tabs, tells, and a send bar for Say, Party and LS1.
 - **Status**: HP/MP bars for you and your target, plus the Eorzea clock. Your buffs and debuffs, and your own effects on the target (DoTs), with time left. Your target's cast bar, red when it can be interrupted.
-- **Party**: your party with role colours, HP / MP and their buffs and debuffs; the enmity list while you fight; and your currencies (gil, MGP, Grand Company seals, tomestones with the weekly cap).
+- **Party**: your party with role colours, HP / MP and their buffs and debuffs, and the enmity list while you fight.
+- **Currency**: gil, MGP, Grand Company seals and tomestones, with the weekly cap.
 - **Fits the screen**: lays itself out for whatever screen it's on: the Duo's bottom screen, the AYN Thor's, a phone, a tablet or a desktop browser.
 - **Split view**: map on the left and hotbar on the right.
 - **Languages**: English, Español and Português (Brasil).
@@ -78,7 +79,8 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Long-press (touch) or right-click (mouse) places your map flag. FATEs: gold ring = progress, with level and time left. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
 | **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
-| **Party** | Party members (role colour, HP / MP, buffs and debuffs), the enmity list in combat (red = it's on you), and your currencies. |
+| **Party** | Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
+| **Currency** | Gil, MGP, seals and tomestones (with this week's cap). On a computer, the coin button in the header opens it. |
 | **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). In Settings → Computer layout, put the party panel under the hotbar instead of the chat (or both side by side), and move the map to the left. |
 | **Settings** | Pairing key, language, colour theme, normal or dark map, status effects, the computer layout, a custom WebSocket address, and demo mode. |
 

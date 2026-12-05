@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.5.1
+
+- **Currencies have their own place.** They moved out of the Party panel into a new **Currency** tab on phones and handhelds. On a computer, the new coin button next to Settings opens them in a card over the dashboard (close it with ×, Esc, or a click outside).
+
 ## v1.5.0
 
 - **Party panel.** A new **Party** tab (and, on a computer, a card you can put under the hotbar) shows your party with role colours (blue tank, green healer, red DPS), HP and MP, and each member's buffs and debuffs. Solo, it shows just you.
