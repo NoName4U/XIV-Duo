@@ -753,10 +753,6 @@ body { background: var(--bg-glow), var(--panel-solid); font-family: var(--font-u
 #chat-filter-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 2.2; stroke-linecap: round; }
 #chat-filter-btn.on { background: var(--accent-tint); }
 #chat-filter-btn.on svg { stroke: var(--accent-bright); }
-#chat-filter-btn.on::after {
-  content: ""; position: absolute; top: 1px; right: 1px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 0 2px var(--panel-solid);
-}
 #chat-filter {
   position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: var(--backdrop);
