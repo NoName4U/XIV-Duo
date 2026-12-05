@@ -122,6 +122,7 @@
       </div>
       <div id="xhb-tip" class="hidden"></div>
       <div id="xhb-msg" class="hidden"></div>`;
+    if (bodyRO) bodyRO.observe($("xhb-body"));
 
     wrap.querySelectorAll(".xhb-set").forEach((b) => {
       b.onclick = () => {
@@ -189,11 +190,20 @@
   }
 
   // Pick the arrangement with the biggest slots: halves in 2 columns (landscape) or 1 (portrait).
+  let sizedN = 0, sizedW = 0, sizedH = 0;
+  // Re-fit whenever the space for the slots changes, whatever the cause: the gauge above
+  // gaining or losing a row, fonts or the Android text size, the tab becoming visible.
+  const bodyRO = window.ResizeObserver ? new ResizeObserver(() => {
+    const body = $("xhb-body");
+    if (body && sizedN && (body.clientWidth !== sizedW || body.clientHeight !== sizedH)) sizeBody(sizedN);
+  }) : null;
   function sizeBody(n) {
     const body = $("xhb-body");
     if (!body) return;
     const W = body.clientWidth, H = body.clientHeight;
+    sizedN = n;
     if (!W || !H) return;
+    sizedW = W; sizedH = H;
     // Each half is two diamonds side by side: 6.3 cells wide (0.3 = gap between the diamonds)
     // and DIAMOND_H cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
     const colGap = 14, rowGap = 4, label = 14;
