@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.2.0
+
+- **Sharper icons.** Hotbar, custom bar, start menu and map marker icons now come from your own game files, using the game's high-resolution copies (80 × 80, what the game itself uses at high UI scales) instead of the small 40 × 40 ones from XIVAPI. On the big touch slots they look crisp instead of blown-up. They also load faster and work without internet. If the plugin can't provide an icon (or in the app's offline demo), it falls back to XIVAPI as before.
+- One last plugin error message translated to English ("commands disabled").
+
 ## v1.1.0
 
 - **Dark map.** New option in Settings → Map: **Dark** shows the same game map, just dimmed, so it doesn't glare at night or next to a dark game screen. The colours stay the same (blue water, green land, brown roads), and your marker, party, aetherytes and other markers stay at full brightness on top. Marker names switch to light text so they stay readable. **Normal** is the map as before.

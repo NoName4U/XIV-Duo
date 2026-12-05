@@ -37,6 +37,35 @@
   };
   window.TxAuth = api;
 
+  // Game icons. The plugin serves the game's own high-resolution copies (80 px) at
+  // /icon/NNNNNN.png; XIVAPI's 40 px copies are the fallback (offline demo, older plugin).
+  function pluginOrigin() {
+    let ws = "";
+    try { ws = localStorage.getItem("wsUrl") || ""; } catch (e) { /* noop */ }
+    const m = /^(wss?):\/\/([^/?#]+)/i.exec(ws);
+    if (m) return (m[1].toLowerCase() === "wss" ? "https://" : "http://") + m[2];
+    return /^https?:$/.test(location.protocol) ? location.origin : "";
+  }
+  const pad6 = (id) => String(id | 0).padStart(6, "0");
+  window.TxIcon = {
+    xivapi(id) { const n = pad6(id); return "https://xivapi.com/i/" + n.slice(0, 3) + "000/" + n + ".png"; },
+    url(id) {
+      id = id | 0;
+      if (id <= 0) return "";
+      const o = pluginOrigin();
+      return o ? o + "/icon/" + pad6(id) + ".png" : window.TxIcon.xivapi(id);
+    },
+    // For an <img> onerror: switch a plugin icon to XIVAPI once. True if it did (so the
+    // caller's own "no icon" handling should wait for the second try).
+    retry(img) {
+      const m = /\/icon\/(\d{6})\.png$/.exec(img.src || "");
+      if (!m || img.dataset.icoRetry) return false;
+      img.dataset.icoRetry = "1";
+      img.src = window.TxIcon.xivapi(+m[1]);
+      return true;
+    },
+  };
+
   window.apiFetch = function (path, opts) {
     opts = Object.assign({}, opts || {});
     opts.headers = Object.assign({}, opts.headers || {}, { "X-Companion-Key": api.key });

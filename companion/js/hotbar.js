@@ -122,10 +122,7 @@
   function save() { persistCurrent(); }
   function gridTotal() { const p = PRESETS[gridPreset]; return p.c * p.r; }
 
-  function skillIconUrl(icon) {
-    const n = String(icon | 0).padStart(6, "0"); // 6 digits
-    return `https://xivapi.com/i/${n.slice(0, 3)}000/${n}.png`; // https://xivapi.com/i/006000/006273.png
-  }
+  const skillIconUrl = (icon) => window.TxIcon.url(icon); // HD from the plugin, XIVAPI fallback
 
   function build() {
     wrap.innerHTML = `
@@ -208,7 +205,7 @@
   function slotIconHtml(s) {
     if (s.kind === "skill" && s.actionIcon != null) {
       const url = skillIconUrl(s.actionIcon);
-      return `<img class="hb-ico-img" src="${url}" onerror="this.closest('.hb-ico-wrap').classList.add('ico-bad')"><span class="hb-ico hb-ico-fb">${esc(s.icon || "✦")}</span>`;
+      return `<img class="hb-ico-img" src="${url}" onerror="TxIcon.retry(this)||this.closest('.hb-ico-wrap').classList.add('ico-bad')"><span class="hb-ico hb-ico-fb">${esc(s.icon || "✦")}</span>`;
     }
     return `<span class="hb-ico">${esc(s.icon || (s.kind === "skill" ? "✦" : "#"))}</span>`;
   }
@@ -353,7 +350,7 @@
     const ghost = document.createElement("div");
     ghost.id = "hb-drag-ghost";
     ghost.className = "hidden";
-    ghost.innerHTML = `<div class="hb-drag-card"><img class="hb-drag-img" src="${url}"${url ? "" : ' style="display:none"' }><span class="hb-drag-fb">${esc(fb)}</span><span class="hb-drag-name">${esc(s.name || T("hb.slot"))}</span></div>`;
+    ghost.innerHTML = `<div class="hb-drag-card"><img class="hb-drag-img" src="${url}" onerror="TxIcon.retry(this)"${url ? "" : ' style="display:none"' }><span class="hb-drag-fb">${esc(fb)}</span><span class="hb-drag-name">${esc(s.name || T("hb.slot"))}</span></div>`;
     document.body.appendChild(ghost);
     pi.ghost = ghost;
     placeGhost(ev);
@@ -782,7 +779,7 @@
       .slice(0, 40);
     list.innerHTML = items.map((a) =>
       `<button class="hb-skill-opt ${selSkill && selSkill.id === a.id ? "sel" : ""}" data-id="${a.id}" data-name="${esc(a.name)}" data-desc="${esc(a.desc || "")}" data-icon="${a.icon}">
-        <img class="hb-opt-img" src="${skillIconUrl(a.icon)}" onerror="this.style.display='none'">
+        <img class="hb-opt-img" src="${skillIconUrl(a.icon)}" onerror="TxIcon.retry(this)||(this.style.display='none')">
         <span class="hb-opt-name">${esc(a.name)}</span>
       </button>`).join("") || '<div class="dim">' + esc((window.__txActions || []).length ? T("hb.status.noMatch") : T("hb.status.loading")) + "</div>";
     list.querySelectorAll(".hb-skill-opt").forEach((b) => {

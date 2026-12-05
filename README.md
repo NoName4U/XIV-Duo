@@ -30,7 +30,7 @@ Status: **1.0**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patch
 - This is an unofficial fan project, **not affiliated with Square Enix**. FINAL FANTASY XIV © Square Enix Co., Ltd.
 - It needs [XIVLauncher/Dalamud](https://github.com/goatcorp/Dalamud), a third-party tool that is against the game's terms. Use it at your own risk.
 - **It doesn't automate anything.** A button press runs a static `/command` or uses a skill through `ActionManager.UseAction`, the same path as pressing an in-game hotbar button, and only when you tap. Nothing reacts to game events, loops or plays for you. Keep it that way.
-- **LAN only.** No port forwarding, no cloud, no accounts. The only optional internet traffic is map images and icons from the XIVAPI CDN.
+- **LAN only.** No port forwarding, no cloud, no accounts. The only optional internet traffic is map images from the XIVAPI CDN (and icons, only if the plugin can't provide them).
 
 ## Install
 
@@ -152,11 +152,12 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 Every `/api/*` route and `/ws` needs the pairing key: header `X-Companion-Key: <key>` or `?key=<key>`.
 
 - `GET /` → web app (no key needed, so the page can load and ask for one)
+- `GET /icon/062101.png` → a game icon, high-resolution (80 px) from your game files (no key needed: game pictures only)
 - `GET /api/state` → game snapshot · `GET /api/actions` → current class's skills · `GET /api/macros` → your macros
 - `WS /ws?key=…` → a snapshot every `broadcastMs`
 - `POST /api/command` → `{type: command|skill|sequence, ...}` (only those three types, only on a tap)
 
-Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images and icons come from the XIVAPI v2 CDN.
+Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images come from the XIVAPI v2 CDN; icons come from the plugin, with XIVAPI as the fallback.
 
 ## Changes from the original
 

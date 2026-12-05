@@ -47,9 +47,7 @@
   function iconUrl(icon) {
     icon = icon | 0;
     if (icon >= 1000000) icon -= 1000000; // HQ item icons: use the normal one
-    if (icon <= 0) return "";
-    const n = String(icon).padStart(6, "0");
-    return `https://xivapi.com/i/${n.slice(0, 3)}000/${n}.png`;
+    return window.TxIcon.url(icon); // HD from the plugin, XIVAPI fallback
   }
 
   function stateFresh() { return !!window.__txStateAt && (Date.now() - window.__txStateAt) < 2500; }
@@ -172,7 +170,7 @@
           if (s) {
             const url = iconUrl(s.ic);
             el.innerHTML =
-              (url ? `<img class="xs-img" src="${url}" alt="" draggable="false" onerror="this.remove()">` : "") +
+              (url ? `<img class="xs-img" src="${url}" alt="" draggable="false" onerror="TxIcon.retry(this)||this.remove()">` : "") +
               `<span class="xs-fb">${esc((s.n || "?").slice(0, 2))}</span>` +
               `<span class="xs-cd hidden"></span><span class="xs-sec"></span>` +
               (s.c ? `<span class="xs-cost ct${s.ct | 0}">${esc(s.c)}</span>` : "") +

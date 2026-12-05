@@ -28,13 +28,12 @@
     id = id | 0;
     if (id <= 0) return null;
     if (ICONS.has(id)) { const v = ICONS.get(id); return v && v.ok ? v.img : null; }
-    const n = String(id).padStart(6, "0");
     const img = new Image();
     const v = { img, ok: false };
     ICONS.set(id, v);
     img.onload = () => { v.ok = true; onReady(); };
-    img.onerror = () => { ICONS.set(id, { ok: false }); };
-    img.src = "https://xivapi.com/i/" + n.slice(0, 3) + "000/" + n + ".png";
+    img.onerror = () => { if (!window.TxIcon.retry(img)) ICONS.set(id, { ok: false }); };
+    img.src = window.TxIcon.url(id); // HD from the plugin, XIVAPI fallback
     return null;
   }
 

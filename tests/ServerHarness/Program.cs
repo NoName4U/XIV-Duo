@@ -20,6 +20,14 @@ var server = new BridgeServer(() =>
 server.HotbarsProvider = () => SampleJson.Hotbars;
 server.ChatLogProvider = () => "[{\"id\":1,\"channel\":13,\"sender\":\"Aella\",\"text\":\"hi\",\"stamp\":1}]";
 server.MainMenuProvider = () => "{\"cats\":[{\"id\":1,\"name\":\"Character\",\"items\":[{\"id\":2,\"name\":\"Character\",\"icon\":60402}]}]}";
+// Game icons: an 80×80 test picture for any id, none for 999999 (the "missing icon" case)
+server.IconProvider = id =>
+{
+    if (id == 999999) return null;
+    var px = new byte[80 * 80 * 4];
+    for (var i = 0; i < 80 * 80; i++) { px[i * 4] = (byte)(i % 80 * 3); px[i * 4 + 1] = (byte)id; px[i * 4 + 2] = (byte)(i / 80 * 3); px[i * 4 + 3] = 255; }
+    return PngEncoder.FromBgra(px, 80, 80);
+};
 server.Start();
 Console.WriteLine("harness: " + server.Url + " | static: " + cfg.StaticRoot);
 

@@ -57,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ActionCatalog _catalog;
     private readonly HotbarReader _hotbars;
     private readonly MainMenuReader _mainMenu;
+    private readonly IconSource _icons;
     private readonly GaugeReader _gauge;
     private long _lastHotbarRefresh;
     private CancellationTokenSource? _broadcastCts;
@@ -84,6 +85,7 @@ public sealed class Plugin : IDalamudPlugin
         _collector = new StateCollector(ClientState, DataManager, PartyList, ObjectTable, _catalog, Log, _chatWatcher, PluginVersion);
         _hotbars = new HotbarReader(GameGui);
         _mainMenu = new MainMenuReader(DataManager, GameGui);
+        _icons = new IconSource(DataManager);
         _gauge = new GaugeReader(JobGauges);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
@@ -94,7 +96,8 @@ public sealed class Plugin : IDalamudPlugin
             ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
             HotbarsProvider = () => _hotbars.LayoutJson,
             MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; },
-            ChatLogProvider = () => _chatWatcher?.HistoryJson() ?? "[]"
+            ChatLogProvider = () => _chatWatcher?.HistoryJson() ?? "[]",
+            IconProvider = _icons.GetPng
         };
 
         try

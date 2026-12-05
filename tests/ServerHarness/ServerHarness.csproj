@@ -10,5 +10,6 @@
     <Compile Include="../../dalamud-plugin/XivDuoBridge/CommandsApi.cs" />
     <Compile Include="../../dalamud-plugin/XivDuoBridge/Config.cs" />
     <Compile Include="../../dalamud-plugin/XivDuoBridge/Assets.cs" />
+    <Compile Include="../../dalamud-plugin/XivDuoBridge/PngEncoder.cs" />
   </ItemGroup>
 </Project>

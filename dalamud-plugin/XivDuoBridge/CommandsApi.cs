@@ -19,7 +19,7 @@ public static class CommandsApi
     public static Task<(int status, string body)> HandleAsync(string json, BridgeConfig config, CommandQueue queue)
     {
         if (!config.CommandsEnabled)
-            return Task.FromResult((403, "{\"ok\":false,\"error\":\"commands desabilitados\"}"));
+            return Task.FromResult((403, "{\"ok\":false,\"error\":\"commands disabled\"}"));
 
         JsonDocument doc;
         try { doc = JsonDocument.Parse(json); }

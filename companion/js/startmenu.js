@@ -32,10 +32,7 @@
   let loading = null;
   let pad = null;         // last controller press counters from the plugin {start, back}
 
-  function iconUrl(icon) {
-    const n = String(icon).padStart(6, "0");
-    return `https://xivapi.com/i/${n.slice(0, 3)}000/${n}.png`;
-  }
+  const iconUrl = (icon) => window.TxIcon.url(icon); // HD from the plugin, XIVAPI fallback
 
   function build() {
     el = document.createElement("div");
@@ -84,6 +81,7 @@
         img.draggable = false;
         img.src = iconUrl(it.icon);
         img.onerror = () => {
+          if (window.TxIcon.retry(img)) return;
           const f = document.createElement("span");
           f.className = "sm-fallback";
           f.textContent = (it.name || "?").slice(0, 1);

@@ -31,6 +31,9 @@ public sealed class BridgeServer : IDisposable
     /// <summary>Optional provider of the game's main menu entries (GET /api/mainmenu).</summary>
     public Func<string>? MainMenuProvider { get; set; }
 
+    /// <summary>Optional source of game icons as PNG (GET /icon/062101.png).</summary>
+    public Func<uint, byte[]?>? IconProvider { get; set; }
+
     /// <summary>Optional provider of the current job's actions.</summary>
     public Func<string>? ActionsProvider { get; set; }
     private readonly BridgeConfig _config;
@@ -215,7 +218,7 @@ public sealed class BridgeServer : IDisposable
             if (!_config.CommandsEnabled)
             {
                 await WriteResponseAsync(stream, 403, "Forbidden", ct, "application/json",
-                    Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"commands desabilitados\"}"));
+                    Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"commands disabled\"}"));
                 return;
             }
             var len = request.Headers.TryGetValue("content-length", out var cl) && int.TryParse(cl, out var l) ? l : 0;
@@ -287,6 +290,19 @@ public sealed class BridgeServer : IDisposable
         if (path.StartsWith("/api/"))
         {
             await WriteResponseAsync(stream, 404, "Not Found", ct);
+            return;
+        }
+
+        // Game icons from the game's files. No key needed, like the page itself: they're the
+        // game's own pictures and say nothing about the player. Cached by the browser.
+        if (path.StartsWith("/icon/") && path.EndsWith(".png"))
+        {
+            var idText = path["/icon/".Length..^".png".Length];
+            byte[]? png = null;
+            if (IconProvider != null && idText.Length is > 0 and <= 6 && uint.TryParse(idText, out var iconId))
+                png = IconProvider(iconId);
+            if (png == null) { await WriteResponseAsync(stream, 404, "Not Found", ct); return; }
+            await WriteResponseAsync(stream, 200, "OK", ct, "image/png", png, "public, max-age=604800");
             return;
         }
 
@@ -371,14 +387,14 @@ public sealed class BridgeServer : IDisposable
     };
 
     private static async Task WriteResponseAsync(NetworkStream stream, int status, string reason, CancellationToken ct,
-        string contentType = "text/plain", byte[]? body = null)
+        string contentType = "text/plain", byte[]? body = null, string cacheControl = "no-store")
     {
         body ??= Array.Empty<byte>();
         var header =
             $"HTTP/1.1 {status} {reason}\r\n" +
             "Content-Type: " + contentType + "\r\n" +
             $"Content-Length: {body.Length}\r\n" +
-            "Cache-Control: no-store\r\n" +
+            "Cache-Control: " + cacheControl + "\r\n" +
             "Connection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(header), ct);
         if (body.Length > 0)

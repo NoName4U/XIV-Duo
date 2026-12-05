@@ -116,4 +116,16 @@ const cl = await (await fetch(base + "/api/chatlog", { headers: H })).json();
 if (!Array.isArray(cl) || !cl.length || typeof cl[0].id !== "number") fail("/api/chatlog invalid");
 console.log("ok: chat history");
 
+// 10) game icons as PNG, no key needed; cached by the browser; bad or missing ids are 404
+const ico = await fetch(base + "/icon/062101.png");
+const icoBytes = new Uint8Array(await ico.arrayBuffer());
+if (ico.status !== 200 || ico.headers.get("content-type") !== "image/png") fail("/icon/062101.png should be a PNG");
+if (!/max-age/.test(ico.headers.get("cache-control") || "")) fail("icons should be cacheable");
+if (icoBytes[0] !== 0x89 || icoBytes[1] !== 0x50 || icoBytes[2] !== 0x4E || icoBytes[3] !== 0x47) fail("icon isn't a PNG");
+const icoW = new DataView(icoBytes.buffer).getUint32(16);
+if (icoW !== 80) fail("icon should be 80 px wide, got " + icoW);
+for (const p of ["/icon/999999.png", "/icon/abc.png", "/icon/1234567.png", "/icon/.png", "/icon/-5.png"])
+  if ((await fetch(base + p)).status !== 404) fail(p + " should be 404");
+console.log("ok: game icons (PNG, 80 px, cacheable, 404 for bad ids)");
+
 console.log("\nSMOKE PASSED ✔");
