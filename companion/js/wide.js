@@ -14,6 +14,30 @@
     else if (statusBar.parentNode !== statusHome) statusHome.insertBefore(statusBar, statusNext);
   }
 
+  // layout options from Settings: what sits under the hotbar, and which side the map is on
+  const LEFT_KEY = "dash.left", SIDE_KEY = "dash.mapSide";
+  const LEFTS = ["chat", "party", "both"], SIDES = ["right", "left"];
+  function applyOptions() {
+    const left = localStorage.getItem(LEFT_KEY), side = localStorage.getItem(SIDE_KEY);
+    document.documentElement.dataset.dashLeft = LEFTS.indexOf(left) >= 0 ? left : "chat";
+    document.documentElement.dataset.dashMap = SIDES.indexOf(side) >= 0 ? side : "right";
+  }
+  applyOptions();
+  window.TxDash = {
+    lefts: LEFTS, sides: SIDES,
+    getLeft: () => document.documentElement.dataset.dashLeft,
+    getSide: () => document.documentElement.dataset.dashMap,
+    set(left, side) {
+      if (left) localStorage.setItem(LEFT_KEY, left);
+      if (side) localStorage.setItem(SIDE_KEY, side);
+      applyOptions();
+      window.dispatchEvent(new Event("resize"));
+      requestAnimationFrame(placeHandles);
+    },
+  };
+
+  if (window.TxRenderSettings) window.TxRenderSettings();
+
   function apply() {
     const wide = mq.matches;
     document.documentElement.classList.toggle("wide", wide);
@@ -70,13 +94,22 @@
   function placeHandles() {
     if (!root.classList.contains("wide")) return;
     const p = panels.getBoundingClientRect();
-    const hb = $("tab-hotbar").getBoundingClientRect(), ch = $("tab-chat").getBoundingClientRect(), mp = $("tab-mapa").getBoundingClientRect();
-    if (!hb.width || !mp.width) return;
-    Object.assign(colH.style, { left: (hb.right - p.left) + "px", top: (hb.top - p.top) + "px",
-      width: Math.max(8, mp.left - hb.right) + "px", height: (ch.bottom - hb.top) + "px" });
+    const hb = $("tab-hotbar").getBoundingClientRect(), ch = bottomRect(), mp = $("tab-mapa").getBoundingClientRect();
+    if (!hb.width || !mp.width || !ch) return;
+    const mapLeft = mp.left < hb.left;
+    const gapL = mapLeft ? mp.right : hb.right, gapR = mapLeft ? hb.left : mp.left;
+    Object.assign(colH.style, { left: (gapL - p.left) + "px", top: (hb.top - p.top) + "px",
+      width: Math.max(8, gapR - gapL) + "px", height: (ch.bottom - hb.top) + "px" });
     Object.assign(rowH.style, { left: (hb.left - p.left) + "px", top: (hb.bottom - p.top) + "px",
       width: hb.width + "px", height: Math.max(8, ch.top - hb.bottom) + "px" });
   }
+  // the panel(s) under the hotbar: chat, party, or both side by side
+  function bottomRect() {
+    const rs = ["tab-chat", "tab-party"].map((id) => $(id).getBoundingClientRect()).filter((r) => r.width > 0);
+    if (!rs.length) return null;
+    return { top: Math.min.apply(null, rs.map((r) => r.top)), bottom: Math.max.apply(null, rs.map((r) => r.bottom)) };
+  }
+
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(placeHandles);
     ro.observe(panels); ro.observe($("tab-hotbar")); ro.observe($("tab-mapa"));
@@ -117,11 +150,15 @@
     const p = panels.getBoundingClientRect();
     const padR = parseFloat(getComputedStyle(panels).paddingRight) || 0;
     const gap = parseFloat(getComputedStyle(panels).columnGap) || 16;
-    mapW = Math.max(300, Math.min(p.right - padR - e.clientX - gap / 2, p.width - 600));
+    const padL = parseFloat(getComputedStyle(panels).paddingLeft) || 0;
+    const mapLeft = root.dataset.dashMap === "left";
+    const want = mapLeft ? e.clientX - p.left - padL - gap / 2 : p.right - padR - e.clientX - gap / 2;
+    mapW = Math.max(300, Math.min(want, p.width - 600));
     setMapW(mapW);
   }, () => { if (mapW) localStorage.setItem(MAP_KEY, String(Math.round(mapW))); });
   drag(rowH, "row", (e) => {
-    const hb = $("tab-hotbar").getBoundingClientRect(), ch = $("tab-chat").getBoundingClientRect();
+    const hb = $("tab-hotbar").getBoundingClientRect(), ch = bottomRect();
+    if (!ch) return;
     const gap = ch.top - hb.bottom, total = ch.bottom - hb.top - gap;
     topF = Math.max(0.2, Math.min(0.85, (e.clientY - gap / 2 - hb.top) / total));
     topF = Math.round(topF * 1000) / 1000;

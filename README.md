@@ -16,9 +16,10 @@ Status: **1.0**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patch
 - **Game hotbar**: your controller (cross) hotbar mirrored on the screen: 32 slots laid out like the controller (LT and RT sides plus the two WXHB bars), with icons, MP costs, charges and live cooldowns. It follows the set that's active in game, tabs 1–8 show the other sets, and it updates by itself when you change a slot or switch job. A tap presses that slot in game.
 - **Job gauge**: your job's gauge (Beast Chakra, Kenki, Aetherflow and so on), shown on the game hotbar and, if you want, above your custom bar.
 - **Real cooldowns**: skill buttons show the live recast time and won't fire while charging.
-- **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game. FATEs show their area, progress and time left. Long-press (or right-click) to put your map flag there in game. Optional dark map.
+- **Live map**: the current zone with your position and facing, zoom and pan, and markers (aetherytes, aethernet, shops, quests, gates) read from the game. FATEs show their area, progress and time left. Long-press (or right-click) to put your map flag there in game. A Teleport button lists your unlocked aetherytes (favourites first, by region, with the cost); tap one to go. Optional dark map.
 - **Chat**: a colored channel log with channel tabs, tells, and a send bar for Say, Party and LS1.
-- **Status**: HP/MP bars for you, your target and your party, plus the Eorzea clock. Your buffs and debuffs, and your own effects on the target (DoTs), with time left.
+- **Status**: HP/MP bars for you and your target, plus the Eorzea clock. Your buffs and debuffs, and your own effects on the target (DoTs), with time left. Your target's cast bar, red when it can be interrupted.
+- **Party**: your party with role colours, HP / MP and their buffs and debuffs; the enmity list while you fight; and your currencies (gil, MGP, Grand Company seals, tomestones with the weekly cap).
 - **Fits the screen**: lays itself out for whatever screen it's on: the Duo's bottom screen, the AYN Thor's, a phone, a tablet or a desktop browser.
 - **Split view**: map on the left and hotbar on the right.
 - **Languages**: English, Español and Português (Brasil).
@@ -75,9 +76,11 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Hotbar → game** | Your cross hotbar. Tap a slot to press it; long-press for its name. **1–8** shows another set; **Follow game** goes back to the live one. **WXHB** shows or hides the top row; **My bar** switches to your own custom hotbar (🎮 switches back). |
 | **Hotbar → My bar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Long-press (touch) or right-click (mouse) places your map flag. FATEs: gold ring = progress, with level and time left. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
+| **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
-| **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). |
-| **Settings** | Pairing key, language, colour theme, normal or dark map, a custom WebSocket address, and demo mode. |
+| **Party** | Party members (role colour, HP / MP, buffs and debuffs), the enmity list in combat (red = it's on you), and your currencies. |
+| **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). In Settings → Computer layout, put the party panel under the hotbar instead of the chat (or both side by side), and move the map to the left. |
+| **Settings** | Pairing key, language, colour theme, normal or dark map, status effects, the computer layout, a custom WebSocket address, and demo mode. |
 
 ## Configuration
 
@@ -156,7 +159,8 @@ Every `/api/*` route and `/ws` needs the pairing key: header `X-Companion-Key: <
 - `GET /icon/062101.png` → a game icon, high-resolution (80 px) from your game files (no key needed: game pictures only)
 - `GET /api/state` → game snapshot · `GET /api/actions` → current class's skills · `GET /api/macros` → your macros
 - `WS /ws?key=…` → a snapshot every `broadcastMs`
-- `POST /api/command` → `{type: command|skill|sequence|slot|maincommand|flag, ...}` (only these types, only on a tap)
+- `GET /api/teleports` → your unlocked aetherytes `[{id, sub, n, zone, region, cost, fav}]`
+- `POST /api/command` → `{type: command|skill|sequence|slot|maincommand|flag|teleport, ...}` (only these types, only on a tap)
 
 Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images come from the XIVAPI v2 CDN; icons come from the plugin, with XIVAPI as the fallback.
 

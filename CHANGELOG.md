@@ -2,6 +2,15 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.5.0
+
+- **Party panel.** A new **Party** tab (and, on a computer, a card you can put under the hotbar) shows your party with role colours (blue tank, green healer, red DPS), HP and MP, and each member's buffs and debuffs. Solo, it shows just you.
+- **Enmity list.** While you fight, the Party panel lists the enemies on you with their HP and how close each one is to turning on you: green is safe, orange is getting close, red means it's on you.
+- **Currencies.** Gil, MGP, your Grand Company seals and the current tomestones, with the cap and this week's tomestone progress.
+- **Teleport from the map.** The new ⬦ button on the map opens your unlocked aetherytes: favourites first, then grouped by region, with the gil cost and a search box. Tap one to teleport, the same as picking it in the game's Teleport window.
+- **Target cast bar.** Under your target's HP bar, with the spell's name and the time left. It turns red and pulses when the cast can be interrupted.
+- **Computer layout options.** In Settings → Computer layout, choose what sits under the hotbar (chat, party, or both side by side) and which side the map is on. The resize handles keep working in every layout.
+
 ## v1.4.1
 
 - **Resize the desktop panels.** On a computer screen, drag the gap between the left side and the map to make the map wider or narrower, and the gap between the hotbar and the chat to give either one more height. A small grip shows where to grab, the hotbar and map re-fit as you drag, and your sizes are remembered. Double-click a gap to go back to the default.

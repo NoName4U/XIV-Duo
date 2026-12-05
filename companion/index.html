@@ -41,6 +41,7 @@
       <span id="target-name"></span>
     </div>
     <div class="bar tg"><i id="target-hp-fill"></i><b id="target-hp-txt"></b></div>
+    <div id="target-cast" class="bar cast hidden"><i></i><b><span class="cast-name"></span><span class="cast-left"></span></b></div>
     <div id="target-sts" class="sts"></div>
   </div>
 </div>
@@ -56,6 +57,7 @@
         <button id="map-zoom-in" class="btn" data-i18n-title="map.zoomIn" title="Zoom in (+)">+</button>
         <button id="map-zoom-out" class="btn" data-i18n-title="map.zoomOut" title="Zoom out (−)">−</button>
         <button id="map-follow" class="btn" data-i18n-title="map.follow" title="Follow player (on)">◎</button>
+        <button id="map-tp" class="btn" data-i18n-title="tp.open" title="Teleport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 7 9l5 12 5-12z"/><path d="M7 9h10"/></svg></button>
       </div>
       <div id="coords" class="dim">--.--, --.--</div>
     </div>
@@ -99,15 +101,36 @@
         </div>
       </div>
     </div>
+    <div id="tab-party" class="tab">
+      <div id="pty-wrap">
+        <section id="pty-members"><h3 data-i18n="party.title">Party</h3><div id="pty-list"></div></section>
+        <section id="pty-enmity" class="hidden"><h3 data-i18n="party.enmity">Enmity</h3><div id="pty-enm"></div></section>
+        <section id="pty-money"><h3 data-i18n="party.currencies">Currencies</h3><div id="pty-cur"></div></section>
+      </div>
+    </div>
     <div id="tab-settings" class="tab"><div id="settings-content"></div></div>
   </div>
   <nav id="tabs">
     <button data-tab="hotbar" class="active"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span data-i18n="tab.hotbar">Hotbar</span></button>
     <button data-tab="mapa"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span data-i18n="tab.map">Map</span></button>
     <button data-tab="chat"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/></svg><span data-i18n="tab.chat">Chat</span></button>
+    <button data-tab="party"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.5 1.2 5 4.3"/></svg><span data-i18n="tab.party">Party</span></button>
     <button data-tab="settings"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="tab.settings">Settings</span></button>
   </nav>
 </main>
+
+<!-- teleport list (from the map's button): unlocked aetherytes, favourites first -->
+<div id="tp-sheet" class="hidden">
+  <div class="tp-card" role="dialog" aria-labelledby="tp-title">
+    <div class="tp-head">
+      <span id="tp-title" data-i18n="tp.title">Teleport</span>
+      <button type="button" id="tp-close" data-i18n-title="tp.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    </div>
+    <input id="tp-search" type="search" data-i18n-placeholder="tp.search" placeholder="Search" autocomplete="off" spellcheck="false">
+    <div id="tp-list"></div>
+    <div id="tp-status" class="dim"></div>
+  </div>
+</div>
 
 <script src="js/api.js"></script>
 <script src="js/i18n.js"></script>
@@ -119,6 +142,8 @@
 <script src="js/map.js"></script>
 <script src="js/startmenu.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/party.js"></script>
+<script src="js/teleport.js"></script>
 <script src="js/app.js"></script>
 <script src="js/wide.js"></script>
 </body>

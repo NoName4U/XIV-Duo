@@ -29,6 +29,7 @@ console.log("ok: / serves the companion");
 for (const p of ["/manifest.webmanifest", "/js/app.js", "/css/app.css", "/js/demo.js"]) {
   const r = await fetch(base + p);
   if (r.status !== 200) fail(p + " -> " + r.status);
+  await r.arrayBuffer(); // read it all (an unread body can trip Node's HTTP client)
 }
 console.log("ok: static files");
 

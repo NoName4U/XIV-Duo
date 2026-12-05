@@ -10,6 +10,16 @@
 
   const NAMES = ["Aella Vane", "Brand Ironheart", "Ysilde", "Kororo Tomo", "Zwiebelmann", "Tule mahci"];
   const JOBS = ["WAR", "WHM", "MNK", "DRG", "SCH", "BLM"];
+  const ROLES = ["tank", "healer", "dps", "dps", "healer", "dps"];
+  // a few buffs / debuffs on party members (Regen, Galvanize, Vulnerability Up, Weakness)
+  const PARTY_STS = [
+    [{ id: 158, ic: 212628, n: "Regen", t: 18, s: 0, d: 0 }],
+    [],
+    [{ id: 297, ic: 212629, n: "Galvanize", t: 24, s: 0, d: 0 }, { id: 202, ic: 215003, n: "Vulnerability Up", t: 9, s: 0, d: 1 }],
+    [],
+    [{ id: 43, ic: 215010, n: "Weakness", t: 92, s: 0, d: 1 }],
+    [],
+  ];
 
   // real ClassJob.RowId values: 19 = PLD (Paladin), 27 = SMN (Summoner).
   // The demo switches between the two every ~45 s to exercise per-job hotbars.
@@ -93,12 +103,29 @@
         { id: 1, n: "Pirates of the Upper Decks", x: 14.2, y: 12.6, r: 1.6, p: Math.floor((t * 2) % 100), t: 900 - Math.floor(t % 900), lv: 50, ic: 60501, st: "Running" },
         { id: 2, n: "Crab Season", x: 28.5, y: 31.2, r: 1.1, p: 0, t: 600 - Math.floor(t % 600), lv: 48, ic: 60502, st: "Preparation" },
       ],
-      target: { name: "Nael Ghangha", job: "", hp: Math.max(0, Math.floor((400000 - (t % 20) * 20000))), maxHp: 400000, dead: false,
+      target: Object.assign({ name: "Nael Ghangha", job: "", hp: Math.max(0, Math.floor((400000 - (t % 20) * 20000))), maxHp: 400000, dead: false,
         statuses: [{ id: 3871, ic: 212661, n: "High Thunder", t: 30 - (t % 30), s: 0, d: 1 }] },
+        // a cast every 10 s: a long one, then a short interruptible one
+        (t % 10) < 4 ? { cast: { n: "Megaflare", cur: Math.round((t % 10) * 100) / 100, tot: 4, int: false } }
+          : (t % 10) >= 6 && (t % 10) < 8.5 ? { cast: { n: "Thermionic Beam", cur: Math.round(((t % 10) - 6) * 100) / 100, tot: 2.5, int: true } } : {}),
+      // in combat: you hold the boss; an add is turning on you
+      enmity: [
+        { n: "Nael Ghangha", e: 100, hp: Math.max(0, Math.floor((400000 - (t % 20) * 20000))), maxHp: 400000 },
+        { n: "Dragon Wyvern", e: Math.round(60 + 35 * Math.abs(Math.sin(t / 5))), hp: 52000, maxHp: 90000 },
+        { n: "Ghost of Meracydia", e: 28, hp: 90000, maxHp: 90000 },
+      ],
+      currencies: [
+        { k: "gil", n: "Gil", ic: 65002, v: 4823190 },
+        { k: "mgp", n: "MGP", ic: 65025, v: 182400 },
+        { k: "seals", n: "Storm Seals", ic: 65004, v: 52340, max: 90000 },
+        { k: "tome1", n: "Allagan Tomestone of Poetics", ic: 65023, v: 1460, max: 2000 },
+        { k: "tome2", n: "Allagan Tomestone of Aesthetics", ic: 65105, v: 920, max: 2000 },
+        { k: "tome3", n: "Allagan Tomestone of Heliometry", ic: 65106, v: 1210, max: 2000, wk: 360, wkMax: 450 },
+      ],
       party: NAMES.map((n, i) => {
         const p = 0.55 + 0.4 * Math.abs(Math.sin(t / (2 + i * 0.3)));
         return {
-          name: n, job: JOBS[i], level: 100,
+          name: n, job: JOBS[i], role: ROLES[i], level: 100, statuses: PARTY_STS[i],
           hp: Math.floor(p * 380000), maxHp: 380000,
           mp: 8000, maxMp: 10000, online: true,
           mapCoords: i < 3 ? { x: cx + 1.5 * Math.cos(t / 2 + i * 2), y: cy + 1.5 * Math.sin(t / 2 + i * 2) } : undefined,

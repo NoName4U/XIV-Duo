@@ -517,7 +517,7 @@
 
       this.pois = pois; // [] when there are no markers or the lookup failed
       this.poiSource = "api"; // fallback in use: a small badge in the drawing
-      this.jserr("loadPois row=" + mapRowId + " -> " + pois.length + " marcadores (API)");
+      this.jserr("loadPois row=" + mapRowId + " -> " + pois.length + " markers (API)");
       POI_MEM.set(mapRowId, pois); // memory only, not localStorage
     }
 

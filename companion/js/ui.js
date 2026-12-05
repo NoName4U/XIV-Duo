@@ -84,7 +84,7 @@
   window.TxStatuses = { refresh() { renderStatuses("self-sts", []); renderStatuses("target-sts", []); } };
 
   function renderTarget(t) {
-    if (!t) { $("target").classList.add("hidden"); renderStatuses("target-sts", []); return; }
+    if (!t) { $("target").classList.add("hidden"); renderStatuses("target-sts", []); renderCast(null); return; }
     $("target").classList.remove("hidden");
     $("target-name").textContent = t.name + (t.job ? " (" + t.job + ")" : "");
     $("target-job").textContent = "T";
@@ -93,6 +93,39 @@
     if (t.dead) $("target-hp-txt").textContent = T("ui.dead");
     else barText($("target-hp-txt"), t.hp, t.maxHp);
     renderStatuses("target-sts", t.statuses);
+    renderCast(t.dead ? null : t.cast);
+  }
+
+  // ---- the target's cast bar: action name and time left, red and pulsing when it can be
+  // interrupted. Snapshots come ~5 times a second, so it runs on smoothly between them. ----
+  let cast = null, castFrame = 0;
+  function renderCast(c) {
+    const el = $("target-cast");
+    if (!c || !(c.tot > 0)) {
+      cast = null;
+      el.classList.add("hidden");
+      return;
+    }
+    const same = cast && cast.n === c.n && cast.tot === c.tot && c.cur >= cast.cur0 - 0.05;
+    cast = { n: c.n, tot: c.tot, cur0: c.cur, at: performance.now(), int: !!c.int };
+    if (!same || el.classList.contains("hidden")) {
+      el.querySelector(".cast-name").textContent = c.n || T("ui.casting");
+    }
+    el.classList.remove("hidden");
+    el.classList.toggle("int", cast.int);
+    if (!castFrame) castFrame = requestAnimationFrame(tickCast);
+  }
+  function tickCast() {
+    castFrame = 0;
+    if (!cast) return;
+    const el = $("target-cast");
+    // don't run past the next snapshot by much (a stale socket shouldn't fake a finished cast)
+    const cur = Math.min(cast.tot, cast.cur0 + Math.min(0.6, (performance.now() - cast.at) / 1000));
+    el.querySelector("i").style.width = (cur / cast.tot) * 100 + "%";
+    const left = Math.max(0, cast.tot - cur).toFixed(1);
+    const lEl = el.querySelector(".cast-left");
+    if (lEl.textContent !== left) lEl.textContent = left;
+    castFrame = requestAnimationFrame(tickCast);
   }
 
 
@@ -470,6 +503,7 @@
       renderTarget(s.loggedIn ? s.target : null);
       renderChat(s.chat);
       if (window.StartMenu) window.StartMenu.update(s);
+      if (window.Party) window.Party.update(s);
     },
     setMode(mode) {
       const dot = $("conn-dot");

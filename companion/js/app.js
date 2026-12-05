@@ -170,6 +170,18 @@
         ${["on", "off"].map((v) =>
           `<option value="${v}"${v === (localStorage.getItem("statuses") === "off" ? "off" : "on") ? " selected" : ""}>${T("set.sts." + v)}</option>`).join("")}
       </select>
+      ${window.TxDash ? `<div class="set-group">${T("set.dash")}</div>
+      <label for="set-dash-left">${T("set.dash.left")}</label>
+      <select id="set-dash-left">
+        ${window.TxDash.lefts.map((v) =>
+          `<option value="${v}"${v === window.TxDash.getLeft() ? " selected" : ""}>${T("set.dash.left." + v)}</option>`).join("")}
+      </select>
+      <label for="set-dash-side" style="margin-top:14px">${T("set.dash.side")}</label>
+      <select id="set-dash-side">
+        ${window.TxDash.sides.map((v) =>
+          `<option value="${v}"${v === window.TxDash.getSide() ? " selected" : ""}>${T("set.dash.side." + v)}</option>`).join("")}
+      </select>
+      <div class="status set-hint">${T("set.dash.hint")}</div>` : ""}
       <button id="set-save">${T("set.save")}</button>
       <div class="status">${T("set.current", { v: settings.demo ? T("set.demoMode") : currentWsUrl() })}</div>`;
     $("set-lang").addEventListener("change", () => {
@@ -182,6 +194,10 @@
       localStorage.setItem("statuses", $("set-sts").value);
       if (window.TxStatuses) window.TxStatuses.refresh();
     });
+    if ($("set-dash-left")) {
+      $("set-dash-left").addEventListener("change", () => window.TxDash.set($("set-dash-left").value, null));
+      $("set-dash-side").addEventListener("change", () => window.TxDash.set(null, $("set-dash-side").value));
+    }
     $("set-save").addEventListener("click", () => {
       window.TxAuth.key = $("set-key").value;
       settings.wsUrl = $("set-ws").value.trim();
@@ -192,6 +208,7 @@
     });
   }
 
+  window.TxRenderSettings = renderSettings; // wide.js adds its layout options once it loads
   if (window.I18N) window.I18N.applyStatic();
   renderSettings();
   applyMode();
