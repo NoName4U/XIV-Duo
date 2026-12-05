@@ -15,6 +15,7 @@
       pinStroke: g("--map-pin-stroke"), offline: g("--map-offline"), aetheryte: g("--poi-aetheryte"),
       commerce: g("--poi-commerce"), def: g("--poi-default"), ink: g("--map-label-ink"),
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
+      you: g("--map-you"), youDeep: g("--map-you-deep"), youRim: g("--map-you-rim"), youShadow: g("--map-you-shadow"),
     };
   }
   readColors();
@@ -659,26 +660,38 @@
         ctx.stroke();
       }
 
-      // you: an arrow pointing where your character faces (a dot when facing is unknown)
+      // you: the game's marker, a cyan teardrop whose point shows where your character faces
       if (this.lastCoords) {
         const [sx, sy] = proj(this.lastCoords.x, this.lastCoords.y);
+        const R = 9, TIP = 17;               // round part radius, distance of the point
+        const beta = Math.acos(R / TIP);     // where the sides meet the circle
         ctx.save();
         ctx.translate(sx, sy);
+        if (this.dispRot != null) ctx.rotate(Math.PI - this.dispRot); // game 0 = south; drawn pointing up
+        const shape = () => {
+          ctx.beginPath();
+          if (this.dispRot != null) {
+            ctx.moveTo(0, -TIP);
+            ctx.arc(0, 0, R, -Math.PI / 2 + beta, -Math.PI / 2 - beta + Math.PI * 2);
+            ctx.closePath();
+          } else {
+            ctx.arc(0, 0, R, 0, Math.PI * 2);
+          }
+        };
+        ctx.shadowColor = C.youShadow; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        shape();
+        const grad = ctx.createLinearGradient(0, -TIP, 0, R);
+        grad.addColorStop(0, C.you); grad.addColorStop(1, C.youDeep);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.shadowColor = "transparent";
         ctx.lineWidth = 2;
         ctx.lineJoin = "round";
-        ctx.strokeStyle = C.pinStroke;
-        ctx.fillStyle = C.pin;
-        if (this.dispRot != null) {
-          // game: 0 = facing south (+Z, down on the map); canvas arrow is drawn pointing up
-          ctx.rotate(Math.PI - this.dispRot);
-          ctx.beginPath();
-          ctx.moveTo(0, -13); ctx.lineTo(9, 9); ctx.lineTo(0, 4); ctx.lineTo(-9, 9); ctx.closePath();
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        }
-        ctx.fill();
+        ctx.strokeStyle = C.youRim;
         ctx.stroke();
+        // centre: dark ring with a white dot
+        ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, Math.PI * 2); ctx.fillStyle = C.youDeep; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = C.youRim; ctx.fill();
         ctx.restore();
       }
 

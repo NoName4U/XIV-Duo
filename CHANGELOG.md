@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.10.1
+
+- **Your map marker now looks like the game's**: a cyan teardrop with a white rim and a white dot in the middle, whose point shows the way your character is facing.
+
 ## v0.10.0
 
 **Hotbar**
