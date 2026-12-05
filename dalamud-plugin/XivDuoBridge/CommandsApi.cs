@@ -92,6 +92,9 @@ public static class CommandsApi
                     queue.EnqueueFlag((float)x, (float)y);
                     return Task.FromResult((200, "{\"ok\":true,\"via\":\"map-flag\"}"));
                 }
+                case "unflag":
+                    queue.EnqueueUnflag();
+                    return Task.FromResult((200, "{\"ok\":true,\"via\":\"map-flag\"}"));
                 case "teleport": {
                     // An unlocked aetheryte from /api/teleports (id + sub index for housing).
                     var id = Int(root, "id", -1);

@@ -58,6 +58,7 @@ public sealed class Plugin : IDalamudPlugin
     private volatile bool _teleportsRequested;
     private string _teleportsJson = "[]";
     private ExtraReader _extra = null!;
+    private DutyReader _duty = null!;
     private long _lastMacrosRefresh;
     private readonly CommandQueue _queue;
     private readonly ActionCatalog _catalog;
@@ -94,6 +95,7 @@ public sealed class Plugin : IDalamudPlugin
         _icons = new IconSource(DataManager);
         _gauge = new GaugeReader(JobGauges);
         _extra = new ExtraReader(DataManager, ObjectTable, AetheryteList, ClientState);
+        _duty = new DutyReader(DataManager, ClientState, GameGui);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _queue.FlagResolver = _collector.MapToWorld;
@@ -211,6 +213,8 @@ public sealed class Plugin : IDalamudPlugin
                 try { _gauge.Append(sb, PlayerJobId()); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: gauge: {ex.Message}"); }
                 // Party panel: enmity list and currencies
                 try { _extra.AppendEnmity(sb); _extra.AppendCurrencies(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: extra: {ex.Message}"); }
+                // the duty you're in, and the daily / weekly checklist
+                try { _duty.AppendDuty(sb); _duty.AppendChecklist(sb); } catch (Exception ex) { Log.Verbose($"XivDuoBridge: duty: {ex.Message}"); }
                 // the game's main menu (Start): the app shows its touch menu while it is open
                 try
                 {
