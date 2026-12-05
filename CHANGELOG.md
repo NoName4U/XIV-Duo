@@ -2,6 +2,13 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.12.0
+
+- **Chat tabs.** The Chat screen now has tabs like the game's chat log: **General** (everything), **Chat** (what players say), **Party**, **Tells**, **FC/LS** (Free Company, linkshells and cross-world linkshells), **Battle** and **System** (system, NPC, loot and other game messages). A dot shows which tabs got new messages since you last looked, and the app remembers the tab you were on.
+- Picking the **Party** tab sends your messages to the party, and **FC/LS** sends them to linkshell 1, like the game's tabs do.
+- **Longer chat history.** The plugin now keeps player messages and game messages separately (150 + 100), so a long fight no longer pushes your tells and party chat out. The app fills in what it missed when it connects.
+- The Say / Party / LS1 selector is centred.
+
 ## v0.11.2
 
 - **Esc opens the start menu too.** Pressing Esc on the keyboard now opens the touch menu on the second screen, just like Start on a controller, and pressing it again closes it.

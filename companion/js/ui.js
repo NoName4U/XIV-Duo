@@ -5,7 +5,6 @@
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
 
-  let lastChatSig = "";
   const minimap = new window.Minimap($("minimap"));
 
   function pct(cur, max) {
@@ -49,19 +48,130 @@
   }
 
 
+  // ---- chat tabs (like the game's chat log tabs) ----
+  // Each message is kept once; a tab shows the messages whose channel it lists.
+  const isBattle = (ch) => ch >= 41 && ch <= 55;
+  const isPlayer = (ch) => (ch >= 10 && ch <= 30 && ch !== 25 && ch !== 26) || ch === 32 || ch === 36 || ch === 37 || (ch >= 101 && ch <= 107);
+  const CHAT_TABS = [
+    { id: "all", key: "chat.tab.all", has: () => true },
+    { id: "chat", key: "chat.tab.chat", has: isPlayer },
+    { id: "party", key: "chat.tab.party", has: (ch) => ch === 14 || ch === 15 || ch === 32, send: "/p " },
+    { id: "tell", key: "chat.tab.tell", has: (ch) => ch === 12 || ch === 13 },
+    { id: "fcls", key: "chat.tab.fcls", has: (ch) => (ch >= 16 && ch <= 24) || ch === 37 || (ch >= 101 && ch <= 107), send: "/ls1 " },
+    { id: "battle", key: "chat.tab.battle", has: isBattle },
+    { id: "sys", key: "chat.tab.system", has: (ch) => !isPlayer(ch) && !isBattle(ch) },
+  ];
+  const CHAT_KEEP = 400;
+  const TAB_KEY = "chat.tab.v1";
+  let chatTab = (() => { try { return localStorage.getItem(TAB_KEY) || "all"; } catch (e) { return "all"; } })();
+  if (!CHAT_TABS.some((t) => t.id === chatTab)) chatTab = "all";
+  const unread = {};
+  let chatMsgs = [];          // oldest first
+  const chatKeys = new Set();
+  let chatLastId = 0;
+  let chatDirty = true;
+  let historyLoading = false;
+
+  const chOf = (m) => (m.channel | 0) & 0x7f;
+  const keyOf = (m) => (typeof m.id === "number" ? "#" + m.id : m.stamp + "|" + m.channel + "|" + m.sender + "|" + m.text);
+  const tabDef = (id) => CHAT_TABS.find((t) => t.id === id) || CHAT_TABS[0];
+
+  // add messages; live ones light up the unread dot of the tabs they belong to
+  function addChat(list, live) {
+    let added = false, unordered = false;
+    for (const m of list || []) {
+      const k = keyOf(m);
+      if (chatKeys.has(k)) continue;
+      chatKeys.add(k);
+      if (typeof m.id === "number") {
+        if (m.id < chatLastId) unordered = true;
+        else chatLastId = m.id;
+      }
+      chatMsgs.push(m);
+      added = true;
+      if (live) {
+        const ch = chOf(m);
+        for (const t of CHAT_TABS) if (t.id !== chatTab && t.id !== "all" && t.has(ch)) unread[t.id] = true;
+      }
+    }
+    if (!added) return;
+    if (unordered) chatMsgs.sort((x, y) => (x.id || 0) - (y.id || 0));
+    if (chatMsgs.length > CHAT_KEEP) {
+      for (const m of chatMsgs.splice(0, chatMsgs.length - CHAT_KEEP)) chatKeys.delete(keyOf(m));
+    }
+    chatDirty = true;
+  }
+
+  // the snapshot carries only the newest messages: when some were missed (just connected,
+  // or the app slept), fetch the plugin's kept history
+  function loadChatHistory() {
+    if (historyLoading || window.__txDemo) return;
+    historyLoading = true;
+    window.apiFetch("/api/chatlog").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (Array.isArray(d)) { addChat(d, false); paintChat(); }
+    }).catch(() => { /* older plugin or offline */ }).then(() => { historyLoading = false; });
+  }
+
   function renderChat(list) {
+    if (Array.isArray(list) && list.length) {
+      const first = list[0];
+      if (typeof first.id === "number" && first.id > chatLastId + 1) loadChatHistory();
+      addChat(list, chatMsgs.length > 0);
+    }
+    paintChat();
+  }
+
+  function paintTabs() {
+    const bar = $("chat-tabs");
+    if (!bar) return;
+    if (!bar.childElementCount) {
+      for (const t of CHAT_TABS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chat-tab";
+        b.dataset.tab = t.id;
+        b.innerHTML = '<span class="chat-tab-name"></span><i class="chat-tab-dot"></i>';
+        b.onclick = () => selectChatTab(t.id);
+        bar.appendChild(b);
+      }
+    }
+    for (const b of bar.children) {
+      const id = b.dataset.tab;
+      b.querySelector(".chat-tab-name").textContent = T(tabDef(id).key);
+      b.classList.toggle("active", id === chatTab);
+      b.classList.toggle("unread", !!unread[id] && id !== chatTab);
+    }
+  }
+
+  function selectChatTab(id) {
+    if (id === chatTab) return;
+    chatTab = id;
+    unread[id] = false;
+    try { localStorage.setItem(TAB_KEY, id); } catch (e) { /* noop */ }
+    // like the game: the Party tab talks to the party, the FC/LS tab to linkshell 1
+    const send = tabDef(id).send;
+    if (send) { const b = document.querySelector('#chat-seg .hb-seg-btn[data-prefix="' + send + '"]'); if (b) b.click(); }
+    chatDirty = true;
+    paintChat(true);
+    const act = document.querySelector('#chat-tabs .chat-tab.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function paintChat(toBottom) {
+    paintTabs();
+    if (!chatDirty) return;
+    chatDirty = false;
     const box = $("chat-log");
-    const sig = JSON.stringify(list && list.length ? list[list.length - 1] : null) + "|" + (list ? list.length : 0);
-    if (sig === lastChatSig) return;
-    lastChatSig = sig;
-    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    const nearBottom = toBottom || box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     const info = window.channelInfo;
-    box.innerHTML = (list || []).map((m) => {
-      const ch = info(m.channel);
+    const has = tabDef(chatTab).has;
+    const shown = chatMsgs.filter((m) => has(chOf(m)));
+    box.innerHTML = shown.length ? shown.map((m) => {
+      const ch = info(chOf(m));
       const head = '<span class="' + ch.cls + '"><span class="ch-tag">[' + ch.name + "]</span> ";
       const sender = m.sender ? '<span class="ch-sender">' + escapeHtml(m.sender) + ":</span> " : "";
       return '<div class="line ' + ch.cls + '">' + head + sender + escapeHtml(m.text) + "</div>";
-    }).join("");
+    }).join("") : '<div class="chat-empty dim">' + escapeHtml(T("chat.empty")) + "</div>";
     if (nearBottom) box.scrollTop = box.scrollHeight;
   }
 
@@ -80,6 +190,7 @@
   window.haptic = haptic; // usado tambem por hotbar.js (tooltips de long-press)
 
   function chatEcho(channelId, text) {
+    if (!tabDef(chatTab).has(channelId)) return; // the current tab doesn't show that channel
     const box = $("chat-log");
     const ch = window.channelInfo(channelId);
     const cls = ch.cls || "";
@@ -157,7 +268,7 @@
     $("et-clock").textContent = "ET " + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
   }, 1000);
 
-  if (window.I18N) window.I18N.onChange(() => { lastChatSig = ""; if (state) window.UI.render(state); });
+  if (window.I18N) window.I18N.onChange(() => { chatDirty = true; if (state) window.UI.render(state); });
 
   // wiring da barra de envio de chat (ids estaticos em index.html, seguros capturar aqui)
   (function () {

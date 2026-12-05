@@ -90,7 +90,8 @@ public sealed class Plugin : IDalamudPlugin
             MacrosProvider = () => Volatile.Read(ref _macrosJson),
             ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
             HotbarsProvider = () => _hotbars.LayoutJson,
-            MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; }
+            MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; },
+            ChatLogProvider = () => _chatWatcher?.HistoryJson() ?? "[]"
         };
 
         try

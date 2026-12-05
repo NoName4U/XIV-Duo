@@ -34,7 +34,7 @@ console.log("ok: assets estáticos");
 
 // 3) pairing key: every API route and the WebSocket refuse a missing or wrong key
 for (const [label, opts] of [["no key", {}], ["wrong key", { headers: { "X-Companion-Key": "nope" } }]]) {
-  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars", "/api/mainmenu"]) {
+  for (const p of ["/api/state", "/api/actions", "/api/macros", "/api/hotbars", "/api/mainmenu", "/api/chatlog"]) {
     const r = await fetch(base + p, opts);
     if (r.status !== 401) fail(`${p} with ${label} -> ${r.status} (expected 401)`);
   }
@@ -110,5 +110,10 @@ const menuCmd = async (id) => (await fetch(base + "/api/command", { method: "POS
 if (!(await (await menuCmd(2)).json()).ok) fail("main menu entry refused");
 for (const id of [0, -3, 5000]) if ((await menuCmd(id)).status !== 400) fail(`menu entry ${id} should be refused`);
 console.log("ok: main menu (entries, open entry)");
+
+// 9) chat history for the app's chat tabs
+const cl = await (await fetch(base + "/api/chatlog", { headers: H })).json();
+if (!Array.isArray(cl) || !cl.length || typeof cl[0].id !== "number") fail("/api/chatlog invalid");
+console.log("ok: chat history");
 
 console.log("\nSMOKE PASSOU ✔");
