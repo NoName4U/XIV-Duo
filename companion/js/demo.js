@@ -108,8 +108,23 @@
         },
       },
     };
+    state.gauge = demoGauge(t);
     return state;
   };
+
+  // A Black Mage gauge that cycles Astral Fire <-> Umbral Ice ("?demo&gauge=pld" shows Paladin's)
+  function demoGauge(t) {
+    if (/gauge=pld/.test(location.search)) return { job: "PLD", parts: [{ k: "bar", label: "Oath", c: "oath", v: Math.floor((t * 5) % 100), max: 100 }] };
+    const fire = (t % 20) < 12;
+    const step = Math.min(3, 1 + Math.floor((t % 10) / 2));
+    return { job: "BLM", parts: [
+      fire ? { k: "pips", label: "Astral Fire", c: "fire", n: step, max: 3 } : { k: "pips", label: "Umbral Ice", c: "ice", n: step, max: 3 },
+      { k: "pips", label: "Umbral Hearts", c: "heart", n: fire ? 3 - Math.min(3, Math.floor((t % 12) / 4)) : step, max: 3 },
+      { k: "pips", label: "Polyglot", c: "poly", n: Math.floor(t / 30) % 4, max: 3 },
+      { k: "timer", label: "Next Polyglot", c: "poly", v: Math.round((30 - (t % 30)) * 10) / 10, max: 30 },
+      { k: "flag", label: "Paradox", c: "paradox", on: (t % 20) > 11 && (t % 20) < 15 },
+    ].concat(fire ? [{ k: "pips", label: "Astral Soul", c: "fire", n: Math.min(6, Math.floor((t % 12) / 2)), max: 6 }] : []) };
+  }
 
   // Fake cross hotbar layout for demo mode (8 sets x 16 slots; null = empty slot).
   window.demoHotbars = function () {

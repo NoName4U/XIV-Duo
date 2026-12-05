@@ -30,6 +30,7 @@
   let ttTimer = null, ttShown = false, suppressUntil = 0;
 
   function mode() { return localStorage.getItem(MODE_KEY) === "custom" ? "custom" : "game"; }
+  const gaugeOn = () => !window.JobGauge || window.JobGauge.enabled;
   function wxSetting() { return localStorage.getItem(WX_KEY) === "off" ? "off" : "on"; }
   // The WXHB row (LT×2 / RT×2) is shown by default, so the app has all 32 slots like the game.
   function showWx() { return wxSetting() === "on"; }
@@ -105,11 +106,16 @@
         <button type="button" id="xhb-follow" class="xhb-pill${following ? " hidden" : ""}" aria-label="${esc(T("xhb.follow"))}">↩ ${esc(T("xhb.live"))}</button>
         <button type="button" id="xhb-menu-btn" class="xhb-pill" aria-label="${esc(T("xhb.menu"))}">⋯</button>
       </div>
+      <div id="job-gauge" class="hidden"></div>
       <div id="xhb-body"></div>
       <div id="xhb-menu" class="hidden">
         <div class="xhb-menu-row"><span>${esc(T("xhb.wxhb"))}</span>
           <div class="xhb-seg">${["on", "off"].map((v) =>
             `<button type="button" class="xhb-wxopt${v === wxv ? " on" : ""}" data-v="${v}">${esc(T("xhb.wx." + v))}</button>`).join("")}</div>
+        </div>
+        <div class="xhb-menu-row"><span>${esc(T("xhb.gauge"))}</span>
+          <div class="xhb-seg">${["on", "off"].map((v) =>
+            `<button type="button" class="xhb-gaugeopt${(v === "on") === gaugeOn() ? " on" : ""}" data-v="${v}">${esc(T("xhb.wx." + v))}</button>`).join("")}</div>
         </div>
         <button type="button" id="xhb-custom" class="xhb-menu-item">${esc(T("xhb.custom"))}</button>
         <button type="button" id="xhb-split" class="xhb-menu-item">◫ ${esc(T("xhb.split"))}</button>
@@ -130,6 +136,11 @@
     wrap.querySelectorAll(".xhb-wxopt").forEach((b) => {
       b.onclick = () => { localStorage.setItem(WX_KEY, b.dataset.v); lastKey = ""; tick(); };
     });
+    wrap.querySelectorAll(".xhb-gaugeopt").forEach((b) => {
+      b.onclick = () => { if (window.JobGauge) window.JobGauge.set(b.dataset.v === "on"); lastKey = ""; tick(); };
+    });
+    // draw the gauge now, so the hotbar below is sized with it in place
+    if (window.JobGauge) window.JobGauge.paint();
     $("xhb-custom").onclick = () => setMode("custom");
     $("xhb-split").onclick = () => { if (window.__txSplit && window.__txSplit.toggle) window.__txSplit.toggle(); lastKey = ""; setTimeout(tick, 50); };
 

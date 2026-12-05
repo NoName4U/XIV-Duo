@@ -866,3 +866,54 @@ html.wide #chat-seg .hb-seg-btn { padding: 0 12px; min-height: 36px; }
 html.wide #chat-input-wrap { flex: 1; min-width: 220px; }
 html.wide #chat-status { flex-basis: 100%; min-height: 0; text-align: center; }
 html.wide #chat-status:empty { display: none; }
+
+/* job gauge above the game hotbar: one centred row of small parts (stacks, gauges, timers) */
+#job-gauge {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 16px;
+  padding: 2px 8px 0; flex: none;
+}
+#job-gauge.hidden { display: none; }
+.jg-part { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.jg-label {
+  font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-muted); white-space: nowrap;
+}
+.jg-row { display: flex; align-items: center; gap: 6px; height: 16px; }
+.jg-pips { display: flex; gap: 4px; }
+.jg-pip {
+  width: 13px; height: 13px; border-radius: 50%; display: block;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--g) 45%, transparent);
+}
+.jg-pip.on {
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--g) 45%, color-mix(in srgb, var(--g) 70%, #000) 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--g) 70%, transparent);
+}
+.jg-bar {
+  position: relative; width: 104px; height: 9px; border-radius: 999px; overflow: hidden;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.jg-bar i {
+  position: absolute; inset: 0 auto 0 0; display: block; border-radius: inherit; transition: width 0.15s linear;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g) 70%, #fff), var(--g) 45%, color-mix(in srgb, var(--g) 75%, #000));
+}
+.jg-bar.timer { width: 84px; }
+.jg-num { min-width: 30px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.jg-text { font-size: 12px; font-weight: 600; color: var(--g); white-space: nowrap; }
+.jg-flag {
+  align-self: flex-end; height: 22px; padding: 0 10px; border-radius: 999px; display: flex; flex-direction: row; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--text-faint); background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.jg-flag.on { color: #111; background: var(--g); box-shadow: 0 0 8px color-mix(in srgb, var(--g) 60%, transparent); }
+html[data-theme="light"] .jg-flag.on { color: #111; }
+@media (max-height: 560px) {
+  #job-gauge { gap: 4px 12px; padding-top: 0; }
+  .jg-label { font-size: 9px; line-height: 10px; }
+  .jg-row { height: 14px; }
+  .jg-pip { width: 11px; height: 11px; }
+  .jg-bar { width: 84px; height: 8px; }
+  .jg-flag { height: 20px; padding: 0 8px; }
+}
+html.wide #job-gauge { padding-top: 6px; gap: 8px 22px; }
+html.wide .jg-pip { width: 15px; height: 15px; }
+html.wide .jg-bar { width: 130px; height: 10px; }

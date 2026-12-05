@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v0.16.0
+
+- **Job gauge above the hotbar.** The companion now shows your current job's gauge right above the cross hotbar, updating live: for example Black Mage's Astral Fire / Umbral Ice, Umbral Hearts, Polyglot (with the time to the next one), Paradox and Astral Soul. Every combat job has one: stacks and charges as pips, gauges as bars, timers counting down, and things that are ready lit up (Oath, Beast Gauge, Blood and Darkside, Cartridges, Lilies, Aetherflow and Fae Aether, cards, Addersgall, Chakra and Fury, Firstminds' Focus, Ninki and Kazematoi, Sen and Kenki, Soul and Shroud, Rattling Coils and Serpent Offerings, songs and Soul Voice, Heat and Battery, Feathers and Esprit, attunements and summons, White and Black Mana, Palette and Paint). You can switch it off in the hotbar's ⋯ menu ("Job gauge").
+
 ## v0.15.0
 
 - **Big-screen layout.** On a PC monitor, a laptop or a tablet in landscape (at least 1100 × 640), the companion becomes a dashboard instead of one tab at a time: the hotbar and the chat on the left, the map on the right, each in its own panel, all live at once. The zone, your HP / MP, your target and the Eorzea time sit in one header row, and Settings opens as a card from the button at the top right (click outside it or press Esc to close it). In the chat panel, Say / Party / LS1 / NN sit next to the message box. Phones and the Duo look the same as before, and making the window small switches back to the tabs.
