@@ -495,6 +495,10 @@
       } // in game: pois from the state; none => xivapi fallback
       minimap.setLive(s.live);
       minimap.setFates(s.fates);
+      // the flag: the plugin sends it on its own (older plugins: find its marker among "live")
+      const flag = s.flag !== undefined ? s.flag : (s.live || []).find((m) => m.icon === 60561) || null;
+      minimap.setFlag(flag);
+      $("map-unflag").classList.toggle("hidden", !flag);
       minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
       $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");
@@ -504,6 +508,7 @@
       renderChat(s.chat);
       if (window.StartMenu) window.StartMenu.update(s);
       if (window.Party) window.Party.update(s);
+      if (window.Duty) window.Duty.update(s);
     },
     setMode(mode) {
       const dot = $("conn-dot");

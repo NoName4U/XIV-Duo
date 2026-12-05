@@ -132,6 +132,7 @@
 
     setLive(list) { this.live = Array.isArray(list) ? list : []; this.dirty = true; }
     setFates(list) { this.fates = Array.isArray(list) ? list : []; this.dirty = true; }
+    setFlag(f) { this.flag = f && typeof f.x === "number" ? { x: f.x, y: f.y } : null; this.dirty = true; }
     setParty(list) { this.party = Array.isArray(list) ? list.filter((m) => m && m.mapCoords) : []; this.dirty = true; }
     setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
     setCamera(r) { this.cam = typeof r === "number" ? r : null; this.dirty = true; }
@@ -788,6 +789,7 @@
         }
       }
       if (this.img) {
+        this.drawFlagLine(ctx, proj);
         if (this.pois) for (const p of this.pois) drawMarker(p, false);
         for (const f of this.fates) this.drawFate(ctx, f, proj, s_eff, W, H, redraw);
         // the game also lists FATEs among its live markers: drawn above already, with progress
@@ -934,6 +936,52 @@
       ctx.restore();
     }
 
+    // A dashed line from you to the map flag, with the distance in yalms (one map unit = 50 yalms
+    // on every map) in a pill half-way along.
+    drawFlagLine(ctx, proj) {
+      const f = this.flag, me = this.lastCoords;
+      if (!f || !me) return;
+      const [ax, ay] = proj(me.x, me.y), [bx, by] = proj(f.x, f.y);
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len < 18) return; // standing on it
+      const yalms = Math.round(Math.hypot(f.x - me.x, f.y - me.y) * 50);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.setLineDash([2, 7]);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = C.halo;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = C.flag;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+      if (len > 70) {
+        const label = yalms.toLocaleString() + " y";
+        ctx.font = "700 12px system-ui, sans-serif";
+        const w = ctx.measureText(label).width + 14, h = 20;
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        ctx.fillStyle = C.flag;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(mx - w / 2, my - h / 2, w, h, 10); else ctx.rect(mx - w / 2, my - h / 2, w, h);
+        ctx.fill();
+        ctx.fillStyle = "#1a1208";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, mx, my + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // Remove the game's map flag (the HUD button that shows while one is set).
+    removeFlag() {
+      this.flag = null;
+      this.dirty = true;
+      if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) { /* noop */ }
+      if (window.__txDemo) { window.__demoFlag = { removed: true }; return; }
+      window.apiFetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "unflag" }) }).catch(() => { /* offline */ });
+    }
+
     // Expanding rings where a flag was just placed (about a second).
     drawFlagPulse(ctx, proj, W, H) {
       const fp = this.flagPulse;
@@ -977,6 +1025,7 @@
       this.flagPulse = { x, y, t0: performance.now() };
       this.dirty = true;
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* noop */ }
+      this.flag = { x, y };
       if (window.__txDemo) { window.__demoFlag = { x, y }; return; }
       window.apiFetch("/api/command", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -1000,6 +1049,8 @@
       const inB = $("map-zoom-in");
       const outB = $("map-zoom-out");
       const folB = $("map-follow");
+      const unB = $("map-unflag");
+      if (unB) unB.addEventListener("click", (e) => { e.preventDefault(); this.removeFlag(); });
       if (inB) inB.addEventListener("click", (e) => { e.preventDefault(); this.zoomIn(); });
       if (outB) outB.addEventListener("click", (e) => { e.preventDefault(); this.zoomOut(); });
       if (folB) folB.addEventListener("click", (e) => { e.preventDefault(); this.toggleFollow(); });

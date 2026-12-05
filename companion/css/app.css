@@ -853,7 +853,7 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
 /* ======================= big screens (PC monitor, tablet landscape) =======================
    One dashboard instead of tabs: header (zone + you + target) on top, then the hotbar and the
    chat on the left and the map on the right, each in its own panel. Settings opens over it. */
-#wide-settings, #wide-cur { display: none; }
+#wide-settings, #wide-cur, #wide-check { display: none; }
 html.wide #topbar {
   padding: 14px 22px 12px; font-size: 15px; gap: 12px; border: none; background: var(--clear);
 }
@@ -866,12 +866,12 @@ html.wide #topbar #status-bar {
 html.wide #status-bar .panel.strip { flex: none; width: 320px; }
 html.wide #status-bar .bar { height: 16px; }
 html.wide #status-bar .bar b { font-size: 12px; }
-html.wide #wide-settings, html.wide #wide-cur {
+html.wide #wide-settings, html.wide #wide-cur, html.wide #wide-check {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: none;
   border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); cursor: pointer;
 }
-html.wide #wide-settings svg, html.wide #wide-cur svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
-html.wide #wide-settings:hover svg, html.wide #wide-cur:hover svg { stroke: var(--text); }
+html.wide #wide-settings svg, html.wide #wide-cur svg, html.wide #wide-check svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
+html.wide #wide-settings:hover svg, html.wide #wide-cur:hover svg, html.wide #wide-check:hover svg { stroke: var(--text); }
 html.wide #tabs { display: none; }
 html.wide #hb-split { display: none; }
 
@@ -882,8 +882,8 @@ html.wide #panels {
   grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
   grid-template-areas: "hotbar map" "chat map";
 }
-html.wide #panels > .tab:not(#tab-settings):not(#tab-cur),
-html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check) {
   display: flex; flex-direction: column; height: auto; min-height: 0; min-width: 0; overflow: hidden;
   background: var(--panel); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -974,8 +974,8 @@ html.wide .jg-bar { width: 130px; height: 10px; }
    it, and the status icons beside the names in the header so the header stays one band. */
 html.wide body { background: var(--dash-bg); }
 html.wide #panels { gap: 16px; padding: 2px 20px 20px; }
-html.wide #panels > .tab:not(#tab-settings):not(#tab-cur),
-html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check) {
   background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
 }
 
@@ -1313,3 +1313,98 @@ html.wide #start-menu.dense .sm-name { font-size: 12.5px; }
 /* the rest of a category carried over from the previous column: a quieter heading */
 html.wide .sm-cat.cont h3 { opacity: .55; }
 html.wide .sm-cat.cont h3::after { content: " ›"; }
+#map-unflag svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ======================= duty: header chip and the card on the Party panel ======================= */
+#duty-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 0; max-width: 42vw; height: 24px; padding: 0 9px;
+  border-radius: var(--pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); font-size: 12px;
+}
+#duty-chip.hidden { display: none; }
+#duty-chip svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--accent-bright); stroke-width: 2; stroke-linecap: round; }
+#duty-chip .dc-name { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--text-muted); }
+#duty-chip .dc-time { font-variant-numeric: tabular-nums; }
+#duty-chip.low .dc-time { color: var(--err); }
+html.wide #duty-chip { height: 30px; padding: 0 12px; font-size: 13px; max-width: 320px; }
+html.wide #duty-chip .dc-name { display: inline; }
+
+#pty-duty {
+  padding: 12px 14px; border-radius: 14px; background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border-inner), inset 3px 0 0 var(--accent);
+}
+.duty-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.duty-name { font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duty-time { font-size: 15px; font-variant-numeric: tabular-nums; flex: none; }
+#pty-duty.low .duty-time { color: var(--err); }
+.duty-bar { height: 4px; margin: 8px 0 4px; border-radius: var(--pill); background: var(--bar-track); overflow: hidden; }
+.duty-bar.hidden { display: none; }
+.duty-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .5s linear; }
+#pty-duty.low .duty-bar i { background: var(--err); }
+.duty-obj { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.duty-obj:empty { display: none; }
+.duty-obj li { position: relative; padding-left: 20px; font-size: 13px; line-height: 1.35; }
+.duty-obj li::before {
+  content: ""; position: absolute; left: 2px; top: 4px; width: 10px; height: 10px; border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--text-muted);
+}
+.duty-obj li.done { color: var(--text-muted); }
+.duty-obj li.done::before { background: var(--hp); box-shadow: none; }
+
+/* ======================= checklist ======================= */
+#tab-check.active { display: block; }
+#check-wrap { padding: 12px 14px 18px; }
+#check-wrap h3 {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0 2px; flex: 1;
+}
+.chk-edit {
+  height: 30px; padding: 0 14px; border: none; border-radius: var(--pill); cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.chk-edit.hidden { display: none; }
+.ov-close, #cur-close { display: none; }
+.chk-sec { margin-bottom: 14px; }
+.chk-sec h4 {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 8px;
+  font-size: 13px; font-weight: 700;
+}
+.chk-sec h4 .dim { font-size: 11.5px; font-weight: 500; }
+.chk {
+  display: flex; align-items: center; gap: 11px; padding: 9px 11px; margin-bottom: 5px; border-radius: 10px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.chk-box {
+  flex: none; width: 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--text-faint);
+  display: grid; place-items: center;
+}
+.chk.done .chk-box { background: var(--hp); box-shadow: none; }
+.chk.done .chk-box::after {
+  content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid #0b1a10; border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg);
+}
+.chk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.chk-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk.done .chk-name { color: var(--text-muted); }
+.chk-sub { font-size: 11.5px; }
+.chk-val { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chk.done .chk-val { color: var(--hp); }
+.chk.off { opacity: .45; }
+
+/* computer: Checklist and Currencies open as cards over the dashboard */
+html.wide #panels > #tab-check { display:none !important; }
+html.wide #panels > #tab-check.active {
+  display: flex !important; position: absolute; inset: 0; z-index: 40; align-items: center; justify-content: center;
+  padding: 24px; background: var(--backdrop); border-radius: 0; box-shadow: none;
+}
+html.wide #tab-check.active #check-wrap {
+  width: 100%; max-width: 760px; max-height: 100%; overflow-y: auto; padding: 18px 22px 22px;
+  background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border), var(--raise);
+}
+html.wide #check-wrap h3 { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text); }
+html.wide .ov-close {
+  display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: 50%; cursor: pointer;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+html.wide .ov-close svg { width: 16px; height: 16px; fill: none; stroke: var(--text-muted); stroke-width: 2.2; stroke-linecap: round; }
+html.wide #check-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+html.wide #check-body > .pty-note { grid-column: 1 / -1; }
+#check-wrap .cur-head { gap: 8px; }
+.chk.info .chk-box { visibility: hidden; }

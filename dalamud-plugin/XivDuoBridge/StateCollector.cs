@@ -97,7 +97,13 @@ public sealed class StateCollector
             _poisSent = pois;
             _poisSentAt = nowMs;
         }
+        _flag = null;
         sb.Append(",\"live\":").Append(BuildLiveMarkersJson());
+        // the map flag on this map (for the line to it and the remove button), or null
+        if (_flag is { } fl)
+            sb.Append(",\"flag\":{\"x\":").Append(Fmt(fl.X)).Append(",\"y\":").Append(Fmt(fl.Y)).Append('}');
+        else
+            sb.Append(",\"flag\":null");
         sb.Append('}');
         return sb.ToString();
     }
@@ -163,6 +169,7 @@ public sealed class StateCollector
                         {
                             var mc = Dalamud.Utility.MapUtil.WorldToMap(new Vector2(f.XFloat, f.YFloat), mapRow.Value);
                             AddPoi(sb, ref n, seen, mc.X, mc.Y, f.MapMarker.IconId != 0 ? f.MapMarker.IconId : 60561u, "");
+                            _flag = new Vector2(mc.X, mc.Y);
                         }
                     }
                 }
@@ -455,6 +462,8 @@ public sealed class StateCollector
             return null;
         }
     }
+
+    private Vector2? _flag;
 
     private void AppendParty(System.Text.StringBuilder sb, IPlayerCharacter self)
     {

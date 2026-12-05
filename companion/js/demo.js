@@ -95,10 +95,11 @@
       live: [
         { x: 24.5, y: 18.2, icon: 71221, name: "Quest" },
         // the map flag: long-press / right-click the demo map to move it
-        Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}, { icon: 60561, name: "" }),
+        ...(window.__demoFlag && window.__demoFlag.removed ? [] : [Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}, { icon: 60561, name: "" })]),
         // the game also lists FATEs here; the map draws them from "fates" instead
         { x: 14.2, y: 12.6, icon: 60501, name: "" },
       ],
+      flag: window.__demoFlag && window.__demoFlag.removed ? null : Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}),
       fates: [
         { id: 1, n: "Pirates of the Upper Decks", x: 14.2, y: 12.6, r: 1.6, p: Math.floor((t * 2) % 100), t: 900 - Math.floor(t % 900), lv: 50, ic: 60501, st: "Running" },
         { id: 2, n: "Crab Season", x: 28.5, y: 31.2, r: 1.1, p: 0, t: 600 - Math.floor(t % 600), lv: 48, ic: 60502, st: "Preparation" },
@@ -114,6 +115,15 @@
         { n: "Dragon Wyvern", e: Math.round(60 + 35 * Math.abs(Math.sin(t / 5))), hp: 52000, maxHp: 90000 },
         { n: "Ghost of Meracydia", e: 28, hp: 90000, maxHp: 90000 },
       ],
+      // a duty for the first 30 s of every minute (header chip and the Party panel's duty card)
+      duty: (t % 60) < 30 ? { n: "The Aetherfont", left: 5400 - Math.floor(t % 5400), max: 5400,
+        obj: ["The Aetherfont", "Arrive at the Lifebound Grotto: 1/1", "Defeat Lyngbakr: 0/1", "Arrive at the Lockstone Clearing: 0/1"] } : null,
+      checklist: {
+        rou: [["Leveling", true], ["High-level Dungeons", false], ["Main Scenario", false], ["Guildhests", true], ["Expert", false],
+          ["Trials", false], ["Level Cap Dungeons", true], ["Mentor", false], ["Alliance Raids", false], ["Normal Raids", false], ["Frontline", false]]
+          .map((r, i) => ({ id: i + 1, n: r[0], done: r[1] })),
+        wt: { has: true, stickers: 6, exp: 0 }, cd: 4, tribe: 9, leves: 87,
+      },
       currencies: [
         { k: "gil", n: "Gil", ic: 65002, v: 4823190 },
         { k: "mgp", n: "MGP", ic: 65025, v: 182400 },
