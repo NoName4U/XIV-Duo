@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.10.0
+
+- **Quests you can pick up now show on the map,** like on the in-game map: the quest giver icons for quests you haven't accepted yet, including where the next main scenario quest starts. Before, the companion only showed quests you'd already accepted. They don't get an edge arrow; that stays for your current objective.
+- `/xivduo markers` now also says how many quests on offer the game has listed.
+
 ## v1.9.2
 
 - **Fixed: quest markers missing from the map again (1.9.1).** To keep the quest's name on its marker, 1.9.1 read it from the game's quest entry. On some entries that name can't be read, and one failure dropped every quest marker. The plugin doesn't read quest names any more; markers show without a label. Each marker is also read on its own now, so one bad entry can't hide the others.
