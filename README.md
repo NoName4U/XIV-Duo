@@ -1,6 +1,6 @@
 # XIV Duo
 
-A **Final Fantasy XIV** second-screen companion for dual-screen handhelds (made with the **Retroid Pocket Duo** in mind) or any phone, tablet or browser. It gives you a touch hotbar with real cooldowns, a live zone map with in-game markers, and chat. The game streams to the top screen; this runs on the bottom one.
+A **Final Fantasy XIV** second-screen companion for dual-screen handhelds (made with the **Retroid Pocket Duo** in mind) or any phone, tablet or browser. It gives you a touch hotbar with real cooldowns, a live zone map with in-game markers and teleports, chat, your party and enmity, duty objectives, and a daily / weekly checklist. The game streams to the top screen; this runs on the bottom one. On a computer it becomes a dashboard with everything on one screen.
 
 ```text
 FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser or Android APK) on the second screen
@@ -8,7 +8,7 @@ FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser
 
 > **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork. The original git history is kept, so you can still pull in their updates (see [Keeping up with the original](#keeping-up-with-the-original)).
 
-Status: **1.0**. Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
+Status: **stable** (current version: see [Releases](https://github.com/NoName4U/xiv-duo-companion/releases/latest); history in [CHANGELOG.md](CHANGELOG.md)). Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
 
 ## What it does
 
@@ -144,8 +144,9 @@ node scripts/smoke.mjs 11437 companion
 #   apt-get install openjdk-17-jdk android-sdk-build-tools dalvik-exchange python3-pil
 #   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
 J=$PWD/android-all-13-robolectric-9030017.jar
-ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=1.0.0 APK_VERSION_CODE=100 scripts/build-apk.sh
-# -> dist/xivduo-companion-1.0.0.apk. Keep scripts/debug.keystore: updates must be signed
+ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=1.6.2 APK_VERSION_CODE=162 scripts/build-apk.sh
+# -> dist/xivduo-companion-1.6.2.apk (use the plugin's version; versionCode = the digits).
+#    Copy it to app/xivduo-companion.apk to ship it with the next release. Keep scripts/debug.keystore: updates must be signed
 #    with the same key, or Android makes you uninstall the old version first.
 ```
 
@@ -156,8 +157,10 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 | Path | What it is |
 |---|---|
 | `dalamud-plugin/XivDuoBridge/` | Dalamud plugin (C#): reads game state, runs taps, serves the web app and the WebSocket |
-| `companion/` | The web app: hotbar, map, chat, split view, translations, demo mode, pairing key (`js/api.js`) |
-| `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus |
+| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), desktop dashboard (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
+| `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus, keeps the last state for the offline view |
+| `app/` | The signed APK that ships with each release |
+| `docs/` | Roadmap |
 | `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |
 
 ## Protocol

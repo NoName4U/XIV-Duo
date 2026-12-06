@@ -5,9 +5,9 @@
     <Use_Dalamud_FFXIVClientStructs>true</Use_Dalamud_FFXIVClientStructs>
     <Author>NoName4U</Author>
     <Name>XIV Duo Bridge</Name>
-    <Punchline>Second-screen FFXIV companion: your controller hotbar, job gauge, live map and chat on a dual-screen handheld, phone or browser.</Punchline>
-    <Description>Serves a JSON snapshot of the game state (party, HP/MP, hotbars, job gauge, map coordinates, zone, chat, cooldowns) over WebSocket and HTTP on your LAN, and hosts the companion PWA for a second screen. Protected by a pairing key; type /xivduo in game for the link. Configure it with xivduo.json next to the DLL. Based on Thor XIV Companion by phyro (MIT).</Description>
-    <Tags>companion;second-screen;dual-screen;websocket;hotbar;map;handheld</Tags>
+    <Punchline>Second-screen FFXIV companion: your hotbars, live map, chat, party, duty objectives and daily/weekly checklist on a dual-screen handheld, phone, tablet or browser.</Punchline>
+    <Description>Serves the game state (hotbars, job gauge, cooldowns, party and enmity, status effects, map and markers, chat, duty objectives, daily/weekly checklist, currencies) over WebSocket and HTTP on your LAN, and hosts the XIV Duo companion app for a second screen. Taps run one action each, the same as pressing a hotbar button; nothing is automated. Protected by a pairing key: type /xivduo in game for the link, or /openduo to open it on this PC. Configure it with xivduo.json next to the DLL. Based on Thor XIV Companion by phyro (MIT).</Description>
+    <Tags>companion;second-screen;dual-screen;handheld;hotbar;map;party;checklist;websocket</Tags>
   </PropertyGroup>
 
   <ItemGroup>

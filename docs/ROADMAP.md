@@ -1,6 +1,6 @@
 # Roadmap — XIV Duo
 
-> Updated for v1.6.0 (2026-12). Version history is in [CHANGELOG.md](../CHANGELOG.md).
+> Updated for v1.6.2 (2026-12). Version history is in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Shipped
 
@@ -14,7 +14,7 @@
 - **Party**: role colours, HP / MP, buffs and debuffs; enmity list; currencies (gil, MGP, seals, tomestones).
 - **Duties**: duty name, time left and objectives; daily / weekly checklist with reset countdowns.
 - **Map flag**: distance line in yalms, remove-flag button.
-- **Layout**: fits any screen (Retroid Pocket Duo, AYN Thor, phones, tablets, desktop), split view, desktop dashboard with resizable panels, map side and chat / party choice.
+- **Layout**: fits any screen (Retroid Pocket Duo, AYN Thor, phones, tablets, desktop), split view, five-tab bar with a More menu on phones, desktop dashboard with resizable panels, map side and chat / party choice, desktop Start menu launcher.
 - **Settings**: grouped sections; themes, language (EN / ES / PT-BR), custom address, demo mode; one-file backup and restore.
 - **Offline view**: the last state with an "Offline" badge (web and Android), live again by itself.
 - **Android app**: auto-discovery, opens on the second screen, never steals focus from the game.

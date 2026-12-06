@@ -6,7 +6,7 @@
 
 ## Overview
 
-FFXIV companion for the **second screen of a dual-screen handheld** (originally the AYN Thor; this fork targets the Retroid Pocket Duo) (touch, online-only): a Dalamud plugin (`dalamud-plugin/XivDuoBridge/`) on the PC + a PWA (`companion/`) on the lower screen (WebView via `android-app/` or browser). Architecture/roadmap details: README.md and `docs/ROADMAP.md`.
+FFXIV companion for the **second screen of a dual-screen handheld** (originally the AYN Thor; this fork targets the Retroid Pocket Duo) (touch; live data, with an offline view of the last state): a Dalamud plugin (`dalamud-plugin/XivDuoBridge/`) on the PC + a PWA (`companion/`) on the lower screen (WebView via `android-app/` or browser). Architecture/roadmap details: README.md and `docs/ROADMAP.md`.
 
 **Language policy (2026-11-17): English is the default** for docs, code comments, commit messages and release notes. pt-BR may come back as an extra later.
 
@@ -46,7 +46,7 @@ FFXIV companion for the **second screen of a dual-screen handheld** (originally 
 
 - PWA: vanilla JS, no build step; element IDs are contracts across js modules — move DOM keeping ids.
 - Touch-first: targets ≥44px; long-press = tooltip; nothing depends on hover.
-- Hotbar state: `localStorage` — buckets per job in `hotbar.jobs.v2`, presets `2x2/3x3/4x4/pad (8×4, flips to 4×8 on tall screens)`, split state `split.v1`, caches `txmap.v1`/`txpoi.v1`. Export/import JSON covers all jobs.
+- Hotbar state: `localStorage` — buckets per job in `hotbar.jobs.v2`, presets `2x2/3x3/4x4/pad (8×4, flips to 4×8 on tall screens)`, split state `split.v1`, caches `txmap.v1`/`txpoi.v1`, last state for the offline view `lastState.v1` (in the Android app: `DuoNative.saveState`, a file). Export/import JSON covers all jobs; Settings → Backup (`js/offline.js`, `TxBackup`) covers every key except the pairing key, endpoint, demo flag and caches — a new per-device key belongs in its `SKIP` list.
 - Security: no port-forwarding; bridge LAN-only; no reactive automation in game, ever.
 - i18n: every user-visible string goes through `window.I18N.t(key, vars)` (`companion/js/i18n.js`). Add the key to **all** locales (`en`, `es`, `pt`); static HTML uses `data-i18n`/`data-i18n-placeholder`/`data-i18n-title`. Never hardcode translated text in markup or JS. Language is persisted in `lang.v1`.
 
@@ -70,3 +70,6 @@ FFXIV companion for the **second screen of a dual-screen handheld** (originally 
 - **WebView gestures: yours or the browser's** (v0.5.6): `touch-action:none` only where the page provably cannot scroll; `-webkit-touch-callout/user-select: none`; preventDefault `contextmenu`; `pointer-events:none` on slot `<img>`.
 - **Overlays: smallest shape possible** (v0.5.3): popovers anchored/minimal, never full-screen modals for tiny content. Modals only for big content (the slot editor).
 - **Stale caches poison new features** (0.5.23): `txmap.v1` entries written by an older version lacked `rowId`, silently disabling POI loading forever. Cache schemas must version-check every field the new code requires.
+- **A cached half must carry everything derived from it** (1.6.2): the map markers were rebuilt every 500 ms and reused in between, but the flag field derived from them was cleared on every 200 ms snapshot → the flag blinked. Reset derived fields only when the cache is rebuilt. On the app side, a tap that changes game state (flag, unflag) holds its optimistic value until the game agrees (≤2 s) instead of flickering back.
+- **Synchronous events re-enter builders** (1.6.0): the job gauge's `paint()` dispatches `resize`, whose handler rebuilt the hotbar in the middle of a build → every half drawn twice. Builders that can trigger their own triggers need a re-entrancy guard (`building` / `rebuild` in `xhb.js`).
+- **check-dom reads `id="..."` literally**: a template like `id="${id}"` counts as one id used twice. Write each id out where it's used.
