@@ -2,6 +2,13 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.7.0
+
+- **Objective markers in duties.** The map now shows the marker for where to go next inside a duty. The plugin had been dropping these, because the game files them without a map number.
+- **Search areas.** When the game marks an area instead of a spot ("search around here"), the map draws it as a dashed orange circle, like the circle on the in-game minimap. Quest search areas outside duties show too.
+- **Edge arrows.** When the current objective is off the part of the map you're looking at, an orange arrow on the edge points to it.
+- New `/xivduo markers` command: lists the map markers the game has right now. If an objective still doesn't show somewhere, run it there and send the output.
+
 ## v1.6.2
 
 - **Fixed: the map flag blinked.** The flag's distance line and the remove-flag button flickered on and off while a flag was set. The plugin was clearing the flag between its twice-a-second map reads; it now keeps it. Placing or removing a flag from the companion also no longer flickers while the game catches up: the app keeps showing what you tapped until the game agrees (up to 2 seconds).
