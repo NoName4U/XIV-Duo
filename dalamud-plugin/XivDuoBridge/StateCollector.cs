@@ -179,7 +179,9 @@ public sealed class StateCollector
             {
                 if (n >= 200) break;
                 if (g.Icon == 0 && g.R <= 0f) continue; // nothing to draw
-                AddPoi(sb, ref n, seen, g.X, g.Y, g.Icon, g.Label, g.R, g.Obj);
+                var qi = QuestInfo(g.Quest);
+                AddPoi(sb, ref n, seen, g.X, g.Y, g.Icon, qi.Name.Length > 0 ? qi.Name : g.Label, g.R, g.Obj,
+                    g.Quest != 0 ? qi.Id : 0u, qi.Level, qi.Msq, g.Offer);
             }
 
             // map flag (<flag>)
@@ -758,7 +760,36 @@ public sealed class StateCollector
             EmitBaseMarker(sb, ref markers[i], sf, offX, offY, ref n, seen);
     }
 
-    private struct EvMarker { public float X, Y, R; public uint Icon; public string Label; public bool Obj; }
+    /// <summary>
+    /// A quest's name, level and whether it's main scenario, from the game's data files (never from
+    /// game memory: see AGENTS.md). Quest rows start at 65536; markers may give the id either way.
+    /// EventIconType 3 is the main scenario's icon set. Cached: the list is read twice a second.
+    /// </summary>
+    private readonly System.Collections.Generic.Dictionary<uint, (uint Id, string Name, int Level, bool Msq)> _quests = new();
+    private (uint Id, string Name, int Level, bool Msq) QuestInfo(uint id)
+    {
+        if (id == 0) return (0, "", 0, false);
+        if (_quests.TryGetValue(id, out var hit)) return hit;
+        (uint, string, int, bool) info = (0, "", 0, false);
+        try
+        {
+            var sheet = _dataManager.GetExcelSheet<Quest>();
+            var row = sheet.GetRowOrDefault(id) ?? (id < 65536 ? sheet.GetRowOrDefault(id + 65536) : null);
+            if (row != null)
+            {
+                var r = row.Value;
+                var name = r.Name.ExtractText();
+                if (name.Length > 0)
+                    info = (r.RowId, name, r.ClassJobLevel.Count > 0 ? r.ClassJobLevel[0] : 0, r.EventIconType.RowId == 3);
+            }
+        }
+        catch { }
+        if (_quests.Count > 2000) _quests.Clear();
+        _quests[id] = info;
+        return info;
+    }
+
+    private struct EvMarker { public float X, Y, R; public uint Icon; public string Label; public bool Obj; public uint Quest; public bool Offer; }
 
     private static unsafe void CollectQuestMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MarkerInfo q, uint territory,
         uint mapId, float sf, float offX, float offY,
@@ -772,7 +803,7 @@ public sealed class StateCollector
         {
             var m = q.MarkerData[i];
             if (m.TerritoryTypeId != 0 && m.TerritoryTypeId != territory) continue;
-            try { CollectEventMarker(ref m, mapId, sf, offX, offY, accepted, "", groups, list, !accepted); } catch { }
+            try { CollectEventMarker(ref m, mapId, sf, offX, offY, accepted, "", groups, list, !accepted, q.ObjectiveId); } catch { }
         }
     }
 
@@ -815,7 +846,7 @@ public sealed class StateCollector
     private static unsafe void CollectEventMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MapMarkerData m, uint mapId,
         float sf, float offX, float offY, bool objective, string label,
         System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list,
-        bool offer = false)
+        bool offer = false, uint quest = 0)
     {
         if ((m.Flags & 1) != 0) return; // hidden
         if ((m.ObjectiveId != 0 || objective) && m.MapId != 0 && m.MapId != mapId) return;
@@ -836,12 +867,13 @@ public sealed class StateCollector
             if (!circle && (g.Icon == 0 || g.Icon == 60493)) g.Icon = m.IconId;
             if (g.Label.Length == 0) g.Label = label;
             g.Obj |= obj;
+            if (g.Quest == 0) { g.Quest = quest; g.Offer = offer; }
             list[gi] = g;
         }
         else
         {
             groups[key] = list.Count;
-            list.Add(new EvMarker { X = cx, Y = cy, Icon = circle ? 0u : m.IconId, R = r, Label = label, Obj = obj });
+            list.Add(new EvMarker { X = cx, Y = cy, Icon = circle ? 0u : m.IconId, R = r, Label = label, Obj = obj, Quest = quest, Offer = offer });
         }
     }
 
@@ -871,7 +903,7 @@ public sealed class StateCollector
                 for (int i = 0; i < c && lines.Count < 40; i++)
                 {
                     var m = q.MarkerData[i];
-                    lines.Add($"quest{qi}.{i}: render={q.ShouldRender} icon={m.IconId} obj={m.ObjectiveId} terr={m.TerritoryTypeId} map={m.MapId} data={m.DataId} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
+                    lines.Add($"quest{qi}.{i}: id={q.ObjectiveId} '{QuestInfo(q.ObjectiveId).Name}' render={q.ShouldRender} icon={m.IconId} obj={m.ObjectiveId} terr={m.TerritoryTypeId} map={m.MapId} data={m.DataId} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
                 }
             }
         }
@@ -899,7 +931,7 @@ public sealed class StateCollector
 
     private static void AddPoi(System.Text.StringBuilder sb, ref int n,
         System.Collections.Generic.HashSet<string> seen, float cx, float cy, uint icon, string name,
-        float radius = 0f, bool objective = false)
+        float radius = 0f, bool objective = false, uint quest = 0, int level = 0, bool msq = false, bool offer = false)
     {
         var key = icon.ToString() + ":" + System.Math.Round(cx, 1) + ":" + System.Math.Round(cy, 1);
         if (!seen.Add(key)) return;
@@ -910,6 +942,10 @@ public sealed class StateCollector
           .Append(",\"name\":").Append(System.Text.Json.JsonSerializer.Serialize(name ?? ""));
         if (radius > 0f) sb.Append(",\"r\":").Append(Fmt(radius)); // search area, in map units
         if (objective) sb.Append(",\"obj\":1");                    // the current quest / duty objective
+        if (quest != 0) sb.Append(",\"q\":").Append(quest);        // quest row id (names come from the game's data files)
+        if (level > 0) sb.Append(",\"lv\":").Append(level);
+        if (msq) sb.Append(",\"msq\":1");                           // main scenario
+        if (offer) sb.Append(",\"offer\":1");                       // a quest you can pick up, not one you have
         sb.Append('}');
     }
 }
