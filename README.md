@@ -8,7 +8,7 @@ FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser
 
 > **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork. The original git history is kept, so you can still pull in their updates (see [Keeping up with the original](#keeping-up-with-the-original)).
 
-Status: **stable** (current version: see [Releases](https://github.com/NoName4U/xiv-duo-companion/releases/latest); history in [CHANGELOG.md](CHANGELOG.md)). Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
+Status: **stable** (current version: see [Releases](https://github.com/NoName4U/XIV-Duo/releases/latest); history in [CHANGELOG.md](CHANGELOG.md)). Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
 
 ## What it does
 
@@ -48,7 +48,7 @@ You need [XIVLauncher](https://goatcorp.github.io/) (Dalamud), the same as for a
 
 1. In game, type `/xlsettings` → **Experimental** → **Custom Plugin Repositories**. Paste this link, tick **Enabled**, then **Save and Close**:
    ```text
-   https://raw.githubusercontent.com/NoName4U/xiv-duo-companion/plugin-repo/repo.json
+   https://raw.githubusercontent.com/NoName4U/XIV-Duo/plugin-repo/repo.json
    ```
 2. Type `/xlplugins`, search **XIV Duo**, and click **Install**.
 
@@ -56,7 +56,7 @@ Updates arrive through `/xlplugins` like any other plugin. The phone/handheld sc
 
 ### 2. The app (once per device)
 
-Download **[xivduo-companion.apk](https://github.com/NoName4U/xiv-duo-companion/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store.
+Download **[xivduo-companion.apk](https://github.com/NoName4U/XIV-Duo/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store.
 
 No app? Any browser works too: open the link `/xivduo` shows. On the PC that runs the game, just type **`/openduo`** in chat: it opens the companion in your browser, already paired.
 
