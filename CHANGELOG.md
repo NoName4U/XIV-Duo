@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.7.1
+
+- **Fixed: quest objectives missing from the map.** The in-game map gets your tracked quests' "go here" markers from the game's quest list, which the plugin wasn't reading; it only read the general marker list, and the objective isn't always in there. Both are read now, so the marker (and its search circle) shows where the in-game map shows it. Levequest objectives too.
+- `/xivduo markers` now lists the quest markers as well.
+
 ## v1.7.0
 
 - **Objective markers in duties.** The map now shows the marker for where to go next inside a duty. The plugin had been dropping these, because the game files them without a map number.
