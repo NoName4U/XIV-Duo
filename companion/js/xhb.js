@@ -85,6 +85,13 @@
     }
     list.push({ key: "lt", label: "LT", bar: main, offset: 0 });
     list.push({ key: "rt", label: "RT", bar: main, offset: 8 });
+    // Expanded Hold Controls (hold LT then RT, or RT then LT): while held in game, that set's half
+    // takes the place of the trigger held first, like the game's own bar swaps
+    const ex = x && Array.isArray(x.ex) ? x.ex : null;
+    if (ex && viewBar == null) {
+      const rl = ex[2] === "RL";
+      list[list.length - (rl ? 1 : 2)] = { key: "ex", label: rl ? "RT→LT" : "LT→RT", bar: ex[0], offset: ex[1] ? 0 : 8 };
+    }
     return { list, main, active };
   }
 
@@ -313,7 +320,7 @@
     const held = x && x.held ? x.held : "";
     wrap.querySelectorAll(".xhb-half").forEach((h) => {
       const k = h.dataset.key;
-      h.classList.toggle("held", (held === "L" && k === "lt") || (held === "R" && k === "rt") ||
+      h.classList.toggle("held", k === "ex" || (held === "L" && k === "lt") || (held === "R" && k === "rt") ||
         (held === "WL" && k === "wxl") || (held === "WR" && k === "wxr"));
     });
   }

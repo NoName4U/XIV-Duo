@@ -149,6 +149,8 @@
       // cross hotbar live state: set 1 active, WXHB = both halves of set 2, a GCD and a cooldown ticking
       xhb: {
         rev: 1, active: 10, wx: [[11, 1], [11, 0]], held: (t % 8) < 1.2 ? "L" : (t % 8) >= 4 && (t % 8) < 5.2 ? "WL" : "",
+        // LT then RT held (Expanded Hold Controls): the left half of set 3
+        ...((t % 8) >= 2 && (t % 8) < 3.2 ? { ex: [12, 1, "LR"] } : {}),
         cd: {
           "10:4": [Math.round(100 - ((t % 2.5) / 2.5) * 100), 0, 0, 1],
           "10:5": [Math.round(100 - ((t % 2.5) / 2.5) * 100), 0, 0, 1],

@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.1.0
+
+- **Expanded Hold Controls on the game hotbar.** Like in game, holding LT then RT (or RT then LT) now brings up that extra bar on the companion too: while you hold the combination, the half for the trigger you pressed first is swapped for the set you picked in Character Configuration → Hotbar Settings → Expanded Hold Controls, labelled **LT→RT** / **RT→LT** and lit up. Tapping its slots works like any other slot. It goes back as soon as you let go.
+
 ## v2.0.3
 
 - **No more boxes in chat.** The game writes its own icons into chat (the buff / debuff arrows, party numbers and so on) as characters only its own font can draw; on other screens they showed as little boxes. They're left out now, and the high-quality mark shows as "(HQ)". Quest names on the map use the same cleanup.
