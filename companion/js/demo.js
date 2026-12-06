@@ -31,7 +31,6 @@
   let t0 = null;
   let chat = [];
   let chatSeed = 0;
-  let zoneIdx = 0;
 
   const CHAT_LINES = [
     [14, "Aella Vane", "pull em 2"],
@@ -51,8 +50,7 @@
     if (!t0) t0 = now;
     const t = (now - t0) / 1000;
 
-    if (Math.floor(t / 8) !== zoneIdx % ZONES.length) zoneIdx++;
-    const zone = ZONES[zoneIdx % ZONES.length];
+    const zone = ZONES[Math.floor(t / 90) % ZONES.length]; // a new zone every 90 s
 
     // walk in a circle within coords 1..41
     const cx = 21 + 10 * Math.cos(t / 3);
@@ -75,11 +73,12 @@
       loggedIn: true,
       zone: { id: zone.id, name: zone.name },
       map: { id: zone.mapId, name: zone.name },
-      pois: zone.id === 399
+      pois: zone.id === 128 // map coordinates, like the plugin sends them
         ? [
-          { x: 1390, y: 1150, icon: 60453, name: "Aetheryte — The Goblet" },
-          { x: 1100, y: 900, icon: 60311, name: "Aethernet" },
-          { x: 1700, y: 1400, icon: 60441, name: "District" },
+          { x: 11.2, y: 11.6, icon: 60453, name: "Limsa Lominsa Lower Decks" },
+          { x: 9.6, y: 7.8, icon: 60311, name: "The Aftcastle" },
+          { x: 12.9, y: 13.4, icon: 60311, name: "Culinarians' Guild" },
+          { x: 16.5, y: 14.8, icon: 60441, name: "Marauders' Guild" },
         ]
         : [],
       player: {

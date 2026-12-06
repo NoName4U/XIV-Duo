@@ -65,9 +65,26 @@
         <button id="map-zoom-out" class="btn" data-i18n-title="map.zoomOut" title="Zoom out (−)">−</button>
         <button id="map-follow" class="btn" data-i18n-title="map.follow" title="Follow player (on)">◎</button>
         <button id="map-unflag" class="btn hidden" data-i18n-title="map.unflag" title="Remove the map flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h10l-2 3.5L16 11H6"/><path d="m15 15 5 5M20 15l-5 5"/></svg></button>
+        <button id="map-near" class="btn" data-i18n-title="near.title" title="Nearby" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.3"/><circle cx="4.8" cy="12" r="1.3"/><circle cx="4.8" cy="17.5" r="1.3"/></svg></button>
         <button id="map-tp" class="btn" data-i18n-title="tp.open" title="Teleport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 7 9l5 12 5-12z"/><path d="M7 9h10"/></svg></button>
       </div>
       <div id="coords" class="dim">--.--, --.--</div>
+      <!-- Nearby (nearby.js): beside the map when there's room, else a sheet from the list button -->
+      <div id="near" class="hidden">
+        <div class="near-head">
+          <span data-i18n="near.title">Nearby</span>
+          <button type="button" id="near-close" data-i18n-title="tp.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+        </div>
+        <div id="near-chips" role="group">
+          <button type="button" data-f="all" class="on" data-i18n="near.all">All</button>
+          <button type="button" data-f="quest" data-i18n="near.quests">Quests</button>
+          <button type="button" data-f="fate" data-i18n="near.fates">FATEs</button>
+          <button type="button" data-f="aeth" data-i18n="near.aeth">Aetherytes</button>
+        </div>
+        <input id="near-search" type="search" data-i18n-placeholder="near.search" placeholder="Search" autocomplete="off" spellcheck="false">
+        <div id="near-list"></div>
+        <div id="near-status" class="dim" role="status"></div>
+      </div>
     </div>
     <div id="tab-chat" class="tab">
       <div id="chat-wrap">
@@ -215,6 +232,7 @@
 <script src="js/teleport.js"></script>
 <script src="js/duty.js"></script>
 <script src="js/quest.js"></script>
+<script src="js/nearby.js"></script>
 <script src="js/emote.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/app.js"></script>

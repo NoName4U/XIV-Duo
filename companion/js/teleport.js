@@ -24,22 +24,29 @@
   let list = [];
   let busy = false;
 
+  // the plugin reads the list on the game thread when asked: ask, then ask again for the fresh one
+  let loading = null;
+  function fetchList() {
+    if (window.__txDemo) { list = DEMO; return Promise.resolve(list); }
+    if (loading) return loading;
+    const load = () => window.apiFetch("/api/teleports").then((r) => (r.ok ? r.json() : null));
+    loading = load().then((d) => {
+      if (Array.isArray(d) && d.length) list = d;
+      return new Promise((res) => setTimeout(res, 400)).then(load);
+    }).then((d) => {
+      if (Array.isArray(d)) list = d;
+      return list;
+    }).finally(() => { loading = null; });
+    return loading;
+  }
+
   function open() {
     $("tp-sheet").classList.remove("hidden");
     $("tp-search").value = "";
     status("");
-    if (window.__txDemo) { list = DEMO; paint(); return; }
-    if (!list.length) $("tp-list").innerHTML = `<div class="tp-empty dim">${esc(T("tp.loading"))}</div>`;
+    if (!list.length && !window.__txDemo) $("tp-list").innerHTML = `<div class="tp-empty dim">${esc(T("tp.loading"))}</div>`;
     else paint();
-    // the plugin reads the list on the game thread when asked: ask, then ask again for the fresh one
-    const load = () => window.apiFetch("/api/teleports").then((r) => (r.ok ? r.json() : null));
-    load().then((d) => {
-      if (Array.isArray(d) && d.length) { list = d; paint(); }
-      return new Promise((res) => setTimeout(res, 400)).then(load);
-    }).then((d) => {
-      if (Array.isArray(d)) list = d;
-      paint();
-    }).catch(() => { if (!list.length) $("tp-list").innerHTML = `<div class="tp-empty dim">${esc(T("tp.unavailable"))}</div>`; });
+    fetchList().then(paint, () => { if (!list.length) $("tp-list").innerHTML = `<div class="tp-empty dim">${esc(T("tp.unavailable"))}</div>`; });
   }
   function close() { $("tp-sheet").classList.add("hidden"); }
   function status(msg) { $("tp-status").textContent = msg || ""; }
@@ -72,16 +79,18 @@
       `<div class="tp-group"><h4>${esc(title)}</h4>${items.map(([a, i]) => row(a, i)).join("")}</div>`).join("");
   }
 
-  function go(a) {
+  // teleport to a; say(msg) shows how it went (the sheet's status line, or the Nearby list's)
+  function go(a, say) {
+    say = say || ((m, ok) => { status(m); if (ok) setTimeout(close, 700); });
     if (busy) return;
     if (window.haptic) window.haptic(10);
-    if (window.__txDemo) { status(T("tp.sentDemo", { n: a.n })); setTimeout(close, 700); return; }
+    if (window.__txDemo) { say(T("tp.sentDemo", { n: a.n }), true); return; }
     busy = true;
     window.apiFetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "teleport", id: a.id, sub: a.sub | 0 }) })
       .then((r) => r.json())
-      .then((d) => { if (d.ok) { status(T("tp.sent", { n: a.n })); setTimeout(close, 700); } else status(T("ui.chat.error", { msg: d.error || "?" })); })
-      .catch(() => status(T("ui.chat.noBridge")))
+      .then((d) => { if (d.ok) say(T("tp.sent", { n: a.n }), true); else say(T("ui.chat.error", { msg: d.error || "?" })); })
+      .catch(() => say(T("ui.chat.noBridge")))
       .then(() => { busy = false; });
   }
 
@@ -94,4 +103,15 @@
     const b = e.target.closest && e.target.closest(".tp-row");
     if (b) go(list[+b.dataset.i]);
   });
+
+  // for the map's Nearby list: the aetheryte with this name, if you have it unlocked
+  window.Teleport = {
+    load: () => fetchList().catch(() => list),
+    find(name) {
+      const n = norm(name);
+      if (!n) return null;
+      return list.find((a) => norm(a.n) === n) || null;
+    },
+    go,
+  };
 })();

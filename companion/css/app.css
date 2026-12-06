@@ -1626,3 +1626,68 @@ html.wide #panels > #tab-quest.w { display: flex; flex-direction: column; }
 .un-row:hover { background: var(--hover-tint); }
 .un-row-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .un-row-d { flex: none; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ---- Nearby (nearby.js): a sheet over the map; beside it when the Map tab is wide ---- */
+#tab-mapa { container: mapa / size; }
+html.wide #panels > #tab-mapa.w { container-type: size; }
+#map-near.on { background: var(--accent-tint); color: var(--accent-bright); }
+#map-near svg, #near-close svg, .nr-tp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#near {
+  --near-side: 0;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 14; max-height: 62%;
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 8px;
+  background: var(--panel-solid); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: inset 0 1px 0 var(--border), 0 -10px 28px rgba(0, 0, 0, .35);
+}
+#near.hidden { display: none; }
+.near-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; }
+#near-close {
+  width: 30px; height: 30px; padding: 0; border: none; border-radius: var(--pill); display: grid; place-items: center;
+  background: var(--surface-2); color: var(--text-muted); cursor: pointer;
+}
+#near-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#near-chips button {
+  flex: none; min-height: 28px; padding: 0 11px; border: none; border-radius: var(--pill); background: var(--surface-2);
+  color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+#near-chips button.on { background: var(--accent-tint); color: var(--accent-bright); }
+#near-search {
+  flex: none; width: 100%; padding: 7px 12px; border-radius: var(--pill); border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px;
+}
+#near-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; }
+#near-status:empty { display: none; }
+#near-status { font-size: 12px; text-align: center; }
+.near-empty { padding: 14px 4px; text-align: center; font-size: 13px; }
+.nr { display: flex; align-items: center; gap: 4px; border-radius: var(--radius); }
+.nr.flagged { background: var(--accent-tint); }
+.nr-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 6px 4px; border: none; border-radius: var(--radius);
+  background: var(--clear); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.nr-main:hover { background: var(--hover-tint); }
+.nr-ico { flex: none; width: 26px; height: 26px; border-radius: 7px; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; }
+.nr-ico img { width: 24px; height: 24px; object-fit: contain; }
+.nr-ico img.gone { display: none; }
+.nr.msq .nr-ico { box-shadow: inset 0 0 0 1px var(--msq); }
+.nr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.nr-name, .nr-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nr-name { font-size: 13px; font-weight: 600; }
+.nr-sub { font-size: 11px; color: var(--text-muted); }
+.nr.msq .nr-sub { color: var(--msq); }
+.nr-d { flex: none; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.nr-tp {
+  flex: none; width: 32px; height: 32px; padding: 0; border: none; border-radius: var(--pill); display: grid; place-items: center;
+  background: var(--surface-2); color: var(--accent-bright); cursor: pointer; box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+@container mapa (min-aspect-ratio: 7/6) and (min-width: 520px) {
+  #near {
+    --near-side: 1;
+    left: auto; top: 0; width: min(240px, 40%); max-height: none; border-radius: 0;
+    box-shadow: inset 1px 0 0 var(--border);
+  }
+  #near-close { display: none; }
+  .near-side .map-fit { right: min(240px, 40%); }
+  .near-side .map-hud { left: calc((100% - min(240px, 40%)) / 2); }
+  .near-side #coords { right: calc(min(240px, 40%) + 12px); }
+}

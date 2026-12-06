@@ -512,6 +512,7 @@
       if (window.Party) window.Party.update(s);
       if (window.Duty) window.Duty.update(s);
       if (window.Quest) window.Quest.update(s);
+      if (window.Nearby) window.Nearby.update(s);
     },
     setMode(mode) {
       const dot = $("conn-dot");

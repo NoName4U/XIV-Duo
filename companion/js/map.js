@@ -539,7 +539,7 @@
       POI_MEM.set(mapRowId, pois); // memory only, not localStorage
     }
 
-    // Takes the points of interest from the game state (state.pois, already in px2048 matching the player marker).
+    // Takes the points of interest from the game state (state.pois, in map coordinates like the player's).
     // Call it on every new state, after the zone's loadImage, so the game's markers replace
     // the API fallback and another zone's markers never show.
     setPois(pois) {
