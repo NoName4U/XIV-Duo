@@ -22,6 +22,7 @@ Status: **stable** (current version: see [Releases](https://github.com/NoName4U/
 - **Party**: your party with role colours, HP / MP and their buffs and debuffs, and the enmity list while you fight.
 - **Currency**: gil, MGP, Grand Company seals and tomestones, with the weekly cap.
 - **Duty info**: inside a duty, its name, time left and objectives, in the header and at the top of the Party tab.
+- **Emotes**: every emote you've unlocked, by category, with your favourites and recent ones; tap to do it, optionally silent.
 - **Daily / weekly checklist**: roulettes done today, tribe and leve allowances, Wondrous Tails, Custom Deliveries and the tomestone cap, with countdowns to the daily and weekly resets.
 - **Map flag**: a dashed line from you to your flag with the distance in yalms, and a button to remove the flag.
 - **Offline view**: when the game or the PC goes away, the last state stays on screen with an "Offline" badge instead of going blank, and the screen goes live again by itself.
@@ -85,7 +86,8 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Party** | In a duty: its name, time left and objectives. Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
-| **More** | On phones and handhelds, **Checklist**, **Currency** and **Settings** are in the More menu at the end of the tab bar. |
+| **More** | On phones and handhelds, **Emotes**, **Checklist**, **Currency** and **Settings** are in the More menu at the end of the tab bar. |
+| **Emotes** | Tap an emote to do it. **Silent** skips the chat message. Long-press (or right-click) to star it. On a computer, the smiley button in the header opens it. |
 | **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. On a computer, the checklist button in the header opens it. |
 | **Currency** | Gil, MGP, seals and tomestones (with this week's cap). On a computer, the coin button in the header opens it. |
 | **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). In Settings → Computer layout, put the party panel under the hotbar instead of the chat (or both side by side), and move the map to the left. |
@@ -171,6 +173,7 @@ Every `/api/*` route and `/ws` needs the pairing key: header `X-Companion-Key: <
 - `GET /api/state` → game snapshot · `GET /api/actions` → current class's skills · `GET /api/macros` → your macros
 - `WS /ws?key=…` → a snapshot every `broadcastMs`
 - `GET /api/teleports` → your unlocked aetherytes `[{id, sub, n, zone, region, cost, fav}]`
+- `GET /api/emotes` → your unlocked emotes `{emotes: [{id, n, ic, cat, cmd}], cats, fav, recent}`
 - `POST /api/command` → `{type: command|skill|sequence|slot|maincommand|flag|unflag|teleport, ...}` (only these types, only on a tap)
 
 Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images come from the XIVAPI v2 CDN; icons come from the plugin, with XIVAPI as the fallback.

@@ -853,7 +853,7 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
 /* ======================= big screens (PC monitor, tablet landscape) =======================
    One dashboard instead of tabs: header (zone + you + target) on top, then the hotbar and the
    chat on the left and the map on the right, each in its own panel. Settings opens over it. */
-#wide-settings, #wide-cur, #wide-check { display: none; }
+#wide-settings, #wide-cur, #wide-check, #wide-emote { display: none; }
 html.wide #topbar {
   padding: 14px 22px 12px; font-size: 15px; gap: 12px; border: none; background: var(--clear);
 }
@@ -866,12 +866,12 @@ html.wide #topbar #status-bar {
 html.wide #status-bar .panel.strip { flex: none; width: 320px; }
 html.wide #status-bar .bar { height: 16px; }
 html.wide #status-bar .bar b { font-size: 12px; }
-html.wide #wide-settings, html.wide #wide-cur, html.wide #wide-check {
+html.wide #wide-settings, html.wide #wide-cur, html.wide #wide-check, html.wide #wide-emote {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: none;
   border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); cursor: pointer;
 }
-html.wide #wide-settings svg, html.wide #wide-cur svg, html.wide #wide-check svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
-html.wide #wide-settings:hover svg, html.wide #wide-cur:hover svg, html.wide #wide-check:hover svg { stroke: var(--text); }
+html.wide #wide-settings svg, html.wide #wide-cur svg, html.wide #wide-check svg, html.wide #wide-emote svg { width: 18px; height: 18px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
+html.wide #wide-settings:hover svg, html.wide #wide-cur:hover svg, html.wide #wide-check:hover svg, html.wide #wide-emote:hover svg { stroke: var(--text); }
 html.wide #tabs { display: none; }
 html.wide #hb-split { display: none; }
 
@@ -882,8 +882,8 @@ html.wide #panels {
   grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
   grid-template-areas: "hotbar map" "chat map";
 }
-html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check),
-html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check):not(#tab-emote),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check):not(#tab-emote) {
   display: flex; flex-direction: column; height: auto; min-height: 0; min-width: 0; overflow: hidden;
   background: var(--panel); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -974,8 +974,8 @@ html.wide .jg-bar { width: 130px; height: 10px; }
    it, and the status icons beside the names in the header so the header stays one band. */
 html.wide body { background: var(--dash-bg); }
 html.wide #panels { gap: 16px; padding: 2px 20px 20px; }
-html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check),
-html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check) {
+html.wide #panels > .tab:not(#tab-settings):not(#tab-cur):not(#tab-check):not(#tab-emote),
+html.wide #panels > .tab.active:not(#tab-settings):not(#tab-cur):not(#tab-check):not(#tab-emote) {
   background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
 }
 
@@ -1494,3 +1494,57 @@ html.offline #duty-chip, html.offline .xs-cd, html.offline .xs-sec { display:non
 .more-item:hover, .more-item:focus-visible { background: var(--surface-2); outline: none; }
 .more-item.active { color: var(--accent-bright); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner); }
 .more-item .tab-ico { flex: none; }
+
+/* ---- emotes: a phone tab (under More), a card over the dashboard on a computer ---- */
+#tab-emote.active { display: flex; flex-direction: column; }
+#emote-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 14px 0; }
+#emote-wrap h3 { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0 2px; flex: 1; }
+#emote-wrap .cur-head { gap: 10px; }
+.emo-silent { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+#emote-search {
+  -webkit-appearance: none; appearance: none; width: 100%; color: var(--text); font: inherit; font-size: 14px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px;
+}
+#emote-search:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-glow); }
+#emote-cats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; flex: none; }
+#emote-cats::-webkit-scrollbar { display: none; }
+.emo-cat {
+  flex: none; height: 32px; padding: 0 13px; border: none; border-radius: var(--pill); cursor: pointer; font: inherit;
+  font-size: 12.5px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+}
+.emo-cat.active { color: var(--accent-bright); background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--accent); }
+#emote-grid {
+  flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; padding: 2px 0 14px; align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+.emo {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+  min-height: 86px; padding: 10px 4px 8px; border: none; border-radius: var(--radius-lg); cursor: pointer; font: inherit;
+  color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; transition: background .12s, transform .08s;
+}
+.emo:hover { background: var(--surface-3); }
+.emo:active { transform: scale(.96); }
+.emo:focus-visible { outline: none; box-shadow: var(--focus-glow); }
+.emo img, .emo .emo-ph { width: 40px; height: 40px; border-radius: 8px; flex: none; }
+.emo .emo-ph { display: none; place-items: center; font-size: 15px; font-weight: 700; color: var(--text-muted); background: var(--surface-3); }
+.emo-n { font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.emo .emo-star { position: absolute; top: 5px; right: 7px; font-size: 12px; font-style: normal; color: var(--gold, var(--accent)); }
+.emo.sent { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface-3); }
+#emote-status { min-height: 0; font-size: 12px; padding: 0 2px 10px; text-align: center; }
+#emote-status:empty { display: none; }
+.emo-empty { grid-column: 1 / -1; padding: 24px 8px; text-align: center; font-size: 13px; }
+html.wide #panels > #tab-emote { display:none !important; }
+html.wide #panels > #tab-emote.active {
+  display: flex !important; position: absolute; inset: 0; z-index: 40; align-items: center; justify-content: center;
+  padding: 24px; background: var(--backdrop); border-radius: 0; box-shadow: none;
+}
+html.wide #tab-emote.active #emote-wrap {
+  flex: none; width: 100%; max-width: 860px; height: min(680px, 100%); padding: 18px 22px 8px;
+  background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border), var(--raise);
+}
+html.wide #emote-wrap h3 { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text); }
+html.wide .emo { background: var(--surface-2); }
+html.wide #emote-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.emo img.gone { display: none; }
+.emo img.gone + .emo-ph { display: grid; }

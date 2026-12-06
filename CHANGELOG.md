@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.8.0
+
+- **Emotes.** A new Emotes tab shows every emote you've unlocked, with its icon, in the game's categories (General, Special, Expressions), plus your in-game favourites and recent ones. Tap one to do it, the same as typing its command. Turn on **Silent** to do the motion without the chat message. Long-press (or right-click) an emote to star it as a favourite here too. There's a search box. On phones and handhelds it's under **More**; on a computer, the smiley button in the header opens it as a card.
+
 ## v1.7.1
 
 - **Fixed: quest objectives missing from the map.** The in-game map gets your tracked quests' "go here" markers from the game's quest list, which the plugin wasn't reading; it only read the general marker list, and the objective isn't always in there. Both are read now, so the marker (and its search circle) shows where the in-game map shows it. Levequest objectives too.
