@@ -17,6 +17,8 @@
   <span id="conn-dot" class="dot off" title="connection"></span>
   <span id="zone-name" data-i18n="ui.disconnected">disconnected</span>
   <span id="map-name" class="dim"></span>
+  <!-- computer: the layout picker (wide.js fills it) -->
+  <div id="dash-presets" role="group"></div>
   <button type="button" id="off-badge" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5a14 14 0 0 1 19 0M5.5 12a9.5 9.5 0 0 1 13 0M8.6 15.4a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1.3"/><path d="M4 4l16 16"/></svg><span class="ob-t">Offline</span><span class="ob-ago"></span></button>
   <span class="spacer"></span>
   <span id="duty-chip" class="hidden" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span class="dc-name"></span><b class="dc-time"></b></span>
@@ -201,6 +203,8 @@
   </nav>
   <!-- computer: the layout editor's toolbar (wide.js fills it) -->
   <div id="dash-bar" role="toolbar" aria-label="Layout"></div>
+  <!-- computer: a widget's ··· menu (wide.js) -->
+  <div id="w-menu" class="hidden" role="menu"></div>
   <!-- "More": the tabs that don't fit in the bar -->
   <div id="more-menu" class="hidden" role="menu"></div>
 </main>
