@@ -153,7 +153,7 @@ public sealed class StateCollector
                 for (int i = 0; i < ec && i < 400; i++)
                 {
                     var m = evs[i];
-                    CollectEventMarker(ref m, mapId, sf, offX, offY, false, groups, list);
+                    CollectEventMarker(ref m, mapId, sf, offX, offY, false, "", groups, list);
                 }
             }
             catch { }
@@ -764,11 +764,14 @@ public sealed class StateCollector
         if (!q.ShouldRender) return;
         int c = (int)q.MarkerData.Count;
         if (c <= 0 || c > 64) return;
+        // the quest's name lives in this entry (an inline string the game keeps up to date)
+        string label = "";
+        if (q.Label.StringLength > 1 && q.Label.StringLength < 256) label = q.Label.ToString();
         for (int i = 0; i < c; i++)
         {
             var m = q.MarkerData[i];
             if (m.TerritoryTypeId != 0 && m.TerritoryTypeId != territory) continue;
-            CollectEventMarker(ref m, mapId, sf, offX, offY, true, groups, list);
+            CollectEventMarker(ref m, mapId, sf, offX, offY, true, label, groups, list);
         }
     }
 
@@ -777,9 +780,10 @@ public sealed class StateCollector
     /// same DataId: one with the radius (icon 60493, the circle) and one with the icon; they merge into
     /// one marker with both (as Mappy does). MapId 0 = "not said" (duty objectives use it): kept.
     /// A quest objective naming another Map row is for another floor: skipped.
+    /// Only reads values inside the record, never pointers out of it.
     /// </summary>
     private static unsafe void CollectEventMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MapMarkerData m, uint mapId,
-        float sf, float offX, float offY, bool objective,
+        float sf, float offX, float offY, bool objective, string label,
         System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
     {
         if ((m.Flags & 1) != 0) return; // hidden
@@ -790,8 +794,8 @@ public sealed class StateCollector
         if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) return;
         bool circle = m.IconId == 60493 || m.IconId == 0;
         float r = m.Radius > 0f ? 0.02f * m.Radius : 0f; // world units -> map units
-        string label = "";
-        try { if (m.TooltipString != null && m.TooltipString->StringLength > 0) label = m.TooltipString->ToString(); } catch { }
+        // Never read m.TooltipString: it points at a string the game may already have freed (a quest
+        // step changing) and reading freed memory crashes the game; try/catch can't stop that in .NET.
         bool obj = objective || m.ObjectiveId != 0;
         var key = (m.DataId, m.Position);
         if (groups.TryGetValue(key, out var gi))
