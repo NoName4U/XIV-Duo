@@ -6,7 +6,7 @@ A **Final Fantasy XIV** second-screen companion for dual-screen handhelds (made 
 FFXIV + Dalamud plugin (PC)  ──LAN WebSocket/HTTP──▶  web app (browser or Android APK) on the second screen
 ```
 
-> **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork. The original git history is kept, so you can still pull in their updates (see [Keeping up with the original](#keeping-up-with-the-original)).
+> **Based on [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion) by phyro** (MIT license, kept in [LICENSE](LICENSE)). This is a personal fork.
 
 Status: **stable** (current version: see [Releases](https://github.com/NoName4U/XIV-Duo/releases/latest); history in [CHANGELOG.md](CHANGELOG.md)). Built against FFXIV 7.x + Dalamud API 15 on Windows. Game patches can break Dalamud plugins at any time.
 
