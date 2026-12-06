@@ -140,6 +140,19 @@ public sealed unsafe class HotbarReader
             var active = cross->AddonActionBarBase.RaptureHotbarId;
             if (active >= FirstCrossBar && active < FirstCrossBar + CrossBarCount)
                 sb.Append(",\"active\":").Append(active);
+
+            // Expanded Hold Controls: hold LT then press RT ("LR"), or RT then LT ("RL"). While held,
+            // the game says which set and which half it shows: [hotbar id, 1 = left half, "LR"/"RL"].
+            // (The map values are only non-zero while that combination is held.)
+            var lr = cross->ExpandedHoldMapValueLR != 0;
+            if (lr || cross->ExpandedHoldMapValueRL != 0)
+            {
+                bool left = false;
+                var bar = cross->GetExpandedHoldBarTarget(&left);
+                if (bar >= FirstCrossBar && bar < FirstCrossBar + CrossBarCount)
+                    sb.Append(",\"ex\":[").Append(bar).Append(',').Append(left ? 1 : 0)
+                      .Append(lr ? ",\"LR\"]" : ",\"RL\"]");
+            }
         }
 
         sb.Append(",\"wx\":[");
