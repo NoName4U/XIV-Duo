@@ -178,21 +178,6 @@ Every `/api/*` route and `/ws` needs the pairing key: header `X-Companion-Key: <
 
 Map coordinates follow [`xivapi/ffxiv-datamining` MapCoordinates.md](https://github.com/xivapi/ffxiv-datamining/blob/master/docs/MapCoordinates.md). Map images come from the XIVAPI v2 CDN; icons come from the plugin, with XIVAPI as the fallback.
 
-## Changes from the original
-
-- Renamed: plugin `XivDuoBridge`, command `/xivduo`, config `xivduo.json`, Android package `com.xivduo.app`. It can't share a PC with the original plugin.
-- **Pairing key** on every API route and the WebSocket, and the open CORS header removed. Before this, any device on the network, or any web page open in a browser on it, could read game state and send chat or skills.
-- The APK falls back to any non-main display when there's no "presentation" display, for handhelds other than the AYN Thor.
-- The original maintainer's personal deploy scripts were removed.
-
-## Keeping up with the original
-
-```bash
-git remote add upstream https://github.com/PhyroPhyro/thor-xiv-companion.git
-git fetch upstream
-git merge upstream/master   # expect conflicts where files were renamed; Git usually follows the renames
-```
-
 ## Credits
 
 - **phyro**: the original [Thor XIV Companion](https://github.com/PhyroPhyro/thor-xiv-companion)
