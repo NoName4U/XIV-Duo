@@ -143,49 +143,41 @@ public sealed class StateCollector
             // with the radius (icon 60493, the circle) and one with the icon. Group them into one marker
             // carrying the icon and the radius (as Mappy does). MapId 0 = "not said" (duty objectives
             // use it): keep those; a quest objective naming another Map row is for another floor.
+            var groups = new System.Collections.Generic.Dictionary<(ushort, Vector3), int>();
+            var list = new System.Collections.Generic.List<EvMarker>();
+            uint territory = _clientState.TerritoryType;
             try
             {
                 ref var evs = ref agentPtr->EventMarkers;
                 int ec = (int)evs.Count;
-                var groups = new System.Collections.Generic.Dictionary<(ushort, Vector3), int>();
-                var list = new System.Collections.Generic.List<(float x, float y, uint icon, float r, string label, bool obj)>();
                 for (int i = 0; i < ec && i < 400; i++)
                 {
                     var m = evs[i];
-                    if ((m.Flags & 1) != 0) continue; // hidden
-                    if (m.ObjectiveId != 0 && m.MapId != 0 && m.MapId != mapId) continue;
-                    if (m.Position.X == 0f && m.Position.Z == 0f) continue;
-                    float cx = 0.02f * offX + 2048f / sf + 0.02f * m.Position.X + 1f;
-                    float cy = 0.02f * offY + 2048f / sf + 0.02f * m.Position.Z + 1f;
-                    if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) continue;
-                    bool circle = m.IconId == 60493 || m.IconId == 0;
-                    float r = m.Radius > 0f ? 0.02f * m.Radius : 0f; // world units -> map units
-                    string label = "";
-                    try { if (m.TooltipString != null && m.TooltipString->StringLength > 0) label = m.TooltipString->ToString(); } catch { }
-                    var key = (m.DataId, m.Position);
-                    if (groups.TryGetValue(key, out var gi))
-                    {
-                        var g = list[gi];
-                        if (r > g.r) g.r = r;
-                        if (!circle && (g.icon == 0 || g.icon == 60493)) g.icon = m.IconId;
-                        if (g.label.Length == 0) g.label = label;
-                        g.obj |= m.ObjectiveId != 0;
-                        list[gi] = g;
-                    }
-                    else
-                    {
-                        groups[key] = list.Count;
-                        list.Add((cx, cy, circle ? 0u : m.IconId, r, label, m.ObjectiveId != 0));
-                    }
-                }
-                foreach (var g in list)
-                {
-                    if (n >= 200) break;
-                    if (g.icon == 0 && g.r <= 0f) continue; // nothing to draw
-                    AddPoi(sb, ref n, seen, g.x, g.y, g.icon, g.label, g.r, g.obj);
+                    CollectEventMarker(ref m, mapId, sf, offX, offY, false, groups, list);
                 }
             }
             catch { }
+            // Your tracked quests' objectives (what the in-game map points at). Not always in the list
+            // above, so read them from the quest marker table too; duplicates merge by DataId + position.
+            try
+            {
+                var qm = FFXIVClientStructs.FFXIV.Client.Game.UI.Map.Instance();
+                if (qm != null)
+                {
+                    foreach (ref var q in qm->QuestMarkers)
+                        CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list);
+                    foreach (ref var q in qm->LevequestMarkers)
+                        CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list);
+                    CollectQuestMarker(ref qm->ActiveLevequestMarker, territory, mapId, sf, offX, offY, groups, list);
+                }
+            }
+            catch { }
+            foreach (var g in list)
+            {
+                if (n >= 200) break;
+                if (g.Icon == 0 && g.R <= 0f) continue; // nothing to draw
+                AddPoi(sb, ref n, seen, g.X, g.Y, g.Icon, g.Label, g.R, g.Obj);
+            }
 
             // map flag (<flag>)
             try
@@ -763,6 +755,61 @@ public sealed class StateCollector
             EmitBaseMarker(sb, ref markers[i], sf, offX, offY, ref n, seen);
     }
 
+    private struct EvMarker { public float X, Y, R; public uint Icon; public string Label; public bool Obj; }
+
+    private static unsafe void CollectQuestMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MarkerInfo q, uint territory,
+        uint mapId, float sf, float offX, float offY,
+        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
+    {
+        if (!q.ShouldRender) return;
+        int c = (int)q.MarkerData.Count;
+        if (c <= 0 || c > 64) return;
+        for (int i = 0; i < c; i++)
+        {
+            var m = q.MarkerData[i];
+            if (m.TerritoryTypeId != 0 && m.TerritoryTypeId != territory) continue;
+            CollectEventMarker(ref m, mapId, sf, offX, offY, true, groups, list);
+        }
+    }
+
+    /// <summary>
+    /// One record of the game's marker data. A search area is two records at the same spot with the
+    /// same DataId: one with the radius (icon 60493, the circle) and one with the icon; they merge into
+    /// one marker with both (as Mappy does). MapId 0 = "not said" (duty objectives use it): kept.
+    /// A quest objective naming another Map row is for another floor: skipped.
+    /// </summary>
+    private static unsafe void CollectEventMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MapMarkerData m, uint mapId,
+        float sf, float offX, float offY, bool objective,
+        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
+    {
+        if ((m.Flags & 1) != 0) return; // hidden
+        if ((m.ObjectiveId != 0 || objective) && m.MapId != 0 && m.MapId != mapId) return;
+        if (m.Position.X == 0f && m.Position.Z == 0f) return;
+        float cx = 0.02f * offX + 2048f / sf + 0.02f * m.Position.X + 1f;
+        float cy = 0.02f * offY + 2048f / sf + 0.02f * m.Position.Z + 1f;
+        if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) return;
+        bool circle = m.IconId == 60493 || m.IconId == 0;
+        float r = m.Radius > 0f ? 0.02f * m.Radius : 0f; // world units -> map units
+        string label = "";
+        try { if (m.TooltipString != null && m.TooltipString->StringLength > 0) label = m.TooltipString->ToString(); } catch { }
+        bool obj = objective || m.ObjectiveId != 0;
+        var key = (m.DataId, m.Position);
+        if (groups.TryGetValue(key, out var gi))
+        {
+            var g = list[gi];
+            if (r > g.R) g.R = r;
+            if (!circle && (g.Icon == 0 || g.Icon == 60493)) g.Icon = m.IconId;
+            if (g.Label.Length == 0) g.Label = label;
+            g.Obj |= obj;
+            list[gi] = g;
+        }
+        else
+        {
+            groups[key] = list.Count;
+            list.Add(new EvMarker { X = cx, Y = cy, Icon = circle ? 0u : m.IconId, R = r, Label = label, Obj = obj });
+        }
+    }
+
     /// <summary>/xivduo markers: what the game's marker lists hold right now (to check duties).</summary>
     public unsafe System.Collections.Generic.List<string> DescribeMarkers()
     {
@@ -776,7 +823,23 @@ public sealed class StateCollector
             var m = evs[i];
             lines.Add($"ev{i}: icon={m.IconId} obj={m.ObjectiveId} map={m.MapId} data={m.DataId} type={m.MarkerType} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
         }
-        for (int i = 0; i < a->MiniMapMarkerCount && i < 100 && lines.Count < 30; i++)
+        var qm = FFXIVClientStructs.FFXIV.Client.Game.UI.Map.Instance();
+        if (qm != null)
+        {
+            int qi = 0;
+            foreach (ref var q in qm->QuestMarkers)
+            {
+                qi++;
+                int c = (int)q.MarkerData.Count;
+                if (c <= 0 || c > 64) continue;
+                for (int i = 0; i < c && lines.Count < 40; i++)
+                {
+                    var m = q.MarkerData[i];
+                    lines.Add($"quest{qi}.{i}: '{q.Label}' render={q.ShouldRender} icon={m.IconId} obj={m.ObjectiveId} terr={m.TerritoryTypeId} map={m.MapId} data={m.DataId} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
+                }
+            }
+        }
+        for (int i = 0; i < a->MiniMapMarkerCount && i < 100 && lines.Count < 50; i++)
         {
             var mm = a->MiniMapMarkers[i];
             if (mm.MapMarker.IconId == 0) continue;
