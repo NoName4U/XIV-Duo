@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.0.3
+
+- **No more boxes in chat.** The game writes its own icons into chat (the buff / debuff arrows, party numbers and so on) as characters only its own font can draw; on other screens they showed as little boxes. They're left out now, and the high-quality mark shows as "(HQ)". Quest names on the map use the same cleanup.
+
 ## v2.0.2
 
 - **Nearby fits on a computer.** The panel beside the map is wider on a computer, the filter buttons wrap onto a second line instead of running off the edge, and long names get two lines instead of being cut off.

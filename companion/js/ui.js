@@ -408,12 +408,15 @@
       const ch = info(c);
       const tell = (c === 12 || c === 13) && tellTarget(m);
       const head = '<span class="' + ch.cls + '"><span class="ch-tag">[' + ch.name + "]</span> ";
-      const sender = m.sender ? '<span class="ch-sender">' + escapeHtml(m.sender) + ":</span> " : "";
-      return '<div class="line ' + ch.cls + (tell ? " tell-line" : "") + '" data-i="' + i + '">' + head + sender + escapeHtml(m.text) + "</div>";
+      const sender = m.sender ? '<span class="ch-sender">' + escapeHtml(gameText(m.sender)) + ":</span> " : "";
+      return '<div class="line ' + ch.cls + (tell ? " tell-line" : "") + '" data-i="' + i + '">' + head + sender + escapeHtml(gameText(m.text)) + "</div>";
     }).join("") : '<div class="chat-empty dim">' + escapeHtml(T(tabDef(chatTab).tells ? "chat.emptyTells" : "chat.empty")) + "</div>";
     if (nearBottom) box.scrollTop = box.scrollHeight;
   }
 
+  // the game's own icon characters (buff arrows, party numbers, the HQ mark...) are in a private
+  // range no font draws: they'd show as boxes. HQ becomes text; the rest goes.
+  const gameText = (s) => String(s || "").replace(/\uE03C/g, " (HQ)").replace(/[\uE000-\uF8FF]/g, "");
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }

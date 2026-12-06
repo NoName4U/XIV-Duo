@@ -66,8 +66,8 @@ public sealed class ChatWatcher : IDisposable
                 sb.Append('{');
                 sb.Append("\"id\":").Append(id).Append(',');
                 sb.Append("\"channel\":").Append(ch).Append(',');
-                sb.Append("\"sender\":").Append(JsonSerializer.Serialize(message.Sender.TextValue)).Append(',');
-                sb.Append("\"text\":").Append(JsonSerializer.Serialize(message.Message.TextValue)).Append(',');
+                sb.Append("\"sender\":").Append(JsonSerializer.Serialize(GameText.Clean(message.Sender.TextValue))).Append(',');
+                sb.Append("\"text\":").Append(JsonSerializer.Serialize(GameText.Clean(message.Message.TextValue))).Append(',');
                 if (!string.IsNullOrEmpty(player)) sb.Append("\"player\":").Append(JsonSerializer.Serialize(player)).Append(',');
                 if (!string.IsNullOrEmpty(world)) sb.Append("\"world\":").Append(JsonSerializer.Serialize(world)).Append(',');
                 sb.Append("\"stamp\":").Append(message.Timestamp);
