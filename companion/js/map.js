@@ -132,7 +132,23 @@
 
     setLive(list) { this.live = Array.isArray(list) ? list : []; this.dirty = true; }
     setFates(list) { this.fates = Array.isArray(list) ? list : []; this.dirty = true; }
-    setFlag(f) { this.flag = f && typeof f.x === "number" ? { x: f.x, y: f.y } : null; this.dirty = true; }
+    // The flag from the game. Right after a tap here (place / remove) the game takes a moment to
+    // catch up: until it agrees (or 2 s pass) keep what was tapped, so the flag doesn't blink.
+    setFlag(f) {
+      const g = f && typeof f.x === "number" ? { x: f.x, y: f.y } : null;
+      const h = this.flagHold;
+      if (h && performance.now() < h.until) {
+        const agrees = h.want ? g && Math.abs(g.x - h.want.x) < 0.3 && Math.abs(g.y - h.want.y) < 0.3 : !g;
+        if (!agrees) return;
+      }
+      this.flagHold = null;
+      this.gameFlag = g;
+      const same = (a, b) => (!a && !b) || (a && b && a.x === b.x && a.y === b.y);
+      if (same(this.flag, g)) return;
+      this.flag = g;
+      this.dirty = true;
+    }
+    hold(want) { this.flagHold = { until: performance.now() + 2000, want }; }
     setParty(list) { this.party = Array.isArray(list) ? list.filter((m) => m && m.mapCoords) : []; this.dirty = true; }
     setRotation(r) { this.rot = typeof r === "number" ? r : null; this.dirty = true; }
     setCamera(r) { this.cam = typeof r === "number" ? r : null; this.dirty = true; }
@@ -794,7 +810,10 @@
         for (const f of this.fates) this.drawFate(ctx, f, proj, s_eff, W, H, redraw);
         // the game also lists FATEs among its live markers: drawn above already, with progress
         const nearFate = (p) => this.fates.some((f) => Math.abs(f.x - p.x) < 0.8 && Math.abs(f.y - p.y) < 0.8);
-        for (const p of this.live) if (!this.fates.length || !nearFate(p)) drawMarker(p, true);
+        // a flag just removed here: its marker may still be in the game's list for a moment
+        const gone = !this.flag && this.gameFlag ? this.gameFlag : null;
+        const isGone = (p) => gone && Math.abs(p.x - gone.x) < 0.3 && Math.abs(p.y - gone.y) < 0.3;
+        for (const p of this.live) if ((!this.fates.length || !nearFate(p)) && !isGone(p)) drawMarker(p, true);
         this.drawFlagPulse(ctx, proj, W, H);
       }
 
@@ -975,6 +994,8 @@
     // Remove the game's map flag (the HUD button that shows while one is set).
     removeFlag() {
       this.flag = null;
+      this.hold(null);
+      $("map-unflag").classList.add("hidden");
       this.dirty = true;
       if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) { /* noop */ }
       if (window.__txDemo) { window.__demoFlag = { removed: true }; return; }
@@ -1026,6 +1047,8 @@
       this.dirty = true;
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* noop */ }
       this.flag = { x, y };
+      this.hold({ x, y });
+      $("map-unflag").classList.remove("hidden");
       if (window.__txDemo) { window.__demoFlag = { x, y }; return; }
       window.apiFetch("/api/command", {
         method: "POST", headers: { "Content-Type": "application/json" },

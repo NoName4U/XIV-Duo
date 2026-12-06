@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.6.2
+
+- **Fixed: the map flag blinked.** The flag's distance line and the remove-flag button flickered on and off while a flag was set. The plugin was clearing the flag between its twice-a-second map reads; it now keeps it. Placing or removing a flag from the companion also no longer flickers while the game catches up: the app keeps showing what you tapped until the game agrees (up to 2 seconds).
+
 ## v1.6.1
 
 - **A roomier tab bar on phones and handhelds.** The bar is down to five tabs: Hotbar, Map, Chat, Party and **More**. More opens a small menu with Checklist, Currency and Settings, and stays lit while one of them is open. Computers are unchanged (those three are header buttons there).

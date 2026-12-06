@@ -498,7 +498,7 @@
       // the flag: the plugin sends it on its own (older plugins: find its marker among "live")
       const flag = s.flag !== undefined ? s.flag : (s.live || []).find((m) => m.icon === 60561) || null;
       minimap.setFlag(flag);
-      $("map-unflag").classList.toggle("hidden", !flag);
+      $("map-unflag").classList.toggle("hidden", !minimap.flag);
       minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
       $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");

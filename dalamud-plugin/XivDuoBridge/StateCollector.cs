@@ -97,8 +97,7 @@ public sealed class StateCollector
             _poisSent = pois;
             _poisSentAt = nowMs;
         }
-        _flag = null;
-        sb.Append(",\"live\":").Append(BuildLiveMarkersJson());
+        sb.Append(",\"live\":").Append(BuildLiveMarkersJson()); // also sets _flag
         // the map flag on this map (for the line to it and the remove button), or null
         if (_flag is { } fl)
             sb.Append(",\"flag\":{\"x\":").Append(Fmt(fl.X)).Append(",\"y\":").Append(Fmt(fl.Y)).Append('}');
@@ -120,10 +119,13 @@ public sealed class StateCollector
     /// </summary>
     private unsafe string BuildLiveMarkersJson()
     {
-        if (!_clientState.IsLoggedIn) return "[]";
+        if (!_clientState.IsLoggedIn) { _flag = null; return "[]"; }
         var now = Environment.TickCount64;
+        // between refreshes the last list AND the last flag are reused (clearing the flag on every
+        // snapshot made it blink: present on the refresh, null on the cached ones in between)
         if (now - _liveAt < 500) return _liveJson;
         _liveAt = now;
+        _flag = null;
         try
         {
             var agentPtr = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
