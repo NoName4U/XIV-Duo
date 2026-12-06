@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.9.1
+
+- **Fixed: the game could crash with the plugin running.** When reading the map's quest and duty markers, the plugin also read each marker's label. That label is a pointer to text the game sometimes frees first (when a quest step changes), and reading freed memory crashes the whole game. The plugin no longer follows those pointers. Quest markers still get their quest's name, from the quest entry itself; other event markers just have no label.
+
 ## v1.9.0
 
 - **Computer layout: movable widgets.** On a computer (or a tablet held sideways), every panel is now a widget on one screen: hotbar, map, chat, party, emotes, checklist and currency. Nothing is tucked away in pop-ups any more. Click the new layout button in the header (next to Settings) to edit: drag a widget's title to move it, drag its corner to resize it, click × to hide it, and add hidden ones back from the bar at the bottom. A widget turns red where it won't fit. Your layout is saved on that device; **Reset layout** (in the bar, or Settings → Computer layout) goes back to the default: hotbar, chat and emotes on the left, map on the right. If you'd set the old "under the hotbar" or "map side" options, the new layout starts from them.
