@@ -15,16 +15,6 @@ Out of scope: XIVLauncher/Dalamud itself, Final Fantasy XIV, and the network you
 
 Only the latest release receives fixes. Rebuild/redeploy after game patches; Dalamud plugins are version-bound.
 
-## Reporting a vulnerability
-
-Please **do not open a public issue** for security problems. If this fork is public, use GitHub's **Security → Report a vulnerability** (private advisory) on it, including:
-
-- affected version (`/xivduo` prints it),
-- steps to reproduce,
-- impact (e.g. command execution without a tap, data exposure beyond the LAN).
-
-You can expect an initial response within a few days.
-
 ## Design guarantees we try to keep
 
 - The bridge binds to the LAN; do not expose it to the internet.
