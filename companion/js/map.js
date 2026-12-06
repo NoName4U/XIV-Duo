@@ -1143,6 +1143,10 @@
       };
       let press = null; // pending long-press: {timer, x, y}
       const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+      // Settings → Size zooms the page: pointer positions are in screen pixels, the map draws in page
+      // pixels. Turn one into the other (z = 1 at 100 %).
+      const zf = () => (window.TxZoom ? window.TxZoom(c) : 1);
+      const at = (cx, cy) => { const rc = c.getBoundingClientRect(), z = zf(); return [(cx - rc.left) / z, (cy - rc.top) / z]; };
 
       c.addEventListener("touchstart", (e) => {
         cancelPress();
@@ -1150,15 +1154,12 @@
           pinch = true;
           pinchD0 = dist(e.touches[0], e.touches[1]);
           pinchScale = this.scale;
-          const rc = c.getBoundingClientRect();
-          pinchMx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rc.left;
-          pinchMy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rc.top;
+          [pinchMx, pinchMy] = at((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
           goExplore();
         } else {
           panX = e.touches[0].clientX;
           panY = e.touches[0].clientY;
-          const rc = c.getBoundingClientRect();
-          const px = panX - rc.left, py = panY - rc.top;
+          const [px, py] = at(panX, panY);
           press = { x: panX, y: panY, timer: setTimeout(() => { press = null; panX = null; this.placeFlag(px, py); }, 550) };
         }
         e.preventDefault();
@@ -1173,7 +1174,8 @@
           if (press && Math.hypot(t.clientX - press.x, t.clientY - press.y) < 10) { e.preventDefault(); return; }
           cancelPress();
           goExplore();
-          this.pan(t.clientX - panX, t.clientY - panY);
+          const z = zf();
+          this.pan((t.clientX - panX) / z, (t.clientY - panY) / z);
           panX = t.clientX;
           panY = t.clientY;
         }
@@ -1187,7 +1189,8 @@
       // right-click: flag, like the in-game map
       c.addEventListener("contextmenu", (e) => {
         e.preventDefault();
-        this.placeFlag(e.offsetX, e.offsetY);
+        const [x, y] = at(e.clientX, e.clientY);
+        this.placeFlag(x, y);
       });
 
       c.addEventListener("mousedown", (e) => {
@@ -1198,7 +1201,8 @@
       c.addEventListener("mousemove", (e) => {
         if (panX == null) return;
         if (e.clientX !== panX || e.clientY !== panY) goExplore();
-        this.pan(e.clientX - panX, e.clientY - panY);
+        const z = zf();
+        this.pan((e.clientX - panX) / z, (e.clientY - panY) / z);
         panX = e.clientX;
         panY = e.clientY;
       });
@@ -1208,7 +1212,8 @@
       c.addEventListener("wheel", (e) => {
         e.preventDefault();
         const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
-        this.setScale(this.scale * f, e.offsetX, e.offsetY);
+        const [x, y] = at(e.clientX, e.clientY);
+        this.setScale(this.scale * f, x, y);
       }, { passive: false });
     }
   }

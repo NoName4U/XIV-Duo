@@ -11,8 +11,8 @@ body {
   flex-direction: column;
   overflow: hidden;
   user-select: none;
-  height: 100dvh;
-  width: 100vw;
+  height: calc(100dvh / var(--ui-zoom, 1));
+  width: calc(100vw / var(--ui-zoom, 1));
   background: var(--bg-glow), var(--panel-solid);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -1530,3 +1530,24 @@ html.wide.dash-edit #dash-bar {
 /* room for the toolbar under the grid, so it never covers a widget's corner */
 html.wide.dash-edit #panels { padding-bottom: 76px; }
 #dash-msg:empty { display: none; }
+
+/* ======================= notes ======================= */
+#tab-notes.active { display: flex; flex-direction: column; }
+#notes-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 14px 14px; }
+#notes-wrap h3 { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0 2px; }
+#notes-status { font-size: 12px; }
+#notes-text {
+  flex: 1; min-height: 120px; width: 100%; box-sizing: border-box; resize: none; color: var(--text); font: inherit; font-size: 14.5px; line-height: 1.5;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
+  user-select: text; -webkit-user-select: text;
+}
+#notes-text:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-glow); }
+html.wide #panels > #tab-notes.w { display: flex; flex-direction: column; }
+html.wide #notes-wrap { padding: 14px 16px 16px; }
+html.wide #notes-wrap h3 { font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--text); }
+
+/* settings: size slider */
+.set-scale { display: flex; align-items: center; gap: 12px; width: 100%; }
+.set-scale input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+.set-scale output { min-width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.set-scale button { flex: none; }

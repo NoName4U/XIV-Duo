@@ -360,8 +360,9 @@
 
   function placeGhost(ev) {
     if (!pi || !pi.ghost) return;
-    pi.ghost.style.left = ev.clientX + "px";
-    pi.ghost.style.top = ev.clientY + "px";
+    const z = window.TxZoom ? window.TxZoom() : 1; // Settings → Size: screen pixels to page pixels
+    pi.ghost.style.left = ev.clientX / z + "px";
+    pi.ghost.style.top = ev.clientY / z + "px";
   }
 
   function updateDragOver(ev) {

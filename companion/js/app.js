@@ -198,7 +198,8 @@
     });
     // just above the tab bar, on the More side
     const lay = $("layout").getBoundingClientRect(), bar = $("tabs").getBoundingClientRect();
-    moreMenu.style.bottom = Math.round(lay.bottom - bar.top + 6) + "px";
+    const z = window.TxZoom ? window.TxZoom() : 1; // Settings → Size: rects are screen pixels
+    moreMenu.style.bottom = Math.round((lay.bottom - bar.top) / z + 6) + "px";
     moreMenu.classList.remove("hidden");
     moreBtn.setAttribute("aria-expanded", "true");
   }
@@ -247,6 +248,7 @@
       ${row("set-lang", T("set.lang"), "", `<select id="set-lang">` + options(window.I18N ? window.I18N.langs : ["en"], cur, langName))}
       ${row("set-theme", T("set.theme"), "", `<select id="set-theme">` + options(window.TxTheme.list, window.TxTheme.get(), (v) => T("set.theme." + v)))}
       ${row("set-map", T("set.map"), "", `<select id="set-map">` + options(window.TxTheme.maps, window.TxTheme.getMap(), (v) => T("set.map." + v)))}
+      ${row("set-scale", T("set.scale"), T("set.scale.hint"), `<div class="set-scale"><input id="set-scale" type="range" min="0.8" max="1.4" step="0.05" value="${window.TxTheme.getScale()}"><output id="set-scale-val">${Math.round(window.TxTheme.getScale() * 100)}%</output><button type="button" id="set-scale-reset">${T("set.scale.reset")}</button></div>`, true)}
       ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}`;
     const dash = window.TxDash && document.documentElement.classList.contains("wide") ? `
       <div class="set-sub set-note">${T("set.dash.hint")}</div>
@@ -269,6 +271,15 @@
     });
     $("set-theme").addEventListener("change", () => { window.TxTheme.set($("set-theme").value); });
     $("set-map").addEventListener("change", () => { window.TxTheme.setMap($("set-map").value); });
+    // size: the number follows the slider; the page resizes when you let go (resizing under your
+    // finger would move the slider away from it)
+    $("set-scale").addEventListener("input", () => { $("set-scale-val").textContent = Math.round($("set-scale").value * 100) + "%"; });
+    $("set-scale").addEventListener("change", () => window.TxTheme.setScale(parseFloat($("set-scale").value)));
+    $("set-scale-reset").addEventListener("click", () => {
+      window.TxTheme.setScale(1);
+      $("set-scale").value = "1";
+      $("set-scale-val").textContent = "100%";
+    });
     $("set-sts").addEventListener("change", () => {
       localStorage.setItem("statuses", $("set-sts").checked ? "on" : "off");
       if (window.TxStatuses) window.TxStatuses.refresh();

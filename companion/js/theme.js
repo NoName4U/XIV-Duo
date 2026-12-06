@@ -21,6 +21,27 @@
   const getMap = () => (localStorage.getItem(MAP_KEY) === "dark" ? "dark" : "normal");
   const applyMap = (v) => document.documentElement.setAttribute("data-map", v);
 
+  // Size of everything (text, buttons, hotbar): CSS zoom on the page. The body's height and width are
+  // divided by it (app.css, --ui-zoom) so the page still fills the screen exactly.
+  const SCALE_KEY = "uiScale";
+  const getScale = () => { const v = parseFloat(localStorage.getItem(SCALE_KEY)); return v >= 0.8 && v <= 1.4 ? v : 1; };
+  function applyScale(v) {
+    const r = document.documentElement;
+    r.style.zoom = v === 1 ? "" : String(v);
+    r.style.setProperty("--ui-zoom", String(v));
+    window.dispatchEvent(new Event("resize")); // the hotbar and map re-measure
+  }
+
+  // how many screen pixels one page pixel is (Settings → Size), measured, so it's right whatever the
+  // browser does with zoom: pointer positions and rects are in screen pixels, styles in page pixels
+  window.TxZoom = (el) => {
+    el = el || document.body;
+    const w = el && el.offsetWidth;
+    if (!w) return 1;
+    const r = el.getBoundingClientRect().width / w;
+    return r > 0.5 && r < 2 ? r : 1;
+  };
+
   window.TxTheme = {
     list: THEMES,
     get,
@@ -28,7 +49,10 @@
     maps: MAPS,
     getMap,
     setMap(v) { if (MAPS.indexOf(v) < 0) return; localStorage.setItem(MAP_KEY, v); applyMap(v); },
+    getScale,
+    setScale(v) { v = Math.round(Math.max(0.8, Math.min(1.4, v)) * 20) / 20; localStorage.setItem(SCALE_KEY, String(v)); applyScale(v); },
   };
+  applyScale(getScale());
   apply(get());
   applyMap(getMap());
 })();

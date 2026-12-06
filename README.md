@@ -90,8 +90,9 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Emotes** | Tap an emote to do it. **Silent** skips the chat message. Long-press (or right-click) to star it. |
 | **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. |
 | **Currency** | Gil, MGP, seals and tomestones (with this week's cap). |
-| **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist and currency. Click the layout button in the header (or Settings → Computer layout → **Edit layout**) to rearrange them: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. The layout is saved on that device. **Reset layout** goes back to the default. |
-| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, status effects), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
+| **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist, currency and notes. Click the layout button in the header (or Settings → Computer layout → **Edit layout**) to rearrange them: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. The layout is saved on that device. **Reset layout** goes back to the default. |
+| **Notes** | A free-text pad that saves as you type, on that device (and in the backup). Under **More** on phones; a widget on a computer. |
+| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
 
 ## Configuration
 

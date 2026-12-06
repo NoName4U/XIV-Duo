@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.11.0
+
+- **Notes.** A free-text pad for anything you want to keep handy: a rotation reminder, a shopping list, raid times. It saves as you type, on that device, and it's included in the settings backup. On phones and handhelds it's under **More**; on a computer it's a widget you add from the layout editor.
+- **Size slider.** Settings → Appearance → **Size** makes text, buttons, the hotbar and the map bigger or smaller (80–140 %) on that device. **Reset** goes back to 100 %. Long-press flags, map dragging and zooming, and dragging hotbar slots all still land where you touch at any size.
+
 ## v1.10.0
 
 - **Quests you can pick up now show on the map,** like on the in-game map: the quest giver icons for quests you haven't accepted yet, including where the next main scenario quest starts. Before, the companion only showed quests you'd already accepted. They don't get an edge arrow; that stays for your current objective.

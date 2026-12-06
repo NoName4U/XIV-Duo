@@ -29,6 +29,7 @@
     { id: "party", el: "tab-party", t: "tab.party", min: [4, 3], def: [0, 7, 7, 5] },
     { id: "check", el: "tab-check", t: "tab.check", min: [4, 3], def: [7, 7, 6, 5] },
     { id: "cur", el: "tab-cur", t: "tab.cur", min: [4, 2], def: [7, 7, 6, 4] },
+    { id: "notes", el: "tab-notes", t: "tab.notes", min: [3, 2], def: [7, 7, 6, 5] },
   ];
   const DEFAULT_ON = ["hotbar", "map", "chat", "emote"];
   const KEY = "dash.layout.v1";
