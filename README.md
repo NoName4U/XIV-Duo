@@ -160,7 +160,6 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 | `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), desktop dashboard (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
 | `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus, keeps the last state for the offline view |
 | `app/` | The signed APK that ships with each release |
-| `docs/` | Roadmap |
 | `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |
 
 ## Protocol

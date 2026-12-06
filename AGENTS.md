@@ -6,7 +6,7 @@
 
 ## Overview
 
-FFXIV companion for the **second screen of a dual-screen handheld** (originally the AYN Thor; this fork targets the Retroid Pocket Duo) (touch; live data, with an offline view of the last state): a Dalamud plugin (`dalamud-plugin/XivDuoBridge/`) on the PC + a PWA (`companion/`) on the lower screen (WebView via `android-app/` or browser). Architecture/roadmap details: README.md and `docs/ROADMAP.md`.
+FFXIV companion for the **second screen of a dual-screen handheld** (originally the AYN Thor; this fork targets the Retroid Pocket Duo) (touch; live data, with an offline view of the last state): a Dalamud plugin (`dalamud-plugin/XivDuoBridge/`) on the PC + a PWA (`companion/`) on the lower screen (WebView via `android-app/` or browser). Architecture details: README.md; version history: CHANGELOG.md.
 
 **Language policy (2026-11-17): English is the default** for docs, code comments, commit messages and release notes. pt-BR may come back as an extra later.
 
