@@ -153,7 +153,7 @@ public sealed class StateCollector
                 for (int i = 0; i < ec && i < 400; i++)
                 {
                     var m = evs[i];
-                    CollectEventMarker(ref m, mapId, sf, offX, offY, false, "", groups, list);
+                    try { CollectEventMarker(ref m, mapId, sf, offX, offY, false, "", groups, list); } catch { }
                 }
             }
             catch { }
@@ -164,11 +164,12 @@ public sealed class StateCollector
                 var qm = FFXIVClientStructs.FFXIV.Client.Game.UI.Map.Instance();
                 if (qm != null)
                 {
+                    // each entry on its own: one bad entry must not drop the others
                     foreach (ref var q in qm->QuestMarkers)
-                        CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list);
+                        try { CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list); } catch { }
                     foreach (ref var q in qm->LevequestMarkers)
-                        CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list);
-                    CollectQuestMarker(ref qm->ActiveLevequestMarker, territory, mapId, sf, offX, offY, groups, list);
+                        try { CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list); } catch { }
+                    try { CollectQuestMarker(ref qm->ActiveLevequestMarker, territory, mapId, sf, offX, offY, groups, list); } catch { }
                 }
             }
             catch { }
@@ -764,14 +765,11 @@ public sealed class StateCollector
         if (!q.ShouldRender) return;
         int c = (int)q.MarkerData.Count;
         if (c <= 0 || c > 64) return;
-        // the quest's name lives in this entry (an inline string the game keeps up to date)
-        string label = "";
-        if (q.Label.StringLength > 1 && q.Label.StringLength < 256) label = q.Label.ToString();
         for (int i = 0; i < c; i++)
         {
             var m = q.MarkerData[i];
             if (m.TerritoryTypeId != 0 && m.TerritoryTypeId != territory) continue;
-            CollectEventMarker(ref m, mapId, sf, offX, offY, true, label, groups, list);
+            try { CollectEventMarker(ref m, mapId, sf, offX, offY, true, "", groups, list); } catch { }
         }
     }
 
@@ -839,7 +837,7 @@ public sealed class StateCollector
                 for (int i = 0; i < c && lines.Count < 40; i++)
                 {
                     var m = q.MarkerData[i];
-                    lines.Add($"quest{qi}.{i}: '{q.Label}' render={q.ShouldRender} icon={m.IconId} obj={m.ObjectiveId} terr={m.TerritoryTypeId} map={m.MapId} data={m.DataId} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
+                    lines.Add($"quest{qi}.{i}: render={q.ShouldRender} icon={m.IconId} obj={m.ObjectiveId} terr={m.TerritoryTypeId} map={m.MapId} data={m.DataId} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
                 }
             }
         }

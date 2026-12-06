@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.9.2
+
+- **Fixed: quest markers missing from the map again (1.9.1).** To keep the quest's name on its marker, 1.9.1 read it from the game's quest entry. On some entries that name can't be read, and one failure dropped every quest marker. The plugin doesn't read quest names any more; markers show without a label. Each marker is also read on its own now, so one bad entry can't hide the others.
+
 ## v1.9.1
 
 - **Fixed: the game could crash with the plugin running.** When reading the map's quest and duty markers, the plugin also read each marker's label. That label is a pointer to text the game sometimes frees first (when a quest step changes), and reading freed memory crashes the whole game. The plugin no longer follows those pointers. Quest markers still get their quest's name, from the quest entry itself; other event markers just have no label.
