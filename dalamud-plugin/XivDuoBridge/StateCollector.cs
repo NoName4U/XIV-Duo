@@ -170,6 +170,8 @@ public sealed class StateCollector
                     foreach (ref var q in qm->LevequestMarkers)
                         try { CollectQuestMarker(ref q, territory, mapId, sf, offX, offY, groups, list); } catch { }
                     try { CollectQuestMarker(ref qm->ActiveLevequestMarker, territory, mapId, sf, offX, offY, groups, list); } catch { }
+                    // quests you haven't picked up yet, as the in-game map shows them
+                    try { CollectUnacceptedQuests(qm, territory, mapId, sf, offX, offY, groups, list); } catch { }
                 }
             }
             catch { }
@@ -760,17 +762,47 @@ public sealed class StateCollector
 
     private static unsafe void CollectQuestMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MarkerInfo q, uint territory,
         uint mapId, float sf, float offX, float offY,
-        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
+        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list,
+        bool accepted = true)
     {
-        if (!q.ShouldRender) return;
+        if (accepted && !q.ShouldRender) return;
         int c = (int)q.MarkerData.Count;
         if (c <= 0 || c > 64) return;
         for (int i = 0; i < c; i++)
         {
             var m = q.MarkerData[i];
             if (m.TerritoryTypeId != 0 && m.TerritoryTypeId != territory) continue;
-            try { CollectEventMarker(ref m, mapId, sf, offX, offY, true, "", groups, list); } catch { }
+            try { CollectEventMarker(ref m, mapId, sf, offX, offY, accepted, "", groups, list, !accepted); } catch { }
         }
+    }
+
+    /// <summary>
+    /// The quests you could pick up here (the "!" quest givers on the in-game map, the next main
+    /// scenario quest among them): Map.UnacceptedQuestMarkers, a std::list of MarkerInfo. Walked by
+    /// hand (MSVC list: a sentinel head node; each node is Next, Prev, then the value at +0x10) so
+    /// it doesn't depend on the ClientStructs list API. Bounded by the list's size.
+    /// </summary>
+    private static unsafe void CollectUnacceptedQuests(FFXIVClientStructs.FFXIV.Client.Game.UI.Map* qm, uint territory,
+        uint mapId, float sf, float offX, float offY,
+        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
+    {
+        var lst = (byte*)&qm->UnacceptedQuestMarkers;
+        var head = *(byte**)lst;
+        var size = *(ulong*)(lst + 8);
+        if (head == null || size == 0 || size > 1000) return;
+        var node = *(byte**)head;
+        for (ulong i = 0; i < size && node != null && node != head; i++)
+        {
+            var q = (FFXIVClientStructs.FFXIV.Client.Game.UI.MarkerInfo*)(node + 0x10);
+            try { CollectQuestMarker(ref *q, territory, mapId, sf, offX, offY, groups, list, false); } catch { }
+            node = *(byte**)node;
+        }
+    }
+
+    private static unsafe int CountUnacceptedQuests(FFXIVClientStructs.FFXIV.Client.Game.UI.Map* qm)
+    {
+        var lst = (byte*)&qm->UnacceptedQuestMarkers;
+        return *(byte**)lst == null ? 0 : (int)System.Math.Min(*(ulong*)(lst + 8), 100000UL);
     }
 
     /// <summary>
@@ -782,7 +814,8 @@ public sealed class StateCollector
     /// </summary>
     private static unsafe void CollectEventMarker(ref FFXIVClientStructs.FFXIV.Client.Game.UI.MapMarkerData m, uint mapId,
         float sf, float offX, float offY, bool objective, string label,
-        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list)
+        System.Collections.Generic.Dictionary<(ushort, Vector3), int> groups, System.Collections.Generic.List<EvMarker> list,
+        bool offer = false)
     {
         if ((m.Flags & 1) != 0) return; // hidden
         if ((m.ObjectiveId != 0 || objective) && m.MapId != 0 && m.MapId != mapId) return;
@@ -794,7 +827,7 @@ public sealed class StateCollector
         float r = m.Radius > 0f ? 0.02f * m.Radius : 0f; // world units -> map units
         // Never read m.TooltipString: it points at a string the game may already have freed (a quest
         // step changing) and reading freed memory crashes the game; try/catch can't stop that in .NET.
-        bool obj = objective || m.ObjectiveId != 0;
+        bool obj = !offer && (objective || m.ObjectiveId != 0); // a quest on offer isn't where you're headed: no edge arrow
         var key = (m.DataId, m.Position);
         if (groups.TryGetValue(key, out var gi))
         {
@@ -828,6 +861,7 @@ public sealed class StateCollector
         var qm = FFXIVClientStructs.FFXIV.Client.Game.UI.Map.Instance();
         if (qm != null)
         {
+            lines.Add($"unaccepted quests: {CountUnacceptedQuests(qm)}");
             int qi = 0;
             foreach (ref var q in qm->QuestMarkers)
             {
