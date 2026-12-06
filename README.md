@@ -25,9 +25,12 @@ Status: **stable** (current version: see [Releases](https://github.com/NoName4U/
 - **Emotes**: every emote you've unlocked, by category, with your favourites and recent ones; tap to do it, optionally silent.
 - **Daily / weekly checklist**: roulettes done today, tribe and leve allowances, Wondrous Tails, Custom Deliveries and the tomestone cap, with countdowns to the daily and weekly resets.
 - **Map flag**: a dashed line from you to your flag with the distance in yalms, and a button to remove the flag.
+- **Up next**: your next quest step on this map (main scenario first), with its distance and direction; tap to flag it.
+- **Nearby**: everything on this map, nearest first, with filters and search; tap to flag, or teleport to an aetheryte.
 - **Offline view**: when the game or the PC goes away, the last state stays on screen with an "Offline" badge instead of going blank, and the screen goes live again by itself.
 - **Backup**: one file with every setting, your custom hotbars and the checklist, to move to another device.
-- **Fits the screen**: lays itself out for whatever screen it's on: the Duo's bottom screen, the AYN Thor's, a phone, a tablet or a desktop browser.
+- **Fits the screen**: lays itself out for whatever screen it's on: the Duo's bottom screen and the AYN Thor's (tabs in a side rail, the full 32-slot hotbar), a phone, a tablet or a desktop browser.
+- **Themes**: OLED dark (pure black, the default), Crystal and Light, with an optional accent that follows your role.
 - **Split view**: map on the left and hotbar on the right.
 - **Languages**: English, Español and Português (Brasil).
 - **Demo mode**: the full UI with fake data, so you can try it without the game.
@@ -83,16 +86,18 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Hotbar → game** | Your cross hotbar. Tap a slot to press it; long-press for its name. **1–8** shows another set; **Follow game** goes back to the live one. **WXHB** shows or hides the top row; **My bar** switches to your own custom hotbar (🎮 switches back). |
 | **Hotbar → My bar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Long-press (touch) or right-click (mouse) places your map flag; the dashed line shows how far it is, and the flag-with-× button removes it. Quests you can pick up show their quest giver icon, as in game. Quest and duty objectives show with their search area (dashed orange circle); an orange arrow on the edge points to one that's out of view. FATEs: gold ring = progress, with level and time left. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
+| **Up next** | The card under your bars (Hotbar and Map tabs): your next quest step on this map. Tap it to flag it. |
+| **Map → Nearby** | The list button: quests, FATEs, aetherytes and places on this map, nearest first. Tap a row to flag it; the ⬦ on an aetheryte teleports there. Beside the map on the Duo / Thor. |
 | **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Party** | In a duty: its name, time left and objectives. Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
-| **More** | On phones and handhelds, **Emotes**, **Checklist**, **Currency** and **Settings** are in the More menu at the end of the tab bar. |
+| **More** | On phones and handhelds, **Emotes**, **Checklist**, **Currency**, **Notes** and **Settings** are in the More menu at the end of the tab bar (at the bottom of the side rail on the Duo / Thor). |
 | **Emotes** | Tap an emote to do it. **Silent** skips the chat message. Long-press (or right-click) to star it. |
 | **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. |
 | **Currency** | Gil, MGP, seals and tomestones (with this week's cap). |
-| **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist, currency and notes. Click the layout button in the header (or Settings → Computer layout → **Edit layout**) to rearrange them: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. The layout is saved on that device. **Reset layout** goes back to the default. |
+| **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist, currency, notes and Up next. Pick a layout in the header (**Combat**, **Town**, **Gathering**, or **+** for your own). Click the layout button in the header, a widget's **···** menu, or Settings → Computer layout → **Edit layout** to rearrange: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. Each layout is saved on that device; **Reset layout** puts the current one back how it started. |
 | **Notes** | A free-text pad that saves as you type, on that device (and in the backup). Under **More** on phones; a widget on a computer. |
-| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
+| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects, Up next, accent follows role), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
 
 ## Configuration
 
@@ -160,7 +165,7 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 | Path | What it is |
 |---|---|
 | `dalamud-plugin/XivDuoBridge/` | Dalamud plugin (C#): reads game state, runs taps, serves the web app and the WebSocket |
-| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), desktop widget grid and layout editor (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
+| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), Up next (`js/quest.js`), the map's Nearby list (`js/nearby.js`), desktop widget grid, layouts and editor (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
 | `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus, keeps the last state for the offline view |
 | `app/` | The signed APK that ships with each release |
 | `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |

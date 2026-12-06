@@ -175,12 +175,7 @@ html:not([data-tab="hotbar"]):not([data-tab="mapa"]) #status-bar .upnext { displ
 #tabs button.active { border-bottom-color: var(--gold); color: var(--accent-bright); }
 #tabs button:focus-visible { outline: none; box-shadow: var(--focus-glow); }
 
-/* party / chat lists (inside the tabs, scrolling on their own) */
-#party-list { list-style: none; padding: 10px 12px; }
-#party-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-inner); }
-#party-list .pname { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#party-list .bar { width: 45%; }
-#party-list li.offline { opacity: .4; }
+/* chat (inside the tab, scrolling on its own) */
 
 /* Chat tab: scrolling log + send bar (only while active: the id beats .tab.active) */
 #tab-chat.active { display: flex; flex-direction: column; height: 100%; }
@@ -258,7 +253,7 @@ html:not([data-tab="hotbar"]):not([data-tab="mapa"]) #status-bar .upnext { displ
 .hb-ico-img, .hb-drag-img { pointer-events: none; -webkit-touch-callout: none; }
 .hb-slot:active { transform: scale(.94); }
 .hb-slot.editing { border-style: dashed; }
-.hb-grid.editing .hb-slot, .editing .hb-slot { border-color: var(--border-inner); }
+.editing .hb-slot { border-color: var(--border-inner); }
 .hb-slot.ok { border-color: var(--hp); box-shadow: 0 0 0 2px var(--accent), var(--accent-glow); }
 .hb-slot.err { border-color: var(--err); box-shadow: 0 0 10px var(--err); }
 .hb-slot.empty { opacity: .35; }
@@ -916,7 +911,7 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
    chat on the left and the map on the right, each in its own panel. Settings opens over it. */
 #wide-settings, #wide-layout { display: none; }
 html.wide #topbar {
-  padding: 14px 22px 12px; font-size: 15px; gap: 12px; border: none; background: var(--clear);
+  padding: 10px 22px; font-size: 15px; gap: 12px; border: none; background: var(--clear);
 }
 html.wide #zone-name { font-size: 17px; font-weight: 700; white-space: nowrap; min-width: 120px; flex: 0 1 auto; }
 html.wide #map-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -924,7 +919,7 @@ html.wide #topbar .spacer { flex: 1; }
 html.wide #topbar #status-bar {
   flex: none; border: none; padding: 0 8px 0 0; gap: 18px; align-items: center; background: var(--clear);
 }
-html.wide #status-bar .panel.strip { flex: none; width: 320px; }
+html.wide #status-bar .panel.strip { flex: none; }
 html.wide #status-bar .bar { height: 16px; }
 html.wide #status-bar .bar b { font-size: 12px; }
 html.wide #wide-settings, html.wide #wide-layout {
@@ -939,13 +934,13 @@ html.wide #hb-split { display: none; }
 html.wide #panels > .tab:not(#tab-settings),
 html.wide #panels > .tab.active:not(#tab-settings) {
   display: flex; flex-direction: column; height: auto; min-height: 0; min-width: 0; overflow: hidden;
-  background: var(--panel); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
 }
 html.wide #tab-hotbar > #xhb-wrap, html.wide #tab-hotbar > #hotbar-wrap { flex: 1; min-height: 0; }
 html.wide #tab-hotbar.mode-game #hotbar-wrap, html.wide #tab-hotbar.mode-custom #xhb-wrap { display: none; }
 html.wide #tab-chat #chat-wrap { flex: 1; }
-html.wide #tab-mapa { position: relative; padding: 12px; }
-html.wide #tab-mapa .map-fit { inset: 12px; }
+html.wide #tab-mapa { position: relative; padding: 0; }
+html.wide #tab-mapa .map-fit { inset: 0; }
 html.wide #tab-mapa:not(.active) .map-hud { display: flex !important; }
 
 /* settings: a card over the dashboard */
@@ -1026,14 +1021,8 @@ html.wide .jg-bar { width: 130px; height: 10px; }
    it, and the status icons beside the names in the header so the header stays one band. */
 html.wide body { background: var(--dash-bg); }
 html.wide #panels { gap: 16px; padding: 2px 20px 20px; }
-html.wide #panels > .tab:not(#tab-settings),
-html.wide #panels > .tab.active:not(#tab-settings) {
-  background: var(--dash-card); border-radius: 18px; box-shadow: var(--dash-card-shadow);
-}
 
 /* map: edge to edge in its card, buttons and coordinates over it like the game's HUD */
-html.wide #tab-mapa { padding: 0; }
-html.wide #tab-mapa .map-fit { inset: 0; }
 html.wide #map-stack { border-radius: 18px; }
 html.wide #map-stack::after { display: none; }
 html.wide .map-hud { left: auto; right: 14px; bottom: 14px; transform: none; flex-direction: column; gap: 6px; }
@@ -1045,7 +1034,6 @@ html.wide #map-hud .btn {
 html.wide #coords { top: 14px; right: auto; left: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
 /* header: you and your target, each as name + status icons over the bars */
-html.wide #topbar { padding: 10px 22px 10px; }
 html.wide #status-bar .panel.strip {
   width: clamp(200px, 18vw, 320px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 10px;
   grid-template-areas: "head sts" "hp hp" "mp mp";
@@ -1063,7 +1051,6 @@ html.wide .st em {
   position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); padding: 0 2px; border-radius: 3px;
   background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 9px; line-height: 10px; height: 10px;
 }
-html.wide .st em.low { color: var(--gold-bright); }
 html.wide .st em:empty { display: none; }
 
 /* ======================= party panel: party list, enmity, currencies ======================= */
@@ -1130,7 +1117,6 @@ html.wide .st em:empty { display: none; }
   font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0 2px;
 }
 .cur-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 8px; }
-#cur-close { display: none; }
 html.wide #cur-wrap h3 { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text); }
 html.wide #pty-cur { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 #pty-cur { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
@@ -1206,11 +1192,6 @@ html.wide #status-bar .bar.cast { grid-area: cast; }
 .tp-empty { text-align: center; padding: 30px 10px; font-size: 13px; }
 #tp-status { text-align: center; font-size: 12.5px; min-height: 16px; }
 
-#settings-content .set-group {
-  margin: 22px 0 2px; padding-top: 14px; border-top: 1px solid var(--border-inner);
-  font-size: 13px; font-weight: 700; color: var(--text);
-}
-#settings-content .set-hint { margin-top: 8px; font-size: 12px; }
 #tp-search {
   -webkit-appearance: none; appearance: none; color: var(--text); font: inherit; font-size: 14px;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
@@ -1352,7 +1333,7 @@ html.wide #duty-chip .dc-name { display: inline; }
   color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);
 }
 .chk-edit.hidden { display: none; }
-.ov-close, #cur-close { display: none; }
+.ov-close { display: none; }
 .chk-sec { margin-bottom: 14px; }
 .chk-sec h4 {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 8px;
@@ -1532,7 +1513,6 @@ html.wide #panels > .tab.w > * { min-width: 0; }
 /* the widgets that were tabs / cards: fill their box and scroll inside it */
 html.wide #panels > #tab-cur, html.wide #panels > #tab-check, html.wide #panels > #tab-party { overflow-y: auto !important; }
 html.wide #tab-emote #emote-wrap { padding: 14px 16px 0; }
-html.wide #cur-close, html.wide .ov-close { display: none; }
 html.wide #cur-wrap, html.wide #check-wrap { padding: 14px 16px 16px; }
 html.wide #cur-wrap h3, html.wide #check-wrap h3, html.wide #emote-wrap h3, html.wide #pty-wrap h3 { font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--text); }
 @container (min-width: 560px) {

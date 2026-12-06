@@ -38,23 +38,6 @@
   background: linear-gradient(to right, var(--clear), var(--gold), var(--clear));
 }
 
-/* generic list item (party, skills, presets, etc.) */
-.list-item {
-  background: var(--clear);
-  color: var(--text);
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.list-item.selected {
-  background: var(--select-gradient);
-  color: var(--gold-bright);
-}
-.list-item:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
-
 /* divider: 1px, fading at both ends */
 .divider {
   border: none;

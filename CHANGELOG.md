@@ -2,6 +2,28 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.0.0
+
+**Phones**
+- **Up next.** A card under your bars on the Hotbar and Map tabs points to your next quest step on this map: the objective of a quest you have (main scenario first, then the nearest), or else where the next main scenario quest starts. It shows the quest's name, level, how far it is and an arrow toward it. Tap it to put your map flag there. The plugin now sends each quest marker's quest, name and level, taken from the game's data files (never from the marker itself). Settings → Appearance → **Up next** turns it off.
+- **Nearby.** The map's new list button shows what's on this map, nearest first: quests, FATEs (with progress and time left), aetherytes, aethernet and places. Filter by type or search. Tap a row to flag it; aetherytes you've unlocked get a Teleport button.
+- **Accent follows role.** Settings → Appearance can make the accent colour follow your job's role: blue for tanks, green for healers, red for DPS. Only the accent changes, so OLED dark stays pure black.
+
+**Retroid Pocket Duo and AYN Thor (short screens sideways)**
+- The tabs are now a rail down the left side, so the hotbar keeps the full width and height for all 32 slots. Across the top: the zone line, then you, your target and Up next side by side.
+- On the Map tab, Nearby sits beside the map instead of over it.
+
+**Computer**
+- **Layouts.** Combat, Town and Gathering in the header, each remembering its own changes; **+** adds your own (it starts as a copy of the one you're on, and you can delete it from the layout bar). Your current layout carries over as Combat.
+- A slimmer header, and each widget has a **···** menu on its top edge (Hide, Edit layout).
+- **Up next** is also a widget, with the other quest steps on this map listed under it.
+- Fixed: the Settings card's close button didn't show.
+
+**Fixes and tidying**
+- Fixed: the game hotbar could come back too big (overlapping the set tabs) after another tab had been open.
+- Demo mode: map markers in the right place, and the zone no longer flips every second after the first 24 s.
+- Removed code and styles nothing used any more, including the 1.5–1.8 layout options migration.
+
 ## v1.11.0
 
 - **Notes.** A free-text pad for anything you want to keep handy: a rotation reminder, a shopping list, raid times. It saves as you type, on that device, and it's included in the settings backup. On phones and handhelds it's under **More**; on a computer it's a widget you add from the layout editor.

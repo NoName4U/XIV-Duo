@@ -369,7 +369,6 @@
 
   // --- the system keyboard's focus (Android app only; window.DuoNative doesn't exist in a browser) ---
   if (window.DuoNative) {
-    window.__txNative = true;
     function isTextTarget(el) {
       return el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
     }

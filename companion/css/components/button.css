@@ -41,14 +41,3 @@
 .btn-ghost:hover {
   color: var(--text);
 }
-
-/* danger: border only */
-.btn-danger {
-  background: var(--clear);
-  border: 1px solid var(--err);
-  color: var(--err);
-}
-.btn-danger:hover {
-  background: var(--err);
-  color: var(--panel-solid);
-}

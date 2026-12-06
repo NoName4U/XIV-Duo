@@ -202,7 +202,7 @@
     if (!body) return;
     const W = body.clientWidth, H = body.clientHeight;
     sizedN = n;
-    if (!W || !H) return;
+    if (!W || !H) { sizedW = sizedH = 0; return; } // hidden (another tab): fit when it shows again
     sizedW = W; sizedH = H;
     // Each half is two diamonds side by side: 6.3 cells wide (0.3 = gap between the diamonds)
     // and DIAMOND_H cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
