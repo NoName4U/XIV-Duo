@@ -37,6 +37,7 @@ public sealed class BridgeServer : IDisposable
     /// <summary>Optional provider of the current job's actions.</summary>
     public Func<string>? ActionsProvider { get; set; }
     public Func<string>? TeleportsProvider { get; set; }
+    public Func<string>? EmotesProvider { get; set; }
     private readonly BridgeConfig _config;
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
@@ -253,6 +254,14 @@ public sealed class BridgeServer : IDisposable
             if (TeleportsProvider == null) { await WriteResponseAsync(stream, 503, "Unavailable", ct); return; }
             await WriteResponseAsync(stream, 200, "OK", ct, "application/json; charset=utf-8",
                 Encoding.UTF8.GetBytes(TeleportsProvider()));
+            return;
+        }
+
+        if (path == "/api/emotes")
+        {
+            if (EmotesProvider == null) { await WriteResponseAsync(stream, 503, "Unavailable", ct); return; }
+            await WriteResponseAsync(stream, 200, "OK", ct, "application/json; charset=utf-8",
+                Encoding.UTF8.GetBytes(EmotesProvider()));
             return;
         }
 

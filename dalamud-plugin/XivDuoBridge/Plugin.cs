@@ -56,6 +56,9 @@ public sealed class Plugin : IDalamudPlugin
     private volatile string _actionsJson = "{\"type\":\"actions\",\"items\":[]}";
     private volatile bool _actionsRequested;
     private volatile bool _teleportsRequested;
+    private volatile bool _emotesRequested;
+    private string _emotesJson = "{}";
+    private readonly EmoteReader _emotes;
     private string _teleportsJson = "[]";
     private ExtraReader _extra = null!;
     private DutyReader _duty = null!;
@@ -96,6 +99,7 @@ public sealed class Plugin : IDalamudPlugin
         _gauge = new GaugeReader(JobGauges);
         _extra = new ExtraReader(DataManager, ObjectTable, AetheryteList, ClientState);
         _duty = new DutyReader(DataManager, ClientState, GameGui);
+        _emotes = new EmoteReader(DataManager);
         _queue = new CommandQueue(_config, msg => Log.Info("[XivDuoBridge] cmd: " + msg));
         _queue.TargetResolver = _catalog.ResolveTarget;
         _queue.FlagResolver = _collector.MapToWorld;
@@ -105,6 +109,7 @@ public sealed class Plugin : IDalamudPlugin
             MacrosProvider = () => Volatile.Read(ref _macrosJson),
             ActionsProvider = () => { _actionsRequested = true; return _actionsJson; },
             TeleportsProvider = () => { _teleportsRequested = true; return Volatile.Read(ref _teleportsJson); },
+            EmotesProvider = () => { _emotesRequested = true; return Volatile.Read(ref _emotesJson); },
             HotbarsProvider = () => _hotbars.LayoutJson,
             MainMenuProvider = () => { _mainMenu.Requested = true; return _mainMenu.Json; },
             ChatLogProvider = () => _chatWatcher?.HistoryJson() ?? "[]",
@@ -188,6 +193,13 @@ public sealed class Plugin : IDalamudPlugin
         {
             _teleportsRequested = false;
             try { Volatile.Write(ref _teleportsJson, _extra.BuildTeleportsJson()); } catch { }
+        }
+
+        // the emote list (unlocks, favourites): read on the game thread when the app asks
+        if (_emotesRequested)
+        {
+            _emotesRequested = false;
+            try { if (ClientState.IsLoggedIn) Volatile.Write(ref _emotesJson, _emotes.BuildJson()); } catch { }
         }
 
         if (now - _lastMacrosRefresh > 10000)
