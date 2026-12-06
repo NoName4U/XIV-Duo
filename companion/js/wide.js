@@ -1,5 +1,5 @@
 // Big-screen layout (a PC monitor, a tablet in landscape): instead of one tab at a time, the
-// screen is a grid of widgets (hotbar, map, chat, party, emotes, checklist, currency). Each has a
+// screen is a grid of widgets (hotbar, map, chat, party, emotes, checklist, currency, notes, Up next). Each has a
 // place and size on a 24 × 12 grid, saved on this device. "Edit layout" (the header button, or
 // Settings) puts a frame over each widget: drag its title to move it, its corner to resize it,
 // × to hide it; the toolbar at the bottom adds hidden ones back. Settings opens over the grid.
@@ -30,6 +30,7 @@
     { id: "check", el: "tab-check", t: "tab.check", min: [4, 3], def: [7, 7, 6, 5] },
     { id: "cur", el: "tab-cur", t: "tab.cur", min: [4, 2], def: [7, 7, 6, 4] },
     { id: "notes", el: "tab-notes", t: "tab.notes", min: [3, 2], def: [7, 7, 6, 5] },
+    { id: "quest", el: "tab-quest", t: "tab.quest", min: [3, 2], def: [7, 7, 6, 4] },
   ];
   const DEFAULT_ON = ["hotbar", "map", "chat", "emote"];
   const KEY = "dash.layout.v1";

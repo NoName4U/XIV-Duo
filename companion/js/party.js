@@ -140,6 +140,7 @@
 
   let last = null;
   window.Party = {
+    roleOf,
     update(s) {
       last = s;
       if (!s || !s.loggedIn) { $("pty-list").innerHTML = ""; membersKey = ""; renderEnmity([]); renderCurrencies([]); return; }

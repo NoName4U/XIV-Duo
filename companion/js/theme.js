@@ -42,6 +42,12 @@
     return r > 0.5 && r < 2 ? r : 1;
   };
 
+  // "Accent follows role": the accent takes the colour of your job's role (tokens.css); ui.js sets
+  // data-role on <html> from your job
+  const ROLE_KEY = "roleAccent";
+  const getRoleAccent = () => localStorage.getItem(ROLE_KEY) === "1";
+  const applyRoleAccent = (on) => document.documentElement.toggleAttribute("data-role-accent", on);
+
   window.TxTheme = {
     list: THEMES,
     get,
@@ -50,9 +56,12 @@
     getMap,
     setMap(v) { if (MAPS.indexOf(v) < 0) return; localStorage.setItem(MAP_KEY, v); applyMap(v); },
     getScale,
+    getRoleAccent,
+    setRoleAccent(on) { localStorage.setItem(ROLE_KEY, on ? "1" : "0"); applyRoleAccent(!!on); },
     setScale(v) { v = Math.round(Math.max(0.8, Math.min(1.4, v)) * 20) / 20; localStorage.setItem(SCALE_KEY, String(v)); applyScale(v); },
   };
   applyScale(getScale());
   apply(get());
   applyMap(getMap());
+  applyRoleAccent(getRoleAccent());
 })();

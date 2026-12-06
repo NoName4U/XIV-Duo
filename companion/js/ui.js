@@ -35,6 +35,8 @@
     if (!p) return;
     $("self-name").textContent = p.name;
     $("self-job").textContent = p.job || "?";
+    const role = window.Party ? window.Party.roleOf(p) : ""; // "Accent follows role" (tokens.css)
+    if (document.documentElement.dataset.role !== role) document.documentElement.dataset.role = role;
     $("self-level").textContent = T("ui.lv", { n: p.level });
     setBar("self-hp-fill", "self-hp-txt", p.hp, p.maxHp);
     setBar("self-mp-fill", "self-mp-txt", p.mp, p.maxMp);
@@ -502,13 +504,14 @@
       minimap.setParty(s.party);
       const zone = s.zone ? s.zone.name : "—";
       $("zone-name").textContent = s.loggedIn ? zone : T("ui.noCharacter");
-      $("map-name").textContent = s.map ? s.map.name : "";
+      $("map-name").textContent = s.map && s.map.name !== zone ? s.map.name : ""; // only when it says more
       renderPlayer(s.player);
       renderTarget(s.loggedIn ? s.target : null);
       renderChat(s.chat);
       if (window.StartMenu) window.StartMenu.update(s);
       if (window.Party) window.Party.update(s);
       if (window.Duty) window.Duty.update(s);
+      if (window.Quest) window.Quest.update(s);
     },
     setMode(mode) {
       const dot = $("conn-dot");

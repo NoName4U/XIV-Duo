@@ -173,6 +173,7 @@
       document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
       btn.classList.add("active");
       $("tab-" + btn.dataset.tab).classList.add("active");
+      document.documentElement.dataset.tab = btn.dataset.tab; // CSS: Up next shows on Hotbar and Map
       // a tab from the More menu lights up More
       moreBtn.classList.toggle("active", btn.classList.contains("in-more"));
       closeMore();
@@ -196,10 +197,14 @@
       it.addEventListener("click", () => b.click());
       moreMenu.appendChild(it);
     });
-    // just above the tab bar, on the More side
-    const lay = $("layout").getBoundingClientRect(), bar = $("tabs").getBoundingClientRect();
+    // just above the tab bar, on the More side; beside the More button when the tabs are a rail
+    // (short landscape screens: #layout is display: contents there, the menu sits in <body>)
     const z = window.TxZoom ? window.TxZoom() : 1; // Settings → Size: rects are screen pixels
-    moreMenu.style.bottom = Math.round((lay.bottom - bar.top) / z + 6) + "px";
+    const bar = $("tabs").getBoundingClientRect();
+    const rail = getComputedStyle($("tabs")).flexDirection === "column";
+    const box = (rail ? document.body : $("layout")).getBoundingClientRect();
+    const from = rail ? moreBtn.getBoundingClientRect().bottom : bar.top - 6;
+    moreMenu.style.bottom = Math.max(6, Math.round((box.bottom - from) / z)) + "px";
     moreMenu.classList.remove("hidden");
     moreBtn.setAttribute("aria-expanded", "true");
   }
@@ -249,7 +254,9 @@
       ${row("set-theme", T("set.theme"), "", `<select id="set-theme">` + options(window.TxTheme.list, window.TxTheme.get(), (v) => T("set.theme." + v)))}
       ${row("set-map", T("set.map"), "", `<select id="set-map">` + options(window.TxTheme.maps, window.TxTheme.getMap(), (v) => T("set.map." + v)))}
       ${row("set-scale", T("set.scale"), T("set.scale.hint"), `<div class="set-scale"><input id="set-scale" type="range" min="0.8" max="1.4" step="0.05" value="${window.TxTheme.getScale()}"><output id="set-scale-val">${Math.round(window.TxTheme.getScale() * 100)}%</output><button type="button" id="set-scale-reset">${T("set.scale.reset")}</button></div>`, true)}
-      ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}`;
+      ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}
+      ${row("set-upnext", T("set.upnext"), T("set.upnext.hint"), `<input id="set-upnext" ${SWITCH}${localStorage.getItem("upnext") !== "off" ? " checked" : ""}>`)}
+      ${row("set-role", T("set.role"), T("set.role.hint"), `<input id="set-role" ${SWITCH}${window.TxTheme.getRoleAccent() ? " checked" : ""}>`)}`;
     const dash = window.TxDash && document.documentElement.classList.contains("wide") ? `
       <div class="set-sub set-note">${T("set.dash.hint")}</div>
       <div class="set-btns"><button id="set-dash-edit" type="button">${T("dash.edit")}</button><button id="set-dash-reset" type="button">${T("dash.reset")}</button></div>` : "";
@@ -284,6 +291,11 @@
       localStorage.setItem("statuses", $("set-sts").checked ? "on" : "off");
       if (window.TxStatuses) window.TxStatuses.refresh();
     });
+    $("set-upnext").addEventListener("change", () => {
+      localStorage.setItem("upnext", $("set-upnext").checked ? "on" : "off");
+      if (window.Quest) window.Quest.refresh();
+    });
+    $("set-role").addEventListener("change", () => window.TxTheme.setRoleAccent($("set-role").checked));
     if ($("set-dash-edit")) {
       $("set-dash-edit").addEventListener("click", () => window.TxDash.edit(true));
       $("set-dash-reset").addEventListener("click", () => window.TxDash.reset());

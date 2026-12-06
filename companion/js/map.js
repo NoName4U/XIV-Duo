@@ -1083,8 +1083,12 @@
     // Long-press (touch) or right-click (mouse): put the game's map flag there.
     placeFlag(px, py) {
       const at = this.screenToCoord(px, py);
-      if (!at) return;
-      const x = Math.round(at.x * 10) / 10, y = Math.round(at.y * 10) / 10;
+      if (at) this.flagAt(at.x, at.y);
+    }
+
+    // Put the game's map flag on these map coordinates (also used by Up next and Nearby).
+    flagAt(ax, ay) {
+      const x = Math.round(ax * 10) / 10, y = Math.round(ay * 10) / 10;
       this.flagPulse = { x, y, t0: performance.now() };
       this.dirty = true;
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* noop */ }

@@ -93,10 +93,12 @@
         statuses: demoStatuses(t),
       },
       live: [
-        { x: 24.5, y: 18.2, icon: 71221, name: "Quest" },
+        // quests on offer: a side quest and the next main scenario quest
+        { x: 24.5, y: 18.2, icon: 71221, name: "Lost in Limsa", q: 66001, lv: 30, offer: 1 },
+        { x: 18.4, y: 26.0, icon: 71201, name: "The Next Chapter", q: 70001, lv: 90, msq: 1, offer: 1 },
         // the current objective with its search area ("somewhere in here"), and one far away
-        { x: 34.5, y: 31.5, icon: 60490, name: "", r: 2.2, obj: 1 },
-        { x: 4.5, y: 38.2, icon: 71203, name: "", obj: 1 },
+        { x: 34.5, y: 31.5, icon: 60490, name: "Into the Unknown", r: 2.2, obj: 1, q: 70000, lv: 90, msq: 1 },
+        { x: 4.5, y: 38.2, icon: 71203, name: "Ship Shape", obj: 1, q: 66010, lv: 52 },
         // the map flag: long-press / right-click the demo map to move it
         ...(window.__demoFlag && window.__demoFlag.removed ? [] : [Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}, { icon: 60561, name: "" })]),
         // the game also lists FATEs here; the map draws them from "fates" instead

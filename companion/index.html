@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tab="hotbar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -50,6 +50,7 @@
     <div id="target-cast" class="bar cast hidden"><i></i><b><span class="cast-name"></span><span class="cast-left"></span></b></div>
     <div id="target-sts" class="sts"></div>
   </div>
+  <button type="button" id="upnext" class="upnext panel hidden"></button>
 </div>
 
 <main id="layout">
@@ -158,6 +159,15 @@
         <textarea id="notes-text" data-i18n-placeholder="notes.placeholder" placeholder="Anything you want to keep handy: a rotation reminder, a shopping list…" spellcheck="true"></textarea>
       </div>
     </div>
+    <!-- computer only: Up next as a widget (on a phone it's the card under your bars) -->
+    <div id="tab-quest" class="tab">
+      <div id="quest-wrap">
+        <div class="cur-head"><h3 data-i18n="tab.quest">Up next</h3></div>
+        <button type="button" id="upnext-w" class="upnext hidden"></button>
+        <div id="upnext-none" class="dim" data-i18n="up.none">Nothing to do on this map.</div>
+        <div id="upnext-more"></div>
+      </div>
+    </div>
     <div id="tab-settings" class="tab"><div id="settings-content"></div></div>
   </div>
   <nav id="tabs">
@@ -204,6 +214,7 @@
 <script src="js/party.js"></script>
 <script src="js/teleport.js"></script>
 <script src="js/duty.js"></script>
+<script src="js/quest.js"></script>
 <script src="js/emote.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/app.js"></script>

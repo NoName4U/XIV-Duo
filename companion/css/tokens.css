@@ -31,6 +31,7 @@
   --accent-glow: 0 0 14px rgba(110, 198, 245, 0.35);
   --gold: var(--accent);
   --gold-bright: var(--accent-bright);
+  --msq: #f2b84b;                /* main scenario quests (the game's gold meteor) */
   --gp: #e8c96a;                 /* gatherer GP cost (the game shows it yellow) */
 
   /* -- slot cost colours (like the game: MP pink, CP deep pink) --------- */
@@ -171,11 +172,38 @@ html[data-theme="light"] {
   --hp: #43c47f;
   --mp: #5aaaf0;
   --tg: #f07a7a;
+  --msq: #b7791f;
   --err: #d64545;
   --raise: 0 1px 3px rgba(20, 40, 70, 0.14);
   --float: 0 12px 32px rgba(20, 40, 70, 0.18);
   --shadow: rgba(20, 40, 70, 0.25);
 }
+
+/* ==== Role colours (party list, enmity) and "Accent follows role" (Settings, js/theme.js) ====
+   Only the accent changes: surfaces stay as the theme has them, so OLED stays black. */
+:root { --role-tank: #4f7fe0; --role-healer: #49b066; --role-dps: #d0524c; }
+html[data-role-accent][data-role="tank"] {
+  --accent: #7aa2f0; --accent-bright: #c9d9fb; --accent-deep: #4f7fe0;
+  --accent-tint: rgba(79, 127, 224, 0.16); --accent-glow: 0 0 14px rgba(79, 127, 224, 0.4);
+  --focus-glow: 0 0 0 3px rgba(79, 127, 224, 0.4);
+  --select-gradient: linear-gradient(180deg, rgba(79, 127, 224, 0.16), rgba(79, 127, 224, 0.05));
+}
+html[data-role-accent][data-role="healer"] {
+  --accent: #6fcf8a; --accent-bright: #c4efcf; --accent-deep: #3d9656;
+  --accent-tint: rgba(73, 176, 102, 0.16); --accent-glow: 0 0 14px rgba(73, 176, 102, 0.4);
+  --focus-glow: 0 0 0 3px rgba(73, 176, 102, 0.4);
+  --select-gradient: linear-gradient(180deg, rgba(73, 176, 102, 0.16), rgba(73, 176, 102, 0.05));
+}
+html[data-role-accent][data-role="dps"] {
+  --accent: #ec7b74; --accent-bright: #f8cbc8; --accent-deep: #b8423c;
+  --accent-tint: rgba(208, 82, 76, 0.16); --accent-glow: 0 0 14px rgba(208, 82, 76, 0.4);
+  --focus-glow: 0 0 0 3px rgba(208, 82, 76, 0.4);
+  --select-gradient: linear-gradient(180deg, rgba(208, 82, 76, 0.16), rgba(208, 82, 76, 0.05));
+}
+/* on the light theme the accent is also text on white: the deeper tones */
+html[data-theme="light"][data-role-accent][data-role="tank"] { --accent: #3a68c4; --accent-bright: #2b519e; }
+html[data-theme="light"][data-role-accent][data-role="healer"] { --accent: #2f8a48; --accent-bright: #236b37; }
+html[data-theme="light"][data-role-accent][data-role="dps"] { --accent: #bf3f39; --accent-bright: #98302b; }
 
 /* ==== Dark map (html[data-map="dark"], set by js/theme.js) ==== */
 html[data-map="dark"] {
