@@ -1618,6 +1618,8 @@ html.wide #panels > #tab-quest.w { display: flex; flex-direction: column; }
 html.wide #panels > #tab-mapa.w { container-type: size; }
 #map-near.on { background: var(--accent-tint); color: var(--accent-bright); }
 #map-near svg, #near-close svg, .nr-tp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tab-mapa { --near-w: min(240px, 40%); }
+html.wide #tab-mapa { --near-w: clamp(240px, 34%, 320px); }
 #near {
   --near-side: 0;
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 14; max-height: 62%;
@@ -1631,9 +1633,9 @@ html.wide #panels > #tab-mapa.w { container-type: size; }
   width: 30px; height: 30px; padding: 0; border: none; border-radius: var(--pill); display: grid; place-items: center;
   background: var(--surface-2); color: var(--text-muted); cursor: pointer;
 }
-#near-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#near-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
 #near-chips button {
-  flex: none; min-height: 28px; padding: 0 11px; border: none; border-radius: var(--pill); background: var(--surface-2);
+  flex: none; min-height: 28px; padding: 0 10px; border: none; border-radius: var(--pill); background: var(--surface-2);
   color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--border-inner);
 }
 #near-chips button.on { background: var(--accent-tint); color: var(--accent-bright); }
@@ -1641,7 +1643,7 @@ html.wide #panels > #tab-mapa.w { container-type: size; }
   flex: none; width: 100%; padding: 7px 12px; border-radius: var(--pill); border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px;
 }
-#near-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; }
+#near-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding-bottom: 6px; }
 #near-status:empty { display: none; }
 #near-status { font-size: 12px; text-align: center; }
 .near-empty { padding: 14px 4px; text-align: center; font-size: 13px; }
@@ -1657,7 +1659,8 @@ html.wide #panels > #tab-mapa.w { container-type: size; }
 .nr-ico img.gone { display: none; }
 .nr.msq .nr-ico { box-shadow: inset 0 0 0 1px var(--msq); }
 .nr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.nr-name, .nr-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nr-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nr-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .nr-name { font-size: 13px; font-weight: 600; }
 .nr-sub { font-size: 11px; color: var(--text-muted); }
 .nr.msq .nr-sub { color: var(--msq); }
@@ -1669,13 +1672,13 @@ html.wide #panels > #tab-mapa.w { container-type: size; }
 @container mapa (min-aspect-ratio: 7/6) and (min-width: 520px) {
   #near {
     --near-side: 1;
-    left: auto; top: 0; width: min(240px, 40%); max-height: none; border-radius: 0;
+    left: auto; top: 0; width: var(--near-w); max-height: none; border-radius: 0;
     box-shadow: inset 1px 0 0 var(--border);
   }
-  .near-side .map-fit { right: min(240px, 40%); }
-  .near-side .map-hud { left: calc((100% - min(240px, 40%)) / 2); }
-  .near-side #coords { right: calc(min(240px, 40%) + 12px); }
-  html.wide .near-side .map-hud { left: auto; right: calc(min(240px, 40%) + 14px); }
+  .near-side .map-fit { right: var(--near-w); }
+  .near-side .map-hud { left: calc((100% - var(--near-w)) / 2); }
+  .near-side #coords { right: calc(var(--near-w) + 12px); }
+  html.wide .near-side .map-hud { left: auto; right: calc(var(--near-w) + 14px); }
 }
 
 /* ---- computer: layout picker in the header, and each widget's ··· menu ---- */

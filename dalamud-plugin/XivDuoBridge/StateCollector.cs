@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -778,7 +779,8 @@ public sealed class StateCollector
             if (row != null)
             {
                 var r = row.Value;
-                var name = r.Name.ExtractText();
+                // drop the game's private-use glyphs (the quest-type icons some names start with)
+                var name = new string(r.Name.ExtractText().Where(c => c < '\uE000' || c > '\uF8FF').ToArray()).Trim();
                 if (name.Length > 0)
                     info = (r.RowId, name, r.ClassJobLevel.Count > 0 ? r.ClassJobLevel[0] : 0, r.EventIconType.RowId == 3);
             }

@@ -9,6 +9,7 @@
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const OFF_KEY = "upnext";
+  const clean = (s) => String(s || "").replace(/[\uE000-\uF8FF]/g, "").trim(); // the game's icon glyphs
 
   let pick = null; // the marker the cards show
   let others = []; // the rest, listed in the widget
@@ -50,7 +51,7 @@
       : "<b>!</b>";
     return `<span class="un-ico${m.msq ? " msq" : ""}">${icon}</span>` +
       `<span class="un-txt"><span class="un-kick">${esc(kicker(m))}</span>` +
-      `<span class="un-name">${esc(m.name || T("up.unnamed"))}</span>` +
+      `<span class="un-name">${esc(clean(m.name) || T("up.unnamed"))}</span>` +
       `<span class="un-sub">${esc(sub.join(" · "))}</span></span>` +
       (deg == null ? "" : `<svg class="un-dir" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${deg}deg)"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg>`);
   }
@@ -66,13 +67,13 @@
     document.querySelectorAll(".upnext").forEach((el) => {
       el.classList.toggle("hidden", !pick);
       el.innerHTML = html;
-      el.setAttribute("aria-label", pick ? kicker(pick) + ": " + (pick.name || T("up.unnamed")) : "");
+      el.setAttribute("aria-label", pick ? kicker(pick) + ": " + (clean(pick.name) || T("up.unnamed")) : "");
     });
     $("upnext-none").classList.toggle("hidden", !!pick);
     // the widget also lists the other quest steps on this map
     others = list.slice(1, 6);
     $("upnext-more").innerHTML = others.map((m, i) =>
-      `<button type="button" class="un-row" data-i="${i}"><span class="un-row-n">${esc(m.name || T("up.unnamed"))}</span>` +
+      `<button type="button" class="un-row" data-i="${i}"><span class="un-row-n">${esc(clean(m.name) || T("up.unnamed"))}</span>` +
       `<span class="un-row-d">${me(s) ? esc(T("up.yalms", { n: yalms(m, me(s)).toLocaleString() })) : ""}</span></button>`).join("");
   }
 

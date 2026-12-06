@@ -7,6 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const T = (k, v) => (window.I18N ? window.I18N.t(k, v) : k);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clean = (s) => String(s || "").replace(/[\uE000-\uF8FF]/g, "").trim(); // the game's icon glyphs
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const AETHERYTE = [60453, 71001], AETHERNET = [60311, 71021];
   const FLAG_ICON = 60561;
@@ -35,19 +36,19 @@
       const sub = [T(m.msq ? "up.msq" : m.q || m.obj ? "up.quest" : "near.marker")];
       if (m.offer) sub.push(T("near.offer"));
       if (m.lv) sub.push(T("ui.lv", { n: m.lv }));
-      out.push({ kind: "quest", name: m.name, sub: sub.join(" · "), x: m.x, y: m.y, icon: m.icon, msq: !!m.msq });
+      out.push({ kind: "quest", name: clean(m.name), sub: sub.join(" · "), x: m.x, y: m.y, icon: m.icon, msq: !!m.msq });
     }
     for (const f of map.fates || []) {
       if (typeof f.x !== "number") continue;
       const t = f.t > 0 ? Math.floor(f.t / 60) + ":" + String(f.t % 60).padStart(2, "0") : "";
       const sub = ["FATE", f.lv ? T("ui.lv", { n: f.lv }) : "", f.p ? f.p + "%" : "", t].filter(Boolean);
-      out.push({ kind: "fate", name: f.n || "FATE", sub: sub.join(" · "), x: f.x, y: f.y, icon: f.ic });
+      out.push({ kind: "fate", name: clean(f.n) || "FATE", sub: sub.join(" · "), x: f.x, y: f.y, icon: f.ic });
     }
     for (const p of map.pois || []) {
       if (!p.name || typeof p.x !== "number" || p.x > 60) continue; // nameless, or not map coordinates
       const kind = AETHERYTE.indexOf(p.icon) >= 0 ? "aetheryte" : AETHERNET.indexOf(p.icon) >= 0 ? "aethernet" : "place";
       const sub = kind === "place" ? "" : T(kind === "aetheryte" ? "map.label.aetheryte" : "map.label.aethernet");
-      out.push({ kind, name: p.name, sub, x: p.x, y: p.y, icon: p.icon });
+      out.push({ kind, name: clean(p.name), sub, x: p.x, y: p.y, icon: p.icon });
     }
     return out;
   }

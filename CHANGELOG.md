@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.0.2
+
+- **Nearby fits on a computer.** The panel beside the map is wider on a computer, the filter buttons wrap onto a second line instead of running off the edge, and long names get two lines instead of being cut off.
+- Quest names no longer start with a stray box: the game puts a quest-type icon character in front of some names, and that's now left out (in Nearby, Up next and the Up next widget).
+
 ## v2.0.1
 
 - **Fixed: the map's buttons (zoom, follow, remove flag, Nearby, Teleport) disappeared on a computer.** When the map widget was wide enough for the Nearby list to sit beside it, the list covered them. They now sit just left of the list.
