@@ -141,7 +141,7 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(Cmd, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Shows the companion link with its pairing key. '/xivduo newkey' makes a new key (unpairs every device); '/xivduo reload' re-reads the config.",
+            HelpMessage = "Shows the companion link with its pairing key. '/xivduo newkey' makes a new key (unpairs every device); '/xivduo reload' re-reads the config; '/xivduo markers' lists the map markers the game has now.",
         });
         CommandManager.AddHandler(OpenCmd, new CommandInfo(OnOpenCommand)
         {
@@ -273,6 +273,14 @@ public sealed class Plugin : IDalamudPlugin
             _config.RequireKey = fresh.RequireKey;
             if (!string.IsNullOrEmpty(fresh.AccessKey)) _config.AccessKey = fresh.AccessKey;
             ChatGui.Print($"[XivDuoBridge v{PluginVersion}] config reloaded (BroadcastMs={_config.BroadcastMs}, PollMs={_config.PollMs}, chat={_config.ChatEnabled}).");
+            return;
+        }
+
+        if (args.Trim().Equals("markers", StringComparison.OrdinalIgnoreCase))
+        {
+            // diagnostics: the map markers the game has right now (e.g. inside a duty)
+            try { foreach (var line in _collector.DescribeMarkers()) ChatGui.Print("[XIV Duo] " + line); }
+            catch (Exception e) { ChatGui.PrintError("[XIV Duo] markers: " + e.Message); }
             return;
         }
 

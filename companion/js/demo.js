@@ -94,6 +94,9 @@
       },
       live: [
         { x: 24.5, y: 18.2, icon: 71221, name: "Quest" },
+        // the current objective with its search area ("somewhere in here"), and one far away
+        { x: 34.5, y: 31.5, icon: 60490, name: "", r: 2.2, obj: 1 },
+        { x: 4.5, y: 38.2, icon: 71203, name: "", obj: 1 },
         // the map flag: long-press / right-click the demo map to move it
         ...(window.__demoFlag && window.__demoFlag.removed ? [] : [Object.assign({ x: 30.1, y: 26.4 }, window.__demoFlag || {}, { icon: 60561, name: "" })]),
         // the game also lists FATEs here; the map draws them from "fates" instead

@@ -17,6 +17,7 @@
       halo: g("--map-label-halo"), party: g("--map-party") || g("--mp"),
       you: g("--map-you"), youDeep: g("--map-you-deep"), youRing: g("--map-you-ring"), youEdge: g("--map-you-edge"), cone: g("--map-cone"), coneEnd: g("--map-cone-end"), shade: g("--map-cone-shade"), shadeEnd: g("--map-cone-shade-end"), mask: g("--map-mask"), maskClear: g("--map-mask-clear"), youShadow: g("--map-you-shadow"),
       fate: g("--map-fate"), fateTrack: g("--map-fate-track"), fateArea: g("--map-fate-area"), fateEdge: g("--map-fate-edge"), flag: g("--map-flag"),
+      questArea: g("--map-quest-area"), questEdge: g("--map-quest-edge"),
     };
   }
   readColors();
@@ -745,13 +746,29 @@
       // quests, flag, gathering). Drawn with the game's own icon; a simple shape until it loads.
       const proj = (x, y) => [W / 2 + (this.xImg(x) - cx_img) * s_eff, H / 2 + (this.yImg(y) - cy_img) * s_eff];
       const redraw = () => { this.dirty = true; };
+      // search area of a quest / duty objective: "it's somewhere in here"
+      const drawArea = (p) => {
+        const [sx, sy] = proj(p.x, p.y);
+        const rad = Math.max(0, (this.xImg(p.x + p.r) - this.xImg(p.x)) * s_eff);
+        if (rad < 4 || sx < -rad || sx > W + rad || sy < -rad || sy > H + rad) return;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = C.questArea;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = C.questEdge;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
       const drawMarker = (p, isLive) => {
+        if (!p.icon) return; // an area without an icon: the circle is all there is
         const [sx, sy] = proj(p.x, p.y);
         const kind = POI_AETHERYTE_ICONS.has(p.icon) ? "aetheryte"
           : POI_AETHERNET_ICONS.has(p.icon) ? "aethernet"
           : POI_DISTRICT_ICONS.has(p.icon) ? "district" : "default";
         // icon size grows a little with zoom, like the in-game map
-        const size = Math.max(16, Math.min(36, (isLive ? 24 : 20) * (0.9 + 0.22 * (this.scale - 1))));
+        const size = Math.max(p.obj ? 22 : 16, Math.min(36, (p.obj ? 28 : isLive ? 24 : 20) * (0.9 + 0.22 * (this.scale - 1))));
         const r = size / 2;
         if (sx < -size || sx > W + size || sy < -size || sy > H + size) return;
         const img = markerIcon(p.icon, redraw);
@@ -813,7 +830,11 @@
         // a flag just removed here: its marker may still be in the game's list for a moment
         const gone = !this.flag && this.gameFlag ? this.gameFlag : null;
         const isGone = (p) => gone && Math.abs(p.x - gone.x) < 0.3 && Math.abs(p.y - gone.y) < 0.3;
-        for (const p of this.live) if ((!this.fates.length || !nearFate(p)) && !isGone(p)) drawMarker(p, true);
+        const live = this.live.filter((p) => (!this.fates.length || !nearFate(p)) && !isGone(p));
+        for (const p of live) if (p.r > 0) drawArea(p);
+        for (const p of live) drawMarker(p, true);
+        // where to go next when it's off the edge: an arrow on the edge pointing at it, like the minimap's
+        for (const p of live) if (p.obj) this.drawEdgeArrow(ctx, proj(p.x, p.y), W, H);
         this.drawFlagPulse(ctx, proj, W, H);
       }
 
@@ -988,6 +1009,27 @@
         ctx.textBaseline = "middle";
         ctx.fillText(label, mx, my + 0.5);
       }
+      ctx.restore();
+    }
+
+    // An arrow on the edge of the map pointing at an objective that's out of view.
+    drawEdgeArrow(ctx, [px, py], W, H) {
+      const m = 22;
+      if (px >= m && px <= W - m && py >= m && py <= H - m) return;
+      const cx = W / 2, cy = H / 2, dx = px - cx, dy = py - cy;
+      const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+      const ax = cx + dx * k, ay = cy + dy * k, ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(11, 0); ctx.lineTo(-7, -9); ctx.lineTo(-3, 0); ctx.lineTo(-7, 9); ctx.closePath();
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = C.halo;
+      ctx.stroke();
+      ctx.fillStyle = C.questEdge;
+      ctx.fill();
       ctx.restore();
     }
 

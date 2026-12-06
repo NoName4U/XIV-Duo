@@ -138,22 +138,51 @@ public sealed class StateCollector
             float offX = agentPtr->CurrentOffsetX, offY = agentPtr->CurrentOffsetY;
             var mapId = agentPtr->CurrentMapId;
 
-            // quests, FATEs, levequests... (the game's event marker list)
+            // quests, FATEs, levequests, duty objectives... (the game's event marker list).
+            // The game stores a search area as two records at the same spot with the same DataId: one
+            // with the radius (icon 60493, the circle) and one with the icon. Group them into one marker
+            // carrying the icon and the radius (as Mappy does). MapId 0 = "not said" (duty objectives
+            // use it): keep those; a quest objective naming another Map row is for another floor.
             try
             {
                 ref var evs = ref agentPtr->EventMarkers;
                 int ec = (int)evs.Count;
-                for (int i = 0; i < ec && n < 200; i++)
+                var groups = new System.Collections.Generic.Dictionary<(ushort, Vector3), int>();
+                var list = new System.Collections.Generic.List<(float x, float y, uint icon, float r, string label, bool obj)>();
+                for (int i = 0; i < ec && i < 400; i++)
                 {
                     var m = evs[i];
-                    if (m.MapId != mapId || m.IconId == 0) continue;
+                    if ((m.Flags & 1) != 0) continue; // hidden
+                    if (m.ObjectiveId != 0 && m.MapId != 0 && m.MapId != mapId) continue;
                     if (m.Position.X == 0f && m.Position.Z == 0f) continue;
                     float cx = 0.02f * offX + 2048f / sf + 0.02f * m.Position.X + 1f;
                     float cy = 0.02f * offY + 2048f / sf + 0.02f * m.Position.Z + 1f;
                     if (cx < 0f || cx > 200f || cy < 0f || cy > 200f) continue;
+                    bool circle = m.IconId == 60493 || m.IconId == 0;
+                    float r = m.Radius > 0f ? 0.02f * m.Radius : 0f; // world units -> map units
                     string label = "";
                     try { if (m.TooltipString != null && m.TooltipString->StringLength > 0) label = m.TooltipString->ToString(); } catch { }
-                    AddPoi(sb, ref n, seen, cx, cy, m.IconId, label);
+                    var key = (m.DataId, m.Position);
+                    if (groups.TryGetValue(key, out var gi))
+                    {
+                        var g = list[gi];
+                        if (r > g.r) g.r = r;
+                        if (!circle && (g.icon == 0 || g.icon == 60493)) g.icon = m.IconId;
+                        if (g.label.Length == 0) g.label = label;
+                        g.obj |= m.ObjectiveId != 0;
+                        list[gi] = g;
+                    }
+                    else
+                    {
+                        groups[key] = list.Count;
+                        list.Add((cx, cy, circle ? 0u : m.IconId, r, label, m.ObjectiveId != 0));
+                    }
+                }
+                foreach (var g in list)
+                {
+                    if (n >= 200) break;
+                    if (g.icon == 0 && g.r <= 0f) continue; // nothing to draw
+                    AddPoi(sb, ref n, seen, g.x, g.y, g.icon, g.label, g.r, g.obj);
                 }
             }
             catch { }
@@ -734,6 +763,28 @@ public sealed class StateCollector
             EmitBaseMarker(sb, ref markers[i], sf, offX, offY, ref n, seen);
     }
 
+    /// <summary>/xivduo markers: what the game's marker lists hold right now (to check duties).</summary>
+    public unsafe System.Collections.Generic.List<string> DescribeMarkers()
+    {
+        var lines = new System.Collections.Generic.List<string>();
+        var a = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+        if (a == null) { lines.Add("AgentMap not available."); return lines; }
+        ref var evs = ref a->EventMarkers;
+        lines.Add($"map={a->CurrentMapId} territory={a->CurrentTerritoryId} events={evs.Count} minimap={a->MiniMapMarkerCount} temp={a->TempMapMarkerCount}");
+        for (int i = 0; i < (int)evs.Count && i < 15; i++)
+        {
+            var m = evs[i];
+            lines.Add($"ev{i}: icon={m.IconId} obj={m.ObjectiveId} map={m.MapId} data={m.DataId} type={m.MarkerType} r={m.Radius:0.#} flags={m.Flags} pos=({m.Position.X:0},{m.Position.Z:0})");
+        }
+        for (int i = 0; i < a->MiniMapMarkerCount && i < 100 && lines.Count < 30; i++)
+        {
+            var mm = a->MiniMapMarkers[i];
+            if (mm.MapMarker.IconId == 0) continue;
+            lines.Add($"mini{i}: icon={mm.MapMarker.IconId} type={mm.DataType} key={mm.DataKey} xy=({mm.MapMarker.X},{mm.MapMarker.Y})");
+        }
+        return lines;
+    }
+
     private static void EmitBaseMarker(System.Text.StringBuilder sb,
         ref FFXIVClientStructs.FFXIV.Client.UI.Agent.MapMarkerBase m,
         float sf, float offX, float offY, ref int n, System.Collections.Generic.HashSet<string> seen)
@@ -748,7 +799,8 @@ public sealed class StateCollector
     }
 
     private static void AddPoi(System.Text.StringBuilder sb, ref int n,
-        System.Collections.Generic.HashSet<string> seen, float cx, float cy, uint icon, string name)
+        System.Collections.Generic.HashSet<string> seen, float cx, float cy, uint icon, string name,
+        float radius = 0f, bool objective = false)
     {
         var key = icon.ToString() + ":" + System.Math.Round(cx, 1) + ":" + System.Math.Round(cy, 1);
         if (!seen.Add(key)) return;
@@ -756,7 +808,9 @@ public sealed class StateCollector
         sb.Append('{')
           .Append("\"x\":").Append(Fmt(cx)).Append(",\"y\":").Append(Fmt(cy))
           .Append(",\"icon\":").Append(icon)
-          .Append(",\"name\":").Append(System.Text.Json.JsonSerializer.Serialize(name ?? ""))
-          .Append('}');
+          .Append(",\"name\":").Append(System.Text.Json.JsonSerializer.Serialize(name ?? ""));
+        if (radius > 0f) sb.Append(",\"r\":").Append(Fmt(radius)); // search area, in map units
+        if (objective) sb.Append(",\"obj\":1");                    // the current quest / duty objective
+        sb.Append('}');
     }
 }

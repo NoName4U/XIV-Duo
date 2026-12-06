@@ -94,6 +94,8 @@
   --map-fate-track: rgba(20, 16, 8, 0.55);
   --map-fate-area: rgba(242, 181, 68, 0.13);
   --map-fate-edge: rgba(242, 181, 68, 0.55);
+  --map-quest-area: rgba(255, 138, 61, 0.16);  /* quest / duty search area */
+  --map-quest-edge: rgba(255, 138, 61, 0.7);
   --map-flag: #ff5a4a;                       /* pulse when you place a flag */
   --map-empty: rgba(216, 227, 243, 0.35);
   --map-offline: rgba(110, 198, 245, 0.45);
