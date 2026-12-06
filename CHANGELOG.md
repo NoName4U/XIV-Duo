@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.1.1
+
+- **Expanded Hold Controls, second try.** 2.1.0 only read the LT→RT / RT→LT bar from one place in the game, which wasn't filled in on some setups. The plugin now also reads the controller state together with your Expanded Hold Controls setting (the PvP one in PvP).
+- New `/xivduo xhb`: for 8 seconds it prints what the cross hotbar reports in chat while you hold the triggers, to help track down hotbar problems.
+
 ## v2.1.0
 
 - **Expanded Hold Controls on the game hotbar.** Like in game, holding LT then RT (or RT then LT) now brings up that extra bar on the companion too: while you hold the combination, the half for the trigger you pressed first is swapped for the set you picked in Character Configuration → Hotbar Settings → Expanded Hold Controls, labelled **LT→RT** / **RT→LT** and lit up. Tapping its slots works like any other slot. It goes back as soon as you let go.

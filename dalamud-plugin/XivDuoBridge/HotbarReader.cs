@@ -141,18 +141,7 @@ public sealed unsafe class HotbarReader
             if (active >= FirstCrossBar && active < FirstCrossBar + CrossBarCount)
                 sb.Append(",\"active\":").Append(active);
 
-            // Expanded Hold Controls: hold LT then press RT ("LR"), or RT then LT ("RL"). While held,
-            // the game says which set and which half it shows: [hotbar id, 1 = left half, "LR"/"RL"].
-            // (The map values are only non-zero while that combination is held.)
-            var lr = cross->ExpandedHoldMapValueLR != 0;
-            if (lr || cross->ExpandedHoldMapValueRL != 0)
-            {
-                bool left = false;
-                var bar = cross->GetExpandedHoldBarTarget(&left);
-                if (bar >= FirstCrossBar && bar < FirstCrossBar + CrossBarCount)
-                    sb.Append(",\"ex\":[").Append(bar).Append(',').Append(left ? 1 : 0)
-                      .Append(lr ? ",\"LR\"]" : ",\"RL\"]");
-            }
+            try { AppendExpandedHold(sb, module, cross); } catch { /* never lose the rest of the hotbar state */ }
         }
 
         sb.Append(",\"wx\":[");
@@ -197,6 +186,60 @@ public sealed unsafe class HotbarReader
             }
         }
         sb.Append("}}");
+    }
+
+    // Expanded Hold Controls: hold LT then press RT ("LR"), or RT then LT ("RL"). While it's held the
+    // game shows one half of the set picked in Character Configuration. Sent as
+    // [hotbar id, 1 = left half, "LR"/"RL"]. Two sources, the first that answers wins: the cross
+    // bar's own record of what it shows, else the controller-state flags plus that setting.
+    private void AppendExpandedHold(StringBuilder sb, RaptureHotbarModule* module, AddonActionCross* cross)
+    {
+        var flags = (int)module->CrossHotbarFlags;
+        uint mapLR = cross->ExpandedHoldMapValueLR, mapRL = cross->ExpandedHoldMapValueRL;
+        var isLR = mapLR != 0 || (mapRL == 0 && (flags & (1 << 8)) != 0);
+        var isRL = !isLR && (mapRL != 0 || (flags & (1 << 9)) != 0);
+        Diagnose(flags, mapLR, mapRL);
+        if (!isLR && !isRL) return;
+        var map = isLR ? (mapLR != 0 ? mapLR : Setting(true)) : (mapRL != 0 ? mapRL : Setting(false));
+        if (map < 1 || map > 20) return;
+        bool left = false;
+        var bar = cross->GetAdjustedBarTarget(map, &left);
+        if (bar < FirstCrossBar || bar >= FirstCrossBar + CrossBarCount) return;
+        sb.Append(",\"ex\":[").Append(bar).Append(',').Append(left ? 1 : 0).Append(isLR ? ",\"LR\"]" : ",\"RL\"]");
+    }
+
+    // the Expanded Hold Controls setting (1-20) for LT→RT (left) or RT→LT (right), PvP has its own
+    private static readonly int[] _optIndex = { -2, -2, -2, -2 };
+    private static uint Setting(bool lr)
+    {
+        var cm = ConfigModule.Instance();
+        if (cm == null) return 0;
+        var pvp = Plugin.ClientState.IsPvP;
+        var slot = (lr ? 0 : 1) + (pvp ? 2 : 0);
+        if (_optIndex[slot] == -2)
+        {
+            var want = pvp ? (lr ? ConfigOption.HotbarCrossAdvancedSettingLeftPvp : ConfigOption.HotbarCrossAdvancedSettingRightPvp)
+                           : (lr ? ConfigOption.HotbarCrossAdvancedSettingLeft : ConfigOption.HotbarCrossAdvancedSettingRight);
+            _optIndex[slot] = -1;
+            var opts = cm->Options;
+            for (var i = 0; i < opts.Length; i++)
+                if (opts[i].OptionId == want) { _optIndex[slot] = i; break; }
+        }
+        return _optIndex[slot] < 0 ? 0u : (uint)cm->GetValueByIndex(_optIndex[slot], 0);
+    }
+
+    // "/xivduo xhb": for 8 s, print what the game reports whenever it changes (hold the triggers then)
+    private long _diagUntil;
+    private string _diagLast = "";
+    public void StartDiagnostics() { _diagUntil = Environment.TickCount64 + 8000; _diagLast = ""; }
+    private void Diagnose(int flags, uint mapLR, uint mapRL)
+    {
+        if (_diagUntil == 0) return;
+        if (Environment.TickCount64 > _diagUntil) { _diagUntil = 0; Plugin.ChatGui.Print("[XIV Duo] xhb: done"); return; }
+        var line = $"flags=0x{flags:X4} mapLR={mapLR} mapRL={mapRL} setLR={Setting(true)} setRL={Setting(false)}";
+        if (line == _diagLast) return;
+        _diagLast = line;
+        Plugin.ChatGui.Print("[XIV Duo] xhb: " + line);
     }
 
     private void AppendWxhb(StringBuilder sb, string addonName)
