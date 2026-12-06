@@ -205,8 +205,8 @@
     if (!W || !H) { sizedW = sizedH = 0; return; } // hidden (another tab): fit when it shows again
     sizedW = W; sizedH = H;
     // Each half is two diamonds side by side: 6.3 cells wide (0.3 = gap between the diamonds)
-    // and DIAMOND_H cells tall plus its label. Try 1 and 2 columns of halves; keep the bigger slots.
-    const colGap = 14, rowGap = 4, label = 14;
+    // and DIAMOND_H cells tall. Try 1 and 2 columns of halves; keep the bigger slots.
+    const colGap = 14, rowGap = 4, label = 0; // the label sits in the diamond's empty top-left corner
     let best = null;
     [2, 1].forEach((cols) => {
       if (n === 1 && cols === 2) return;

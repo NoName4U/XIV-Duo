@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.0.1
+
+- **Fixed: the map's buttons (zoom, follow, remove flag, Nearby, Teleport) disappeared on a computer.** When the map widget was wide enough for the Nearby list to sit beside it, the list covered them. They now sit just left of the list.
+- **Hide Nearby anywhere.** The Nearby panel beside the map now has a × too (the list button brings it back), and Settings → Appearance → **Nearby beside the map** turns the side panel off for good, so it only opens from the list button.
+- **Bigger controller hotbar on phones.** The LT×2 / RT×2 / LT / RT labels now sit in the empty corner of each diamond instead of on their own rows, the 1–8 set row is slimmer on short screens, and the Up next card is more compact on upright phones. The slots come out about 20 % bigger, upright and sideways.
+
 ## v2.0.0
 
 **Phones**

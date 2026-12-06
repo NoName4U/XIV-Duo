@@ -17,7 +17,9 @@
   let rows = [];
   let lastKey = "";
 
-  const side = () => getComputedStyle(panel).getPropertyValue("--near-side").trim() === "1";
+  // beside the map when the Map tab has room for it, unless Settings says never
+  const side = () => localStorage.getItem("nearby.side") !== "off" &&
+    getComputedStyle(panel).getPropertyValue("--near-side").trim() === "1";
   const shown = () => {
     const st = localStorage.getItem(KEY);
     return side() ? st !== "closed" : st === "open";
@@ -128,5 +130,5 @@
   }
   if (window.I18N) window.I18N.onChange(() => { lastKey = ""; paint(); });
 
-  window.Nearby = { update: paint };
+  window.Nearby = { update: paint, refresh: apply };
 })();

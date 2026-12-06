@@ -256,6 +256,7 @@
       ${row("set-scale", T("set.scale"), T("set.scale.hint"), `<div class="set-scale"><input id="set-scale" type="range" min="0.8" max="1.4" step="0.05" value="${window.TxTheme.getScale()}"><output id="set-scale-val">${Math.round(window.TxTheme.getScale() * 100)}%</output><button type="button" id="set-scale-reset">${T("set.scale.reset")}</button></div>`, true)}
       ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}
       ${row("set-upnext", T("set.upnext"), T("set.upnext.hint"), `<input id="set-upnext" ${SWITCH}${localStorage.getItem("upnext") !== "off" ? " checked" : ""}>`)}
+      ${row("set-nearby", T("set.nearby"), T("set.nearby.hint"), `<input id="set-nearby" ${SWITCH}${localStorage.getItem("nearby.side") !== "off" ? " checked" : ""}>`)}
       ${row("set-role", T("set.role"), T("set.role.hint"), `<input id="set-role" ${SWITCH}${window.TxTheme.getRoleAccent() ? " checked" : ""}>`)}`;
     const dash = window.TxDash && document.documentElement.classList.contains("wide") ? `
       <div class="set-sub set-note">${T("set.dash.hint")}</div>
@@ -294,6 +295,10 @@
     $("set-upnext").addEventListener("change", () => {
       localStorage.setItem("upnext", $("set-upnext").checked ? "on" : "off");
       if (window.Quest) window.Quest.refresh();
+    });
+    $("set-nearby").addEventListener("change", () => {
+      localStorage.setItem("nearby.side", $("set-nearby").checked ? "on" : "off");
+      if (window.Nearby) window.Nearby.refresh();
     });
     $("set-role").addEventListener("change", () => window.TxTheme.setRoleAccent($("set-role").checked));
     if ($("set-dash-edit")) {

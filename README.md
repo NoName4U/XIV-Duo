@@ -87,7 +87,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Hotbar → My bar** | Tap to run. ✏️ edits: drag to move or swap, long-press for tooltips. ⚙️ has grid presets, the job chip and JSON export/import. ◫ toggles split view. |
 | **Map** | Zone map, your position, zoom +/− and pan. ◎ cycles auto-frame → follow → explore. Long-press (touch) or right-click (mouse) places your map flag; the dashed line shows how far it is, and the flag-with-× button removes it. Quests you can pick up show their quest giver icon, as in game. Quest and duty objectives show with their search area (dashed orange circle); an orange arrow on the edge points to one that's out of view. FATEs: gold ring = progress, with level and time left. Cyan diamond = aetheryte, gold = aethernet, triangle = district, dots = shops, quests and gates. |
 | **Up next** | The card under your bars (Hotbar and Map tabs): your next quest step on this map. Tap it to flag it. |
-| **Map → Nearby** | The list button: quests, FATEs, aetherytes and places on this map, nearest first. Tap a row to flag it; the ⬦ on an aetheryte teleports there. Beside the map on the Duo / Thor. |
+| **Map → Nearby** | The list button: quests, FATEs, aetherytes and places on this map, nearest first. Tap a row to flag it; the ⬦ on an aetheryte teleports there. Beside the map when there's room (Duo / Thor, a wide map widget); × hides it, or turn that off in Settings. |
 | **Map → Teleport** | The ⬦ button lists your unlocked aetherytes: favourites first, then by region, with the gil cost and a search box. Tap one to teleport. |
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Party** | In a duty: its name, time left and objectives. Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
@@ -97,7 +97,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Currency** | Gil, MGP, seals and tomestones (with this week's cap). |
 | **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist, currency, notes and Up next. Pick a layout in the header (**Combat**, **Town**, **Gathering**, or **+** for your own). Click the layout button in the header, a widget's **···** menu, or Settings → Computer layout → **Edit layout** to rearrange: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. Each layout is saved on that device; **Reset layout** puts the current one back how it started. |
 | **Notes** | A free-text pad that saves as you type, on that device (and in the backup). Under **More** on phones; a widget on a computer. |
-| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects, Up next, accent follows role), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
+| **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects, Up next, Nearby beside the map, accent follows role), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
 
 ## Configuration
 

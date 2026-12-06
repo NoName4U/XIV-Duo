@@ -501,9 +501,13 @@ body.split #xhb-wrap { flex: 1 1 50%; order: 2; padding: 6px; min-width: 0; over
   flex: 1; min-height: 0; display: grid; gap: 10px;
   justify-content: center; align-content: center;
 }
-.xhb-half { display: flex; flex-direction: column; align-items: center; transition: background .15s; border-radius: var(--radius-lg); padding: 0 4px 2px; }
+.xhb-half { position: relative; display: flex; flex-direction: column; align-items: center; transition: background .15s; border-radius: var(--radius-lg); padding: 2px 4px; }
 .xhb-half.held { background: var(--select-gradient); box-shadow: inset 0 0 0 1px var(--accent-tint); }
-.xhb-label { height: 14px; line-height: 14px; font-size: 9.5px; font-weight: 700; letter-spacing: .16em; color: var(--text-faint); }
+/* "LT×2" etc. in the empty corner above the left slot, so the labels cost no height */
+.xhb-label {
+  position: absolute; top: 2px; left: 4px; width: var(--cell); height: calc(var(--cell) * 0.55); display: flex; align-items: center; justify-content: center;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-faint); white-space: nowrap; pointer-events: none;
+}
 .xhb-half.held .xhb-label { color: var(--accent); }
 .xhb-diamonds { display: flex; gap: calc(var(--cell) * 0.3); }
 .xhb-diamond { position: relative; width: calc(var(--cell) * 3); height: calc(var(--cell) * 2.1); }
@@ -694,6 +698,8 @@ html[data-map="dark"] #map-base { filter: var(--map-dark-filter); }
   .tab-ico { width: 17px; height: 17px; }
   #status-bar { padding: 6px 12px; }
   #xhb-wrap { padding-top: 4px; gap: 4px; }
+  .xhb-set, .xhb-pill { height: 28px; font-size: 13px; }
+  #xhb-sets { padding: 2px; }
   #topbar { padding-top: 3px; padding-bottom: 3px; }
   #status-bar .panel.strip { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; column-gap: 6px; }
   #status-bar #target.panel.strip { grid-template-columns: auto 1fr; }
@@ -1666,10 +1672,10 @@ html.wide #panels > #tab-mapa.w { container-type: size; }
     left: auto; top: 0; width: min(240px, 40%); max-height: none; border-radius: 0;
     box-shadow: inset 1px 0 0 var(--border);
   }
-  #near-close { display: none; }
   .near-side .map-fit { right: min(240px, 40%); }
   .near-side .map-hud { left: calc((100% - min(240px, 40%)) / 2); }
   .near-side #coords { right: calc(min(240px, 40%) + 12px); }
+  html.wide .near-side .map-hud { left: auto; right: calc(min(240px, 40%) + 14px); }
 }
 
 /* ---- computer: layout picker in the header, and each widget's ··· menu ---- */
@@ -1704,3 +1710,14 @@ html.wide.dash-edit #panels > .tab.w > .w-more { display: none; }
   font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
 }
 #w-menu button:hover { background: var(--hover-tint); }
+
+/* phones upright: a slimmer Up next card (the slots get the height) */
+@media (max-width: 600px) and (min-height: 701px) {
+  #status-bar .upnext { min-height: 0; padding: 4px 10px 4px 4px; gap: 9px; }
+  .un-ico { width: 30px; height: 30px; font-size: 15px; }
+  .un-ico img { width: 26px; height: 26px; }
+  .un-kick { display: none; }
+  .un-ico.msq + .un-txt .un-name { color: var(--msq); }
+  .un-name { font-size: 13.5px; }
+  .un-sub { font-size: 11.5px; }
+}
