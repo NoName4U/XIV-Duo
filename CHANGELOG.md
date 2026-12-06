@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v1.9.0
+
+- **Computer layout: movable widgets.** On a computer (or a tablet held sideways), every panel is now a widget on one screen: hotbar, map, chat, party, emotes, checklist and currency. Nothing is tucked away in pop-ups any more. Click the new layout button in the header (next to Settings) to edit: drag a widget's title to move it, drag its corner to resize it, click × to hide it, and add hidden ones back from the bar at the bottom. A widget turns red where it won't fit. Your layout is saved on that device; **Reset layout** (in the bar, or Settings → Computer layout) goes back to the default: hotbar, chat and emotes on the left, map on the right. If you'd set the old "under the hotbar" or "map side" options, the new layout starts from them.
+- The header's HP and target bars shrink on smaller windows, so the buttons on the right no longer get pushed off screen.
+- Phones and handhelds are unchanged.
+
 ## v1.8.0
 
 - **Emotes.** A new Emotes tab shows every emote you've unlocked, with its icon, in the game's categories (General, Special, Expressions), plus your in-game favourites and recent ones. Tap one to do it, the same as typing its command. Turn on **Silent** to do the motion without the chat message. Long-press (or right-click) an emote to star it as a favourite here too. There's a search box. On phones and handhelds it's under **More**; on a computer, the smiley button in the header opens it as a card.

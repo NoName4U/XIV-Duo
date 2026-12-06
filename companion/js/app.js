@@ -248,10 +248,9 @@
       ${row("set-theme", T("set.theme"), "", `<select id="set-theme">` + options(window.TxTheme.list, window.TxTheme.get(), (v) => T("set.theme." + v)))}
       ${row("set-map", T("set.map"), "", `<select id="set-map">` + options(window.TxTheme.maps, window.TxTheme.getMap(), (v) => T("set.map." + v)))}
       ${row("set-sts", T("set.sts"), T("set.sts.hint"), `<input id="set-sts" ${SWITCH}${localStorage.getItem("statuses") !== "off" ? " checked" : ""}>`)}`;
-    const dash = window.TxDash ? `
-      ${row("set-dash-left", T("set.dash.left"), "", `<select id="set-dash-left">` + options(window.TxDash.lefts, window.TxDash.getLeft(), (v) => T("set.dash.left." + v)))}
-      ${row("set-dash-side", T("set.dash.side"), "", `<select id="set-dash-side">` + options(window.TxDash.sides, window.TxDash.getSide(), (v) => T("set.dash.side." + v)))}
-      <div class="set-sub set-note">${T("set.dash.hint")}</div>` : "";
+    const dash = window.TxDash && document.documentElement.classList.contains("wide") ? `
+      <div class="set-sub set-note">${T("set.dash.hint")}</div>
+      <div class="set-btns"><button id="set-dash-edit" type="button">${T("dash.edit")}</button><button id="set-dash-reset" type="button">${T("dash.reset")}</button></div>` : "";
     const backup = `
       <div class="set-sub set-note">${T("set.backup.hint")}</div>
       <div class="set-btns"><button id="set-export" type="button">${T("set.backup.export")}</button><button id="set-import" type="button">${T("set.backup.import")}</button></div>
@@ -274,9 +273,9 @@
       localStorage.setItem("statuses", $("set-sts").checked ? "on" : "off");
       if (window.TxStatuses) window.TxStatuses.refresh();
     });
-    if ($("set-dash-left")) {
-      $("set-dash-left").addEventListener("change", () => window.TxDash.set($("set-dash-left").value, null));
-      $("set-dash-side").addEventListener("change", () => window.TxDash.set(null, $("set-dash-side").value));
+    if ($("set-dash-edit")) {
+      $("set-dash-edit").addEventListener("click", () => window.TxDash.edit(true));
+      $("set-dash-reset").addEventListener("click", () => window.TxDash.reset());
     }
     $("set-save").addEventListener("click", () => {
       window.TxAuth.key = $("set-key").value;

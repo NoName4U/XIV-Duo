@@ -21,14 +21,8 @@
   <span class="spacer"></span>
   <span id="duty-chip" class="hidden" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span class="dc-name"></span><b class="dc-time"></b></span>
   <span id="et-clock" class="dim"></span>
-  <button type="button" id="wide-emote" class="wide-btn" data-i18n-title="tab.emote" title="Emotes" aria-label="Emotes">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9.2 9.6h.01M14.8 9.6h.01" stroke-width="2.6"/></svg>
-  </button>
-  <button type="button" id="wide-check" class="wide-btn" data-i18n-title="tab.check" title="Checklist" aria-label="Checklist">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4" width="15" height="16.5" rx="2.5"/><path d="m8 9 1.5 1.5L12.5 7.5M8 15l1.5 1.5 3-3M14.5 9.5H17M14.5 15.5H17"/></svg>
-  </button>
-  <button type="button" id="wide-cur" class="wide-btn" data-i18n-title="party.currencies" title="Currencies" aria-label="Currencies">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>
+  <button type="button" id="wide-layout" data-i18n-title="dash.edit" title="Edit layout" aria-label="Edit layout" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="8" height="9" rx="1.5"/><rect x="14" y="4" width="6.5" height="5" rx="1.5"/><rect x="14" y="11.5" width="6.5" height="8.5" rx="1.5"/><rect x="3.5" y="15.5" width="8" height="4.5" rx="1.5"/></svg>
   </button>
   <button type="button" id="wide-settings" data-i18n-title="tab.settings" title="Settings" aria-label="Settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
@@ -129,7 +123,6 @@
       <div id="cur-wrap">
         <div class="cur-head">
           <h3 data-i18n="party.currencies">Currencies</h3>
-          <button type="button" id="cur-close" data-i18n-title="tp.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
         </div>
         <div id="pty-cur"></div>
         <div id="cur-empty" class="pty-note dim hidden" data-i18n="cur.empty">Log in to the game to see your currencies.</div>
@@ -140,7 +133,6 @@
         <div class="cur-head">
           <h3 data-i18n="tab.emote">Emotes</h3>
           <label class="emo-silent" data-i18n-title="emote.silentTip" title="Do the motion without the chat message"><span data-i18n="emote.silent">Silent</span><input type="checkbox" id="emote-silent" class="cf-switch"></label>
-          <button type="button" id="emote-close" class="ov-close" data-i18n-title="tp.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
         </div>
         <input id="emote-search" type="search" data-i18n-placeholder="emote.search" placeholder="Search emotes" autocomplete="off" spellcheck="false">
         <div id="emote-cats" role="tablist"></div>
@@ -153,7 +145,6 @@
         <div class="cur-head">
           <h3 data-i18n="tab.check">Checklist</h3>
           <button type="button" id="check-edit" class="chk-edit" data-i18n="check.edit">Edit</button>
-          <button type="button" id="check-close" class="ov-close" data-i18n-title="tp.close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
         </div>
         <div id="check-body"></div>
       </div>
@@ -171,6 +162,8 @@
     <button data-tab="settings" class="in-more"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-i18n="tab.settings">Settings</span></button>
     <button type="button" id="tab-more-btn" aria-haspopup="menu" aria-expanded="false"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span data-i18n="tab.more">More</span></button>
   </nav>
+  <!-- computer: the layout editor's toolbar (wide.js fills it) -->
+  <div id="dash-bar" role="toolbar" aria-label="Layout"></div>
   <!-- "More": the tabs that don't fit in the bar -->
   <div id="more-menu" class="hidden" role="menu"></div>
 </main>

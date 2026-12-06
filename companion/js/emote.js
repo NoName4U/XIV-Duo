@@ -164,10 +164,11 @@
     toggleStar(+b.dataset.id);
   });
 
-  // load when the tab opens (phone tab, More menu or the computer's header button)
+  // load when the tab opens (phone tab or More menu)
   new MutationObserver(() => { if ($("tab-emote").classList.contains("active")) load(); })
     .observe($("tab-emote"), { attributes: true, attributeFilter: ["class"] });
   if (window.I18N) window.I18N.onChange(() => { if (data) paint(); });
 
-  window.Emotes = { load };
+  // on a big screen the widget is always showing: wide.js asks once it's placed
+  window.Emotes = { load, ensure() { if (!data && !loading) load(); } };
 })();

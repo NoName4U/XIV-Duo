@@ -87,10 +87,10 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Chat** | Channel log and a send bar (Say / Party / LS1). |
 | **Party** | In a duty: its name, time left and objectives. Party members (role colour, HP / MP, buffs and debuffs) and the enmity list in combat (red = it's on you). |
 | **More** | On phones and handhelds, **Emotes**, **Checklist**, **Currency** and **Settings** are in the More menu at the end of the tab bar. |
-| **Emotes** | Tap an emote to do it. **Silent** skips the chat message. Long-press (or right-click) to star it. On a computer, the smiley button in the header opens it. |
-| **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. On a computer, the checklist button in the header opens it. |
-| **Currency** | Gil, MGP, seals and tomestones (with this week's cap). On a computer, the coin button in the header opens it. |
-| **On a computer** | Everything at once: hotbar and chat on the left, map on the right. Drag the gaps between them to resize (double-click resets). In Settings → Computer layout, put the party panel under the hotbar instead of the chat (or both side by side), and move the map to the left. |
+| **Emotes** | Tap an emote to do it. **Silent** skips the chat message. Long-press (or right-click) to star it. |
+| **Checklist** | Daily and weekly tasks with reset countdowns. **Edit** hides the ones you don't do. |
+| **Currency** | Gil, MGP, seals and tomestones (with this week's cap). |
+| **On a computer** | Everything at once, as widgets on a grid: hotbar, map, chat, party, emotes, checklist and currency. Click the layout button in the header (or Settings → Computer layout → **Edit layout**) to rearrange them: drag a widget's title to move it, its corner to resize it, × to hide it, and add hidden ones back from the bar at the bottom. The layout is saved on that device. **Reset layout** goes back to the default. |
 | **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, status effects), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
 
 ## Configuration
@@ -159,7 +159,7 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 | Path | What it is |
 |---|---|
 | `dalamud-plugin/XivDuoBridge/` | Dalamud plugin (C#): reads game state, runs taps, serves the web app and the WebSocket |
-| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), desktop dashboard (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
+| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), desktop widget grid and layout editor (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
 | `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus, keeps the last state for the offline view |
 | `app/` | The signed APK that ships with each release |
 | `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |
