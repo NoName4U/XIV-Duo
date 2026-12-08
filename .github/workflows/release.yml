@@ -81,11 +81,13 @@ jobs:
         run: |
           sudo apt-get install -y -qq python3-pil >/dev/null
           echo "$KEYSTORE_B64" | base64 -d > scripts/debug.keystore
+          # versionCode from the version (2.2.0 -> 2200), matching the APKs built by hand: in-app updates refuse a lower code
+          IFS=. read -r MA MI PA <<< "${{ steps.meta.outputs.version }}"
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           PLAT="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | sort -V | tail -1)"
           AAPT2="$BT/aapt2" ZIPALIGN="$BT/zipalign" APKSIGNER="$BT/apksigner" R8="$BT/lib/d8.jar" \
           ANDROID_JAR="$PLAT/android.jar" APK_VERSION_NAME="${{ steps.meta.outputs.version }}" \
-          APK_VERSION_CODE="${{ github.run_number }}" bash scripts/build-apk.sh
+          APK_VERSION_CODE="$((MA * 1000 + MI * 100 + PA))" bash scripts/build-apk.sh
           cp dist/xivduo-companion-*.apk out/xivduo-companion.apk
 
       - uses: actions/upload-artifact@v4

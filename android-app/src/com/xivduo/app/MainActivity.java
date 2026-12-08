@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private Discovery discovery;
+    private Updater updater;
     private final Handler main = new Handler(android.os.Looper.getMainLooper());
     private android.content.SharedPreferences prefs;
     private volatile String activeUrl = null;
@@ -105,11 +106,13 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        updater = new Updater(this, web, main);
         web.addJavascriptInterface(new NativeApi(), "DuoNative");
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
         discovery.startNsd();
+        updater.autoCheck(prefs);
         String last = prefs.getString(KEY_LAST, "");
         if (!last.isEmpty()) {
             discovery.testAlive(last, new Discovery.AliveCallback() {
@@ -265,10 +268,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (updater != null) updater.onResume();
+    }
+
+    @Override
     protected void onDestroy() {
         main.removeCallbacksAndMessages(null); // drop pending runnables (probe/relocate)
         probing = false;
         if (discovery != null) discovery.stop(); // relocate() can finish the activity before it starts
+        if (updater != null) updater.stop();
         super.onDestroy();
     }
 
@@ -404,6 +414,16 @@ public class MainActivity extends Activity {
                 return "";
             }
         }
+
+        /** App updates (Updater): state as JSON, a manual check, and download + install. */
+        @android.webkit.JavascriptInterface
+        public String updateInfo() { return updater.info(); }
+
+        @android.webkit.JavascriptInterface
+        public void checkUpdate() { updater.check(false); }
+
+        @android.webkit.JavascriptInterface
+        public void installUpdate() { updater.install(); }
 
         @android.webkit.JavascriptInterface
         public void log(String msg) {

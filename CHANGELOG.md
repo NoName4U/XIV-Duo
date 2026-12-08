@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.2.0
+
+- **Update the Android app from the app.** The connect screen shows a card when a newer XIV Duo is out on GitHub, and Settings → App has the version, **Check for updates** and **Update to vX.Y.Z**. One tap downloads the new APK and opens Android's own install dialog; the app also looks on its own when it starts (at most every 6 hours) and tells you with a short message. The first time, Android asks you to allow "Install unknown apps" for XIV Duo. Updating the app keeps demo mode and the offline view in step with the newest features. This version has to be installed by hand once; after that, updates come through the app.
+
 ## v2.1.1
 
 - **Expanded Hold Controls, second try.** 2.1.0 only read the LT→RT / RT→LT bar from one place in the game, which wasn't filled in on some setups. The plugin now also reads the controller state together with your Expanded Hold Controls setting (the PvP one in PvP).

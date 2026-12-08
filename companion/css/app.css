@@ -1379,7 +1379,7 @@ html.wide .ov-close svg { width: 16px; height: 16px; fill: none; stroke: var(--t
 #settings-content .set-title { display: none; }
 .set-grid { display: flex; flex-direction: column; gap: 12px; }
 .set-col { display: contents; }
-#set-sec-conn { order: 1; } #set-sec-look { order: 2; } #set-sec-dash { order: 3; } #set-sec-backup { order: 4; }
+#set-sec-conn { order: 1; } #set-sec-look { order: 2; } #set-sec-dash { order: 3; } #set-sec-backup { order: 4; } #set-sec-app { order: 5; }
 .set-sec {
   padding: 4px 14px 12px; border-radius: var(--radius-lg);
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-inner);

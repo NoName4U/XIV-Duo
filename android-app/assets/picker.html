@@ -18,6 +18,14 @@
   .row { display:flex; gap:10px; margin-top:16px; }
   .row button { flex:1; padding:12px; border-radius:10px; border:1px solid #cfb061;
     background:transparent; color:#cfb061; font-size:15px; }
+  .upd { display:none; margin:0 0 16px; padding:12px 14px; border:1px solid #cfb061; border-radius:10px; background:#131a24; }
+  .upd.on { display:block; }
+  .upd b { color:#cfb061; }
+  .upd .msg { font-size:13px; color:#7d8ea8; margin-top:4px; }
+  .upd button { margin-top:10px; width:100%; padding:12px; border-radius:10px; border:0; background:#cfb061; color:#0a0e14; font-size:15px; font-weight:600; }
+  .upd button:disabled { opacity:.55; }
+  .ver { margin-top:22px; font-size:12px; color:#7d8ea8; text-align:center; }
+  .ver a { color:#cfb061; }
   input { box-sizing:border-box; width:100%; padding:12px; border-radius:10px; border:1px solid #223044;
     background:#0d1420; color:#d8e3f3; font-size:15px; margin-top:6px; }
 </style>
@@ -26,6 +34,7 @@
 <img class="logo" src="logo.png" alt="" width="96" height="96">
 <h1>XIV Duo</h1>
 <div class="sub">Looking for your PC on this Wi-Fi. FFXIV must be running with the XIV Duo plugin enabled.</div>
+<div class="upd" id="upd"><b id="upd-t"></b><div class="msg" id="upd-m"></div><button id="upd-b" onclick="DuoNative.installUpdate()"></button></div>
 <div id="status"></div>
 <div id="hosts"></div>
 <div class="row"><button onclick="DuoNative.scan()">Search again</button>
@@ -33,6 +42,7 @@
 <input id="manual" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Paste the /xivduo link, or the PC's IP (e.g. 192.168.1.20)" style="display:none">
 <div class="row" id="last-row" style="display:none"><button onclick="DuoNative.openOffline()">Show the last state seen</button></div>
 <div class="row"><button onclick="DuoNative.openDemo()">Try demo mode (no PC needed)</button></div>
+<div class="ver"><span id="ver"></span> &middot; <a href="#" onclick="DuoNative.checkUpdate(); return false">Check for updates</a></div>
 
 <script>
 function render(st) {
@@ -63,6 +73,22 @@ document.getElementById('manual').addEventListener('keydown', function (e) {
     else DuoNative.open('http://' + v + (v.indexOf(':') >= 0 ? '' : ':11436') + '/');
   }
 });
+// app updates (Updater.java): a card while a newer version is out or being installed
+window.onDuoUpdate = function (u) {
+  var card = document.getElementById('upd'), b = document.getElementById('upd-b'), m = document.getElementById('upd-m');
+  document.getElementById('ver').textContent = 'App v' + u.current + (u.state === 'checking' ? ' (checking...)' : u.state === 'current' ? ' (up to date)' : '');
+  var show = ['available', 'permission', 'downloading', 'installing', 'error'].indexOf(u.state) >= 0;
+  card.className = 'upd' + (show ? ' on' : '');
+  if (!show) return;
+  document.getElementById('upd-t').textContent = u.latest ? 'XIV Duo v' + u.latest + ' is available' : 'Update check failed';
+  m.textContent = u.state === 'permission' ? 'Allow "Install unknown apps" for XIV Duo, then come back and tap Update.'
+    : u.state === 'downloading' ? 'Downloading... ' + u.progress + '%'
+    : u.state === 'installing' ? 'Confirm the update in the Android dialog.'
+    : u.state === 'error' ? u.error : 'Includes the newest demo mode and offline view.';
+  b.disabled = u.state === 'downloading' || u.state === 'installing';
+  b.textContent = u.state === 'error' ? 'Try again' : 'Update to v' + u.latest;
+};
+onDuoUpdate(JSON.parse(DuoNative.updateInfo()));
 if (DuoNative.hasLastState && DuoNative.hasLastState()) document.getElementById('last-row').style.display = 'flex';
 setInterval(function () { render(DuoNative.getState()); }, 600);
 render(DuoNative.getState());

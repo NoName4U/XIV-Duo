@@ -226,6 +226,7 @@
     look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 7.5h6.5M12 12h8.5M12 16.5h6.5"/>',
     dash: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17v4M10.5 4.5V17"/>',
     backup: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>',
+    app: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5M10.5 18h3"/>',
   };
   function sec(id, title, body) {
     return `<section class="set-sec" id="set-sec-${id}"><h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true">${SEC_ICO[id]}</svg>${title}</h3>${body}</section>`;
@@ -266,10 +267,14 @@
       <div class="set-btns"><button id="set-export" type="button">${T("set.backup.export")}</button><button id="set-import" type="button">${T("set.backup.import")}</button></div>
       <input id="set-import-file" type="file" accept=".json,application/json" hidden>
       <div class="status set-msg" id="set-backup-msg" role="status"></div>`;
+    // Android app only (an older APK has no updater): its version and in-app updates
+    const app = window.DuoNative && typeof window.DuoNative.updateInfo === "function" ? `
+      <div class="set-sub set-note" id="set-app-msg" role="status"></div>
+      <div class="set-btns"><button id="set-app-check" type="button">${T("set.app.check")}</button><button id="set-app-update" type="button" hidden></button></div>` : "";
     $("settings-content").innerHTML = `
       <div class="set-title"><span>${T("tab.settings")}</span><button type="button" id="set-close" class="ov-close" title="${T("tp.close")}" aria-label="${T("tp.close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <div class="set-grid">
-        <div class="set-col">${sec("conn", T("set.sec.conn"), conn)}${sec("backup", T("set.sec.backup"), backup)}</div>
+        <div class="set-col">${sec("conn", T("set.sec.conn"), conn)}${sec("backup", T("set.sec.backup"), backup)}${app ? sec("app", T("set.sec.app"), app) : ""}</div>
         <div class="set-col">${sec("look", T("set.sec.look"), look)}${dash ? sec("dash", T("set.dash"), dash) : ""}</div>
       </div>`;
     $("set-close").addEventListener("click", () => { const b = document.querySelector('#tabs button[data-tab="hotbar"]'); if (b) b.click(); });
@@ -313,6 +318,11 @@
       localStorage.setItem("demo", settings.demo ? "1" : "0");
       applyMode();
     });
+    if (app) {
+      $("set-app-check").addEventListener("click", () => window.DuoNative.checkUpdate());
+      $("set-app-update").addEventListener("click", () => window.DuoNative.installUpdate());
+      appUpdate(JSON.parse(window.DuoNative.updateInfo()));
+    }
     $("set-export").addEventListener("click", exportBackup);
     $("set-import").addEventListener("click", () => $("set-import-file").click());
     $("set-import-file").addEventListener("change", (e) => {
@@ -320,6 +330,25 @@
       if (f) importBackup(f);
     });
   }
+
+  // ---- app updates: Updater.java reports each step here ----
+  function appUpdate(u) {
+    const msg = $("set-app-msg"), btn = $("set-app-update");
+    if (!msg || !btn) return;
+    const busy = u.state === "downloading" || u.state === "installing";
+    const text = {
+      checking: T("set.app.checking"), current: T("set.app.current"), available: T("set.app.available", { v: u.latest }),
+      permission: T("set.app.permission"), downloading: T("set.app.downloading", { p: u.progress }),
+      installing: T("set.app.installing"), error: T("set.app.error", { e: u.error }),
+    }[u.state];
+    msg.textContent = T("set.app.ver", { v: u.current }) + (text ? " · " + text : "");
+    msg.classList.toggle("bad", u.state === "error");
+    btn.hidden = !u.latest || !["available", "permission", "downloading", "installing", "error"].includes(u.state);
+    btn.disabled = busy;
+    btn.textContent = T("set.app.update", { v: u.latest });
+    $("set-app-check").disabled = busy || u.state === "checking";
+  }
+  window.onDuoUpdate = appUpdate;
 
   // ---- backup: one JSON file with every setting and custom hotbar (not the pairing key) ----
   function backupMsg(text, bad) {

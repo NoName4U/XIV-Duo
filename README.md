@@ -59,7 +59,7 @@ Updates arrive through `/xlplugins` like any other plugin. The phone/handheld sc
 
 ### 2. The app (once per device)
 
-Download **[xivduo-companion.apk](https://github.com/NoName4U/XIV-Duo/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store.
+Download **[xivduo-companion.apk](https://github.com/NoName4U/XIV-Duo/releases/latest/download/xivduo-companion.apk)** on the phone or handheld and open it. Allow "Install unknown apps" when Android asks. If Play Protect warns, tap **More details → Install anyway**; it warns because the app isn't from the Play Store. After that, the app updates itself: it tells you when a new version is out, and **Update** on the connect screen or in Settings → App installs it.
 
 No app? Any browser works too: open the link `/xivduo` shows. On the PC that runs the game, just type **`/openduo`** in chat: it opens the companion in your browser, already paired.
 
@@ -152,8 +152,8 @@ node scripts/smoke.mjs 11437 companion
 #   apt-get install openjdk-17-jdk android-sdk-build-tools dalvik-exchange python3-pil
 #   curl -LO https://repo1.maven.org/maven2/org/robolectric/android-all/13-robolectric-9030017/android-all-13-robolectric-9030017.jar
 J=$PWD/android-all-13-robolectric-9030017.jar
-ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=1.6.2 APK_VERSION_CODE=162 scripts/build-apk.sh
-# -> dist/xivduo-companion-1.6.2.apk (use the plugin's version; versionCode = the digits).
+ANDROID_JAR=$J COMPILE_JAR=$J APK_VERSION_NAME=2.2.0 APK_VERSION_CODE=2200 scripts/build-apk.sh
+# -> dist/xivduo-companion-2.2.0.apk (use the plugin's version; versionCode = major*1000 + minor*100 + patch).
 #    Copy it to app/xivduo-companion.apk to ship it with the next release. Keep scripts/debug.keystore: updates must be signed
 #    with the same key, or Android makes you uninstall the old version first.
 ```
