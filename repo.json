@@ -1,0 +1,36 @@
+[
+  {
+    "Author": "NoName4U",
+    "Name": "XIV Duo Bridge",
+    "InternalName": "XivDuoBridge",
+    "AssemblyVersion": "2.2.0.0",
+    "Description": "Serves the game state (hotbars, job gauge, cooldowns, party and enmity, status effects, map and markers, chat, duty objectives, daily/weekly checklist, currencies) over WebSocket and HTTP on your LAN, and hosts the XIV Duo companion app for a second screen. Taps run one action each, the same as pressing a hotbar button; nothing is automated. Protected by a pairing key: type /xivduo in game for the link, or /openduo to open it on this PC. Configure it with xivduo.json next to the DLL. Based on Thor XIV Companion by phyro (MIT).",
+    "ApplicableVersion": "any",
+    "Tags": [
+      "companion",
+      "second-screen",
+      "dual-screen",
+      "handheld",
+      "hotbar",
+      "map",
+      "party",
+      "checklist",
+      "websocket"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Second-screen FFXIV companion: your hotbars, live map, chat, party, duty objectives and daily/weekly checklist on a dual-screen handheld, phone, tablet or browser.",
+    "AcceptsFeedback": true,
+    "IconUrl": "https://raw.githubusercontent.com/NoName4U/XIV-Duo/main/branding/icon-512.png",
+    "RepoUrl": "https://github.com/NoName4U/XIV-Duo",
+    "DownloadLinkInstall": "https://github.com/NoName4U/XIV-Duo/releases/download/v2.2.0/XivDuoBridge.zip",
+    "DownloadLinkUpdate": "https://github.com/NoName4U/XIV-Duo/releases/download/v2.2.0/XivDuoBridge.zip",
+    "DownloadLinkTesting": "https://github.com/NoName4U/XIV-Duo/releases/download/v2.2.0/XivDuoBridge.zip",
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "LastUpdate": 1796739626
+  }
+]
