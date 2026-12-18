@@ -334,15 +334,20 @@
     else if ($("tab-settings").classList.contains("active")) tabBtn("hotbar").click();
   });
 
+  // inside DS-XIV (shell.js) the screen decides: never the grid; the main screen after Swap is
+  // hotbar + map side by side, the phone's side panel is too narrow for that
+  const shellScreen = window.TxShell && window.TxShell.on ? window.TxShell.screen : "";
+
   function apply() {
-    const wide = mq.matches;
+    const wide = mq.matches && !shellScreen;
     const was = isWide();
     root.classList.toggle("wide", wide);
     placeStatus(wide);
     // the phone's "hotbar + map side by side" mode isn't needed here: undo it (not saved), and
     // bring it back when the window gets small again
     if (window.__txSplit) {
-      if (wide) window.__txSplit.view(false);
+      if (wide || shellScreen === "panel") window.__txSplit.view(false);
+      else if (shellScreen === "top") window.__txSplit.view(true);
       else window.__txSplit.view(localStorage.getItem("split.v1") === "1");
     }
     if (!wide) setEdit(false);

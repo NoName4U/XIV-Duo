@@ -4,13 +4,15 @@
   "use strict";
   const STORE = "accessKey";
 
-  // "?key=..." (the link /xivduo prints) pairs this device once, then is removed from the URL
-  // so it doesn't linger in history or get bookmarked.
+  // "?key=..." (the link /xivduo prints, or DS-XIV opening the page) pairs this device once, then
+  // is removed from the URL so it doesn't linger in history or get bookmarked.
+  const FROM = "accessKeyFrom"; // "dsxiv" when DS-XIV gave the key (Settings says so)
   try {
     const params = new URLSearchParams(location.search);
     const fromUrl = (params.get("key") || "").trim();
     if (fromUrl) {
       localStorage.setItem(STORE, fromUrl);
+      if (window.TxShell && window.TxShell.on) localStorage.setItem(FROM, "dsxiv"); else localStorage.removeItem(FROM);
       params.delete("key");
       const rest = params.toString();
       history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
@@ -20,7 +22,14 @@
   const listeners = [];
   const api = {
     get key() { try { return localStorage.getItem(STORE) || ""; } catch (e) { return ""; } },
-    set key(v) { try { localStorage.setItem(STORE, (v || "").trim()); } catch (e) { /* noop */ } },
+    set key(v) {
+      try {
+        v = (v || "").trim();
+        if (v !== (localStorage.getItem(STORE) || "")) localStorage.removeItem(FROM); // typed in by hand
+        localStorage.setItem(STORE, v);
+      } catch (e) { /* noop */ }
+    },
+    get fromShell() { try { return localStorage.getItem(FROM) === "dsxiv"; } catch (e) { return false; } },
     // true once the bridge has answered 401: the key is missing or wrong
     unauthorized: false,
     onUnauthorized(fn) { listeners.push(fn); },

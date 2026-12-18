@@ -2,6 +2,15 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.3.0
+
+- **DS-XIV mode.** When DS-XIV opens the companion inside its stream (`?shell=dsxiv&screen=bottom|top|panel`), the page fits in: no top bar, a floating tab bar with a **DS-XIV** button at the end that opens DS-XIV's stream menu and shows its latency, frame rate and where you are, and a new **DS-XIV** theme (navy and teal) that is the default there. OLED and the other themes still work, and the theme you pick in DS-XIV is kept apart from the one you use elsewhere.
+  - **Bottom screen:** hotbar, map, chat, party and More as usual.
+  - **Top screen:** map and hotbar side by side.
+  - **Phone side panel:** icon-only tabs, and the hotbar shows one half at a time, with an **LT / RT** switch. It follows the trigger you hold in game.
+- DS-XIV can pass the pairing key in the link (`&key=`). Settings then says the screen was paired by DS-XIV.
+- Outside DS-XIV nothing changes.
+
 ## v2.2.0
 
 - **Update the Android app from the app.** The connect screen shows a card when a newer XIV Duo is out on GitHub, and Settings → App has the version, **Check for updates** and **Update to vX.Y.Z**. One tap downloads the new APK and opens Android's own install dialog; the app also looks on its own when it starts (at most every 6 hours) and tells you with a short message. The first time, Android asks you to allow "Install unknown apps" for XIV Duo. Updating the app keeps demo mode and the offline view in step with the newest features. This version has to be installed by hand once; after that, updates come through the app.

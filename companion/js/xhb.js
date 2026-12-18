@@ -29,6 +29,12 @@
   let slotEls = [];         // [{ el, bar, slot }]
   let ttTimer = null, ttShown = false, suppressUntil = 0;
 
+  // DS-XIV's phone side panel (shell.js) is too narrow for both triggers: one half at a time,
+  // picked with LT / RT in the header. While a trigger is held in game, its half shows.
+  const onePanel = () => !!(window.TxShell && window.TxShell.screen === "panel");
+  const SIDE_KEY = "xhb.side";
+  let side = localStorage.getItem(SIDE_KEY) === "rt" ? "rt" : "lt";
+
   function mode() { return localStorage.getItem(MODE_KEY) === "custom" ? "custom" : "game"; }
   const gaugeOn = () => !window.JobGauge || window.JobGauge.enabled;
   function wxSetting() { return localStorage.getItem(WX_KEY) === "off" ? "off" : "on"; }
@@ -92,6 +98,12 @@
       const rl = ex[2] === "RL";
       list[list.length - (rl ? 1 : 2)] = { key: "ex", label: rl ? "RT→LT" : "LT→RT", bar: ex[0], offset: ex[1] ? 0 : 8 };
     }
+    if (onePanel()) {
+      const held = x && x.held ? x.held : "";
+      const s = held === "L" || held === "WL" ? "lt" : held === "R" || held === "WR" ? "rt" : side;
+      const pair = list.filter((l) => !l.top); // [LT side, RT side], an Expanded Hold half in its place
+      return { list: [pair[s === "rt" ? 1 : 0]], main, active, side: s };
+    }
     return { list, main, active };
   }
 
@@ -109,6 +121,8 @@
     const wxv = wxSetting();
     wrap.innerHTML = `
       <div id="xhb-head">
+        ${h.side ? `<div id="xhb-side" class="xhb-seg" role="group">${["lt", "rt"].map((v) =>
+          `<button type="button" class="xhb-sideopt${v === h.side ? " on" : ""}" data-v="${v}" aria-pressed="${v === h.side}">${v.toUpperCase()}</button>`).join("")}</div>` : ""}
         <div id="xhb-sets">${chips.join("")}</div>
         <button type="button" id="xhb-follow" class="xhb-pill${following ? " hidden" : ""}" aria-label="${esc(T("xhb.follow"))}">↩ ${esc(T("xhb.live"))}</button>
         <button type="button" id="xhb-menu-btn" class="xhb-pill" aria-label="${esc(T("xhb.menu"))}">⋯</button>
@@ -138,6 +152,9 @@
         viewBar = (x && x.active === bar) ? null : bar; // tapping the live set = follow the game again
         lastKey = ""; tick();
       };
+    });
+    wrap.querySelectorAll(".xhb-sideopt").forEach((b) => {
+      b.onclick = () => { side = b.dataset.v; localStorage.setItem(SIDE_KEY, side); lastKey = ""; tick(); };
     });
     $("xhb-follow").onclick = () => { viewBar = null; lastKey = ""; tick(); };
     $("xhb-menu-btn").onclick = (e) => { e.stopPropagation(); $("xhb-menu").classList.toggle("hidden"); };

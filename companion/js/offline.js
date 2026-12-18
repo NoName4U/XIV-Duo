@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   // never in a backup: the pairing key and the endpoint belong to this device, the rest is cache/state
-  const SKIP = ["accessKey", "wsUrl", "demo", "txmap.v1", "lastState.v1"];
+  const SKIP = ["accessKey", "accessKeyFrom", "wsUrl", "demo", "txmap.v1", "lastState.v1"];
   const STATE_KEY = "lastState.v1";
 
   function collect() {

@@ -1724,3 +1724,91 @@ html.wide.dash-edit #panels > .tab.w > .w-more { display: none; }
   .un-name { font-size: 13.5px; }
   .un-sub { font-size: 11.5px; }
 }
+
+/* ==================================================================================
+   DS-XIV mode (js/shell.js): the page inside DS-XIV. html[data-shell][data-screen] is
+   bottom (a handheld's second screen), top (the main screen after Swap) or panel (a phone's
+   side panel). One column, no top line and no side rail: the status strip, the tab, then
+   one bottom bar with the tabs and the DS-XIV button. Text stays at 12 px or more.
+   ================================================================================== */
+#dsx-btn { display: none; }
+html[data-shell][data-screen] body { display: flex; flex-direction: column; }
+html[data-shell][data-screen] #layout { display: flex; flex-direction: column; }
+html[data-shell][data-screen] #topbar { display: none; }
+html[data-shell][data-screen] #status-bar { flex-wrap: nowrap; padding: 8px 12px 6px; gap: 12px; border-bottom: none; }
+html[data-shell][data-screen] #status-bar .panel.strip { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 8px 12px; }
+html[data-shell][data-screen] #status-bar .upnext { flex: 1 1 0; min-width: 0; }
+html[data-shell][data-screen] #status-bar #target-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html[data-shell][data-screen] #status-bar .bar { height: 16px; }
+html[data-shell][data-screen] #status-bar .bar b { font-size: 12px; }
+html[data-shell][data-screen] #status-bar .jobchip { font-size: 12px; height: 22px; }
+html[data-shell][data-screen] #status-bar .self-head { font-size: 14px; }
+html[data-shell][data-screen] .st em { font-size: 12px; line-height: 13px; height: 13px; }
+
+/* the bar: a rounded glass pill along the bottom */
+html[data-shell][data-screen] #tabs {
+  flex-direction: row; align-items: center; gap: 2px; width: auto; height: auto;
+  margin: 0 10px 10px; padding: 5px 6px 5px 8px;
+  border: 1px solid var(--border); border-radius: 20px; background: var(--bar-glass);
+}
+html[data-shell][data-screen] #tabs button[data-tab], html[data-shell][data-screen] #tabs #tab-more-btn {
+  flex: 1 1 0; min-width: 0; max-height: none; height: 54px; margin: 0;
+  flex-direction: column; gap: 3px; border-radius: 13px;
+  font-size: 12px; font-weight: 600; color: var(--text-muted);
+}
+html[data-shell][data-screen] .tab-ico { width: 22px; height: 22px; }
+html[data-shell][data-screen] #tabs button.active::before { display: none; }
+/* the open tab: the teal ring (on the main screen after Swap, Map lights up with Hotbar) */
+html[data-shell][data-screen] #tabs button.active,
+html[data-screen="top"][data-tab="hotbar"] #tabs button[data-tab="mapa"] {
+  color: var(--text); background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* the DS-XIV button: crystal, ping · fps (amber when the stream struggles), where you are */
+html[data-shell][data-screen] #dsx-btn {
+  display: flex; flex: 0 1 auto; flex-direction: row; align-items: center; gap: 9px;
+  height: 52px; min-width: 52px; max-width: 210px; margin-left: 6px; padding: 0 12px 0 7px;
+  position: relative; cursor: pointer; color: var(--text); text-align: left;
+  border: 1px solid rgba(140, 170, 255, 0.28); border-radius: 15px;
+  background: linear-gradient(180deg, rgba(120, 150, 255, 0.16), rgba(120, 150, 255, 0.06));
+}
+html[data-shell][data-screen][data-theme="oled"] #dsx-btn { background: #000000; }
+html[data-shell][data-screen] #dsx-btn:focus-visible { outline: none; box-shadow: var(--focus-glow); }
+.dsx-ico {
+  position: relative; flex: none; width: 36px; height: 36px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #6fb2ff, #3b5fe0); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+}
+.dsx-ico svg { width: 20px; height: 20px; fill: none; stroke: #ffffff; stroke-width: 2; stroke-linejoin: round; }
+.dsx-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dsx-stats { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dsx-where { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dsx-where:empty { display: none; }
+.dsx-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+#dsx-btn.live .dsx-dot { background: #3fdc8c; box-shadow: 0 0 8px #3fdc8c; }
+#dsx-btn.live.warn .dsx-dot { background: #ffb547; box-shadow: 0 0 8px #ffb547; }
+.dsx-corner { display: none; position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--panel-solid) !important; }
+
+/* phone side panel: icons only (the names stay for screen readers), a compact DS-XIV button */
+html[data-screen="panel"] #tabs { margin: 0 6px 6px; padding: 4px; border-radius: 18px; }
+html[data-screen="panel"] #tabs button[data-tab], html[data-screen="panel"] #tabs #tab-more-btn { height: 48px; }
+html[data-screen="panel"] #tabs button[data-tab] > span, html[data-screen="panel"] #tabs #tab-more-btn > span, html[data-screen="panel"] .dsx-txt {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+html[data-screen="panel"] #dsx-btn { height: 48px; min-width: 48px; padding: 0 5px; margin-left: 4px; }
+html[data-screen="panel"] .dsx-corner { display: block; }
+html[data-screen="panel"] #status-bar { padding: 6px 6px 4px; gap: 6px; }
+html[data-screen="panel"] #status-bar .upnext { display: none; } /* no room: it's on the map's Nearby list */
+html[data-screen="panel"] #status-bar .panel.strip { padding: 6px 8px; }
+html[data-screen="panel"] #xhb-wrap { padding: 4px 6px 4px; }
+#xhb-side { flex: none; }
+.xhb-sideopt { border: none; background: var(--clear); color: var(--text-muted); font-size: 13px; font-weight: 800; cursor: pointer; border-radius: 6px; min-width: 44px; min-height: 34px; }
+.xhb-sideopt.on { background: var(--text); color: var(--panel-solid); }
+
+/* main screen after Swap: hotbar + map side by side, with the status strip above them */
+html[data-screen="top"] body.split #status-bar { display: flex; }
+html[data-screen="top"] body.split #tabs [data-tab="mapa"] { display: flex; }
+html[data-screen="top"] body.split #split-right { border-right: none; }
+/* the split view is set by the screen here, not by its toggle */
+html[data-screen="top"] #hb-split, html[data-screen="top"] #xhb-split,
+html[data-screen="panel"] #hb-split, html[data-screen="panel"] #xhb-split { display: none; }

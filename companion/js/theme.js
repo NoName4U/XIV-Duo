@@ -1,14 +1,17 @@
-// Colour theme: "oled" (pure black, default), "crystal" (blue) or "light", and the map style.
-// Loaded in <head> so the right colours are there before the first paint.
+// Colour theme: "oled" (pure black, default), "crystal" (blue), "light" or "dsxiv" (DS-XIV's navy
+// and plum, glass cards, teal accent), and the map style. Inside DS-XIV (shell.js) the theme is
+// kept apart and starts as "dsxiv", so the app's own theme stays as you set it.
+// Loaded in <head> after shell.js, so the right colours are there before the first paint.
 (function () {
   "use strict";
-  const KEY = "theme";
-  const THEMES = ["oled", "crystal", "light"];
-  const BAR = { oled: "#000000", crystal: "#0a0e15", light: "#f2f4f8" }; // browser / status bar colour
+  const inShell = !!(window.TxShell && window.TxShell.on);
+  const KEY = inShell ? "theme.shell" : "theme";
+  const THEMES = ["oled", "crystal", "light", "dsxiv"];
+  const BAR = { oled: "#000000", crystal: "#0a0e15", light: "#f2f4f8", dsxiv: "#121624" }; // browser / status bar colour
 
   function get() {
     const v = localStorage.getItem(KEY);
-    return THEMES.indexOf(v) >= 0 ? v : "oled";
+    return THEMES.indexOf(v) >= 0 ? v : inShell ? "dsxiv" : "oled";
   }
   function apply(v) {
     document.documentElement.setAttribute("data-theme", v);

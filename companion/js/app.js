@@ -245,7 +245,7 @@
     const needKey = !settings.demo && window.TxAuth.unauthorized;
     const conn = `
       ${needKey ? `<div class="status" id="set-key-warn" role="alert">${T(window.TxAuth.key ? "set.key.wrong" : "set.key.missing")}</div>` : ""}
-      ${row("set-key", T("set.key"), T("set.key.hint"), `<input id="set-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+      ${row("set-key", T("set.key"), T(window.TxAuth.fromShell && window.TxAuth.key ? "set.key.dsxiv" : "set.key.hint"), `<input id="set-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
         placeholder="${T("set.key.placeholder")}" value="${escAttr(window.TxAuth.key)}">`, true)}
       ${row("set-ws", T("set.ws"), T("set.ws.hint"), `<input id="set-ws" type="text" placeholder="${T("set.ws.placeholder")}" value="${escAttr(settings.wsUrl || "")}">`, true)}
       ${row("set-demo", T("set.demo.t"), T("set.demo.hint"), `<input id="set-demo" ${SWITCH}${settings.demo ? " checked" : ""}>`)}

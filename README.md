@@ -99,6 +99,23 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 | **Notes** | A free-text pad that saves as you type, on that device (and in the backup). Under **More** on phones; a widget on a computer. |
 | **Settings** | Grouped in Connection (pairing key, custom address, demo mode), Appearance (language, theme, map, size, status effects, Up next, Nearby beside the map, accent follows role), Computer layout, and Backup (**Export** saves one file with everything but the pairing key; **Import** restores it). On the Android app, the backup goes to Downloads. |
 
+## DS-XIV mode
+
+[DS-XIV](https://github.com/NoName4U/DS-XIV) streams the game to dual-screen handhelds and shows the companion beside it. It opens the page as `http://<PC-IP>:11436/?shell=dsxiv&screen=bottom|top|panel&key=<accessKey>`; the key is moved into storage and taken out of the address bar.
+
+| Screen | Layout |
+|---|---|
+| `bottom` | The usual tabs, as a floating bar, plus the DS-XIV button |
+| `top` | Map and hotbar side by side (split view) |
+| `panel` | A phone's side panel: icon-only tabs, one hotbar half at a time with an LT / RT switch |
+
+What the page uses from the host (the Android `DuoNative` bridge, all optional):
+
+- `shellInfo()` → `{"shell":"dsxiv","screen":"…"}`, used when the link has no `shell=`
+- `openStreamMenu()` → called when the DS-XIV button is tapped
+- `shellReady()` → called once the tab bar is drawn, so DS-XIV can hide its own bar
+- `window.dispatchEvent(new CustomEvent("dsxiv:stats", {detail: {ms, fps, good}}))` about every second fills in the button's latency and frame rate (`good: false` turns the dot amber)
+
 ## Configuration
 
 `xivduo.json` next to the plugin DLL, or `%APPDATA%\XIVLauncher\xivduo.json` (keys in camelCase). The plugin creates it on first run to store the pairing key.
@@ -165,7 +182,7 @@ The web app is plain JavaScript with no build step: edit the files in `companion
 | Path | What it is |
 |---|---|
 | `dalamud-plugin/XivDuoBridge/` | Dalamud plugin (C#): reads game state, runs taps, serves the web app and the WebSocket |
-| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), Up next (`js/quest.js`), the map's Nearby list (`js/nearby.js`), desktop widget grid, layouts and editor (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`) |
+| `companion/` | The web app: hotbar, map, chat, party, duty and checklist, currencies, settings and backup, offline view (`js/offline.js`), Up next (`js/quest.js`), the map's Nearby list (`js/nearby.js`), desktop widget grid, layouts and editor (`js/wide.js`), translations, demo mode, pairing key (`js/api.js`), DS-XIV mode (`js/shell.js`) |
 | `android-app/` | Optional Android wrapper: auto-discovery, second-screen placement, never steals focus, keeps the last state for the offline view |
 | `app/` | The signed APK that ships with each release |
 | `tests/` + `scripts/` | Test server, smoke and DOM checks, APK build script |
