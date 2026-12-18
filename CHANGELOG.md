@@ -2,6 +2,11 @@
 
 Each `## vX.Y.Z` section becomes the notes of that GitHub release.
 
+## v2.3.1
+
+- **Fixed: changing the theme (or the language or map style) closed DS-XIV.** In DS-XIV the companion's screen is a window that never takes focus, and Android's own dropdown list can't open there. Inside DS-XIV, these lists now open inside the page instead.
+- Inside DS-XIV the companion now starts with DS-XIV's own theme: OLED if DS-XIV is set to OLED, otherwise the DS-XIV theme.
+
 ## v2.3.0
 
 - **DS-XIV mode.** When DS-XIV opens the companion inside its stream (`?shell=dsxiv&screen=bottom|top|panel`), the page fits in: no top bar, a floating tab bar with a **DS-XIV** button at the end that opens DS-XIV's stream menu and shows its latency, frame rate and where you are, and a new **DS-XIV** theme (navy and teal) that is the default there. OLED and the other themes still work, and the theme you pick in DS-XIV is kept apart from the one you use elsewhere.

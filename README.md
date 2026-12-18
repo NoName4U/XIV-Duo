@@ -101,7 +101,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 
 ## DS-XIV mode
 
-[DS-XIV](https://github.com/NoName4U/DS-XIV) streams the game to dual-screen handhelds and shows the companion beside it. It opens the page as `http://<PC-IP>:11436/?shell=dsxiv&screen=bottom|top|panel&key=<accessKey>`; the key is moved into storage and taken out of the address bar.
+[DS-XIV](https://github.com/NoName4U/DS-XIV) streams the game to dual-screen handhelds and shows the companion beside it. It opens the page as `http://<PC-IP>:11436/?shell=dsxiv&screen=bottom|top|panel&key=<accessKey>`; the key is moved into storage and taken out of the address bar. `&theme=oled` starts it in the OLED theme (anything else: the DS-XIV theme) until you pick one in Settings. Dropdowns open as lists drawn in the page, since DS-XIV's companion window never takes focus.
 
 | Screen | Layout |
 |---|---|
@@ -111,7 +111,7 @@ Stream the game to the top screen with **Moonlight** (and [Apollo](https://githu
 
 What the page uses from the host (the Android `DuoNative` bridge, all optional):
 
-- `shellInfo()` → `{"shell":"dsxiv","screen":"…"}`, used when the link has no `shell=`
+- `shellInfo()` → `{"shell":"dsxiv","screen":"…","theme":"dark|oled"}`, used when the link has no `shell=`
 - `openStreamMenu()` → called when the DS-XIV button is tapped
 - `shellReady()` → called once the tab bar is drawn, so DS-XIV can hide its own bar
 - `window.dispatchEvent(new CustomEvent("dsxiv:stats", {detail: {ms, fps, good}}))` about every second fills in the button's latency and frame rate (`good: false` turns the dot amber)

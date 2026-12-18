@@ -1812,3 +1812,30 @@ html[data-screen="top"] body.split #split-right { border-right: none; }
 /* the split view is set by the screen here, not by its toggle */
 html[data-screen="top"] #hb-split, html[data-screen="top"] #xhb-split,
 html[data-screen="panel"] #hb-split, html[data-screen="panel"] #xhb-split { display: none; }
+
+/* DS-XIV: dropdowns drawn in the page (shell.js); Android's own dropdown can't open in DS-XIV's window */
+html[data-shell] .dsx-select,
+html[data-shell] #settings-content .dsx-select {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 40px; margin: 0; padding: 8px 10px; text-align: left;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+}
+html[data-shell] .dsx-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-shell] .dsx-select::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 0;
+  border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+html[data-shell] .dsx-select:focus-visible { outline: none; box-shadow: var(--focus-glow); }
+.dsx-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; max-width: calc(100vw - 16px); padding: 4px;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--panel-solid); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.dsx-menu button {
+  display: block; width: 100%; min-height: 40px; padding: 8px 12px; text-align: left;
+  border: 0; border-radius: calc(var(--radius) - 4px); background: none; color: var(--text);
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.dsx-menu button[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent); }
+.dsx-menu button:disabled { opacity: 0.45; }
